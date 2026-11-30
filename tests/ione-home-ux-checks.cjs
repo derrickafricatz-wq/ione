@@ -69,7 +69,7 @@ assert.ok(migration.includes("hospitality_slides jsonb"));
 assert.equal(version.version,"1.0.401");
 assert.ok(showcase.includes("feature_tiles_save"));
 assert.ok(showcase.includes("pointerdown"));
-assert.ok(showcase.includes("overflow-x:auto"));
+assert.ok(html.includes("overflow-x:auto"));
 assert.ok(edge.includes("feature_tiles_save"));
 assert.ok(edge.includes("feature_tiles"));
 assert.ok(html.includes("I|ONE SERVICES"));
