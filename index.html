@@ -3744,7 +3744,7 @@ function getMedia(id){
 <div id="adImage" aria-hidden="true" style="display:none"><img id="adImg"></div>
 <div id="ioneHomeShell">
 <section id="wordOfDayPanel" aria-live="polite"><div class="word-day-kicker">WORD OF THE DAY</div><div id="wordOfDayText" class="ione-word-loading">Loading today's word…</div></section>
-<section id="ioneFeatureShowcase" aria-label="Explore I|ONE features" hidden><div class="ione-feature-showcase-head"><span>DISCOVER I|ONE</span><small>Explore what you can do</small></div><div class="ione-feature-showcase-viewport"><div class="ione-feature-showcase-track" id="ioneFeatureShowcaseTrack"></div></div></section>
+<section id="ioneFeatureShowcase" aria-label="Explore I|ONE features" hidden><div class="ione-feature-showcase-head"><span>I|ONE SERVICES</span><small>Explore our connected features</small></div><div class="ione-feature-showcase-viewport"><div class="ione-feature-showcase-track" id="ioneFeatureShowcaseTrack"></div></div></section>
 <div id="ioneHomeContactActions" aria-label="Contact I|ONE support"><button id="openIoneSupport" class="ione-home-support-shortcut" type="button" aria-label="Open I1 Support chat" title="I1 Support"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4.5h16v12H11l-5 3v-3H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><strong>I1 SUPPORT</strong></button></div>
 
 <section id="ioneBooksShowcase" aria-label="Discover published books" hidden>
@@ -11282,24 +11282,31 @@ function ioneRunBackgroundMediaPreload(){ return; }
 @media(max-height:560px){#ioneHomeShell{padding-top:calc(58px + env(safe-area-inset-top,0px))!important;gap:9px!important}#wordOfDayPanel{padding:12px 14px!important}.word-day-kicker{margin-bottom:7px!important;padding-bottom:6px!important}#wordOfDayText{line-height:1.35!important}}
 @media(min-width:900px){#wordOfDayPanel{width:min(88vw,1040px)!important}.word-day-kicker{font-size:clamp(18px,2vw,26px)!important}#wordOfDayText{font-size:clamp(20px,2vw,30px)!important}}
 </style>
-<style id="ione-feature-showcase-style-v2">
+<style id="ione-feature-showcase-style-v3">
 #ioneFeatureShowcase{display:block;position:relative;flex:0 0 auto;width:min(92vw,900px);min-width:0;box-sizing:border-box;align-self:stretch;padding:12px 0 14px;border:1px solid rgba(116,220,220,.17);border-left:0;border-right:0;border-radius:18px;background:linear-gradient(145deg,rgba(8,28,32,.9),rgba(3,12,16,.94));overflow:hidden}
 #ioneFeatureShowcase[hidden]{display:none!important}
 .ione-feature-showcase-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 13px 10px;color:#a8f5ec;font:900 10px/1.2 Arial,sans-serif;letter-spacing:1.8px}
 .ione-feature-showcase-head small{color:#9ab8b9;font:600 10px/1.3 Arial,sans-serif;letter-spacing:.2px;text-align:right}
-.ione-feature-showcase-viewport{width:100%;overflow:hidden;touch-action:pan-y;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
-.ione-feature-showcase-track{display:flex;align-items:stretch;gap:12px;width:max-content;padding:0 12px;animation:ioneFeatureShowcaseLoop var(--ione-showcase-duration,36s) linear infinite;will-change:transform}
-.ione-feature-showcase-track{animation-play-state:running!important}
-#ioneFeatureShowcase:hover .ione-feature-showcase-track,
-#ioneFeatureShowcase:focus-within .ione-feature-showcase-track,
-#ioneFeatureShowcase:active .ione-feature-showcase-track,
-#ioneFeatureShowcase .ione-feature-slide:active .ione-feature-showcase-track{animation-play-state:running!important}
-.ione-feature-slide{position:relative;display:block;flex:0 0 clamp(220px,62vw,320px);width:clamp(220px,62vw,320px);height:clamp(132px,35vw,178px);overflow:hidden;border:1px solid rgba(163,244,234,.22);border-radius:15px;background:#0d252b;box-shadow:0 8px 20px rgba(0,0,0,.26)}
-.ione-feature-slide img{display:block;width:100%;height:100%;object-fit:cover}
-.ione-feature-slide:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(180deg,transparent,rgba(0,0,0,.68));pointer-events:none}
-.ione-feature-slide-caption{position:absolute;z-index:1;left:12px;right:12px;bottom:10px;color:#fff;font:900 clamp(12px,2.8vw,15px)/1.2 Arial,sans-serif;letter-spacing:.3px;text-shadow:0 1px 5px rgba(0,0,0,.8);overflow-wrap:anywhere}
-@keyframes ioneFeatureShowcaseLoop{to{transform:translate3d(-50%,0,0)}}
-@media(prefers-reduced-motion:reduce){.ione-feature-showcase-track{animation-duration:calc(var(--ione-showcase-duration,36s)*1.5)!important}}
+.ione-feature-showcase-viewport{width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;cursor:grab;scroll-behavior:auto;-webkit-overflow-scrolling:touch}
+.ione-feature-showcase-viewport::-webkit-scrollbar{display:none}
+.ione-feature-showcase-viewport:active{cursor:grabbing}
+.ione-feature-showcase-track{display:flex;align-items:stretch;gap:12px;width:max-content;padding:0 12px;will-change:scroll-position}
+.ione-feature-tile{position:relative;display:flex;flex:0 0 clamp(220px,62vw,320px);width:clamp(220px,62vw,320px);height:clamp(132px,35vw,178px);box-sizing:border-box;align-items:center;justify-content:center;flex-direction:column;gap:8px;overflow:hidden;padding:15px 13px;border:1px solid rgba(255,255,255,.25);border-radius:15px;color:#fff;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.18);cursor:pointer;transition:filter .16s ease,transform .16s ease}
+.ione-feature-tile:active{transform:translateY(2px) scale(.99);filter:brightness(1.12)}
+.ione-feature-tile-icon{display:flex;align-items:center;justify-content:center;width:39px;height:39px;flex:0 0 39px;border:1px solid rgba(255,255,255,.35);border-radius:12px;background:rgba(0,0,0,.17);font-size:21px;font-weight:900}
+.ione-feature-tile strong{display:block;max-width:100%;font:900 clamp(12px,2.8vw,15px)/1.2 Arial,sans-serif;letter-spacing:.45px;overflow-wrap:anywhere;text-shadow:0 1px 4px #0006}
+.ione-feature-tile small{display:block;max-width:100%;font:800 clamp(9px,2.1vw,10px)/1.3 Arial,sans-serif;letter-spacing:.35px;overflow-wrap:anywhere;color:rgba(255,255,255,.88)}
+.ione-feature-tone-gold{background:linear-gradient(145deg,#d7a95d,#93562d 62%,#4d3020)}
+.ione-feature-tone-green{background:linear-gradient(145deg,#53c994,#16765c 62%,#0b4038)}
+.ione-feature-tone-market{background:linear-gradient(145deg,#d3a34e,#79501f 58%,#392a19)}
+.ione-feature-tone-orange{background:linear-gradient(145deg,#f19a58,#a84e25 60%,#542a1e)}
+.ione-feature-tone-purple{background:linear-gradient(145deg,#a68ae5,#57428f 60%,#30264e)}
+.ione-feature-tone-blue{background:linear-gradient(145deg,#53b7d7,#176b91 60%,#10364f)}
+.ione-feature-tone-red{background:linear-gradient(145deg,#d66b61,#8a3739 60%,#46232a)}
+.ione-feature-tone-teal{background:linear-gradient(145deg,#54c8c2,#176e70 60%,#123b43)}
+.ione-feature-tone-pink{background:linear-gradient(145deg,#d77aa7,#90456d 60%,#4a2943)}
+.ione-feature-tone-slate{background:linear-gradient(145deg,#778d91,#40595d 60%,#202e34)}
+@media(prefers-reduced-motion:reduce){.ione-feature-showcase-track{will-change:auto}}
 </style>
 
 <script>
@@ -14166,7 +14173,7 @@ window.openHeavensBookstore = openHeavensBookstore;
 <script src="./ione-transport-operations.js?v=11" defer></script>
 <script src="./ione-expert.js?v=9" defer></script>
 <script src="./ione-register.js?v=1" defer></script>
-<script src="./ione-feature-showcase.js?v=1" defer></script>
+<script src="./ione-feature-showcase.js?v=2" defer></script>
 <script src="./ione-hospitality-showcase.js?v=3" defer></script>
 <script src="./ione-live-class.js?v=3" defer></script>
 <script src="./ione-navigation.js?v=6" defer></script>
