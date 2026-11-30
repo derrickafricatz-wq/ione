@@ -14951,3 +14951,10 @@ window.openHeavensBookstore = openHeavensBookstore;
   #ioneBookStoryInitials{width:26px!important;height:26px!important;flex-basis:26px!important;font-size:9px!important}
 }
 </style>
+
+<style id="ione-home-hide-duplicate-bottom-service-buttons-final-v2">
+/* Final override: the two launch targets remain in the DOM for the top showcase, but their duplicate cards under the story billboard must never render. */
+#smartPanel .ione-primary-grid,
+#smartPanel .ione-primary-grid.ione-primary-grid,
+#smartPanel .smart-grid.ione-primary-grid{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
+</style>
