@@ -3745,7 +3745,7 @@ function getMedia(id){
 <div id="ioneHomeShell">
 <section id="wordOfDayPanel" aria-live="polite"><div class="word-day-kicker">WORD OF THE DAY</div><div id="wordOfDayText" class="ione-word-loading">Loading today's word…</div></section>
 <section id="ioneFeatureShowcase" aria-label="Explore I|ONE features" hidden><div class="ione-feature-showcase-head"><span>I|ONE SERVICES</span><small>Explore our connected features</small></div><div class="ione-feature-showcase-viewport"><div class="ione-feature-showcase-track" id="ioneFeatureShowcaseTrack"></div></div></section>
-<div id="ioneHomeContactActions" aria-label="Contact I|ONE support"><button id="openIoneSupport" class="ione-home-support-shortcut" type="button" aria-label="Open I1 Support chat" title="I1 Support"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4.5h16v12H11l-5 3v-3H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><strong>I1 SUPPORT</strong></button></div>
+
 
 <section id="ioneBooksShowcase" aria-label="Discover published books" hidden>
   <div class="ione-books-showcase-head">
@@ -3790,9 +3790,9 @@ function getMedia(id){
 <button class="smart-item ione-primary-author" id="openTranscript" type="button"><span class="smart-icon" aria-hidden="true">✦</span><strong>AUTHOR STUDIO</strong><small>WRITE • PUBLISH • GROW</small></button>
 <button class="smart-item ione-primary-class" id="openIoneLiveClass" type="button"><span class="smart-icon" aria-hidden="true">▶</span><strong>I|ONE LIVE CLASS</strong><small>RECORDED TRAINING • LIVE CLASSES</small></button>
 </div>
-<div class="ione-home-quick-toggles" aria-label="Homepage quick toggles">
+<div class="ione-home-quick-toggles" aria-label="Homepage quick actions">
 <button class="ione-home-quick-toggle ione-authority-toggle" id="openAuthority" type="button" aria-label="Authority Press"><span aria-hidden="true">◆</span><strong>AUTHORITY</strong></button>
-<button class="ione-home-quick-toggle ione-services-toggle" id="openIoneServices" type="button" aria-expanded="false" aria-controls="ioneSecondaryServices" aria-label="Explore I|ONE services"><span aria-hidden="true">▦</span><strong>EXPLORE</strong></button>
+<button id="openIoneSupport" class="ione-home-quick-toggle ione-support-toggle" type="button" aria-label="Open I1 Support chat" title="I1 Support"><span aria-hidden="true">✉</span><strong>I1 SUPPORT</strong></button>
 </div>
 <section class="ione-secondary-services" id="ioneSecondaryServices" hidden aria-label="More I|ONE services">
   <div class="ione-secondary-head"><div><span>THE I|ONE NETWORK</span><strong>Explore more services</strong></div><small>All your familiar destinations, still here.</small></div>
@@ -9494,6 +9494,12 @@ printBtn.onclick = () => {
   #ioneBookStoryBillboard{height:44vh!important;min-height:215px!important;max-height:57vh!important;grid-template-columns:32px minmax(0,1fr)!important}
 }
 </style>
+
+<style id="ione-home-support-authority-row-v1">
+.ione-home-quick-toggles{gap:12px;flex-wrap:wrap}
+.ione-support-toggle{border-color:rgba(114,244,218,.48);background:linear-gradient(145deg,#183b39,#10272c 70%,#0b1a20);color:#dffcf4}
+.ione-support-toggle>span{color:#9fffe0}
+</style>
 </body></html>`;
     printWindow.document.write(html);
     printWindow.document.close();
@@ -14173,7 +14179,7 @@ window.openHeavensBookstore = openHeavensBookstore;
 <script src="./ione-transport-operations.js?v=11" defer></script>
 <script src="./ione-expert.js?v=9" defer></script>
 <script src="./ione-register.js?v=1" defer></script>
-<script src="./ione-feature-showcase.js?v=2" defer></script>
+<script src="./ione-feature-showcase.js?v=3" defer></script>
 <script src="./ione-hospitality-showcase.js?v=3" defer></script>
 <script src="./ione-live-class.js?v=3" defer></script>
 <script src="./ione-navigation.js?v=6" defer></script>
