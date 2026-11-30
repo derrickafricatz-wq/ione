@@ -14,6 +14,8 @@
     {id:"openIoneExpert",title:"I|ONE EXPERT",subtitle:"ASK • ANSWER • SHARE",icon:"EX",tone:"teal"},
     {id:"openAfrilink",title:"HOME OF MARKETING",subtitle:"LIVE BUSINESS SPACE",icon:"I|M",tone:"gold"},
     {id:"openIoneGift",title:"GIFT",subtitle:"INVITE A BRAND • EARN",icon:"◇",tone:"pink"},
+    {id:"openTranscript",title:"AUTHOR STUDIO",subtitle:"WRITE • PUBLISH • GROW",icon:"✍",tone:"gold"},
+    {id:"openIoneLiveClass",title:"I|ONE LIVE CLASS",subtitle:"RECORDED TRAINING • LIVE CLASSES",icon:"▶",tone:"orange"},
   ];
   let published=[];
   let editorOrder=[];
@@ -101,7 +103,7 @@
     const banners=$("authoritySaveBanners");if(!banners||$("ioneFeatureShowcaseAdmin"))return;
     const host=banners.closest(".authority-panel-section");if(!host)return;
     const box=document.createElement("section");box.id="ioneFeatureShowcaseAdmin";box.className="authority-panel-section";
-    box.innerHTML='<div class="authority-section-kicker">I|ONE HOME EXPERIENCE</div><h3>HOMEPAGE I|ONE SERVICES</h3><p class="authority-section-note">Choose the services to publish in the homepage showcase. Author Studio, Live Class and I1 Support remain in their dedicated homepage positions. Use the arrows to arrange the display order.</p><div id="ioneFeatureShowcaseAdminList" style="display:grid;gap:8px;margin-top:12px"></div><div id="ioneFeatureShowcaseAdminStatus" class="authority-save-status">Loading available services…</div><button type="button" id="ioneFeatureShowcaseSave" class="authority-save-button">PUBLISH HOMEPAGE SERVICES</button>';
+    box.innerHTML='<div class="authority-section-kicker">I|ONE HOME EXPERIENCE</div><h3>HOMEPAGE I|ONE SERVICES</h3><p class="authority-section-note">Choose the services to publish in the homepage showcase. Author Studio and Live Class can also be published in this homepage showcase. I1 Support remains in its dedicated homepage position. Use the arrows to arrange the display order.</p><div id="ioneFeatureShowcaseAdminList" style="display:grid;gap:8px;margin-top:12px"></div><div id="ioneFeatureShowcaseAdminStatus" class="authority-save-status">Loading available services…</div><button type="button" id="ioneFeatureShowcaseSave" class="authority-save-button">PUBLISH HOMEPAGE SERVICES</button>';
     host.parentNode.insertBefore(box,host.nextSibling);
     $("ioneFeatureShowcaseSave").addEventListener("click",saveEditor);
     refreshEditor();
