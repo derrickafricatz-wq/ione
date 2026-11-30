@@ -125,17 +125,24 @@
   }
   async function open() {
     try {
-      if (!heavensSupabase) throw new Error("I|ONE connection is not ready. Please try again.");
-      const result = await heavensSupabase.functions.invoke("ione-expert", { body: { action: "expert_access_status" } });
-      if (result.error || !result.data?.success) throw new Error(result.data?.error || "Could not check Expert Services availability.");
-      if (result.data.is_locked) { showBooksFocusMessage(); return; }
+      ensureOverlay();
+      registrationOnly = false;
+      root.classList.remove("iex-registration-only");
+      const registration = $("ioneExpertRegistration", root);
+      if (registration) registration.style.display = "none";
+      root.style.display = "block";
+      root.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+      await refresh();
     } catch (error) {
-      const notice = showBooksFocusMessage();
-      const paragraph = notice.querySelector("p");
-      if (paragraph) paragraph.textContent = "I|ONE Expert Services availability could not be checked right now. Please try again shortly, and enjoy exploring the I1 Shelf in the meantime.";
-      return;
+      console.error("I|ONE Expert could not open:", error);
+      ensureOverlay();
+      root.style.display = "block";
+      root.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+      const message = $("ioneExpertStatus", root) || $("ioneExpertPublicStatus", root);
+      if (message) message.textContent = "I|ONE Expert is open, but its latest information could not load. Please try again.";
     }
-    ensureOverlay(); registrationOnly = false; root.classList.remove("iex-registration-only"); const registration = $("ioneExpertRegistration", root); if (registration) registration.style.display = "none"; root.style.display = "block"; root.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden"; refresh();
   }
   async function openRegistration() {
     try {
