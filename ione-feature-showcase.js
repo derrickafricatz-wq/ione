@@ -6,8 +6,6 @@
   const FN="ione-app-banners";
   const $=id=>document.getElementById(id);
   const FEATURES=[
-    {id:"openTranscript",title:"AUTHOR STUDIO",subtitle:"WRITE • PUBLISH • GROW",icon:"✦",tone:"gold"},
-    {id:"openIoneLiveClass",title:"I|ONE LIVE CLASS",subtitle:"LEARN • TEACH • CONNECT",icon:"▶",tone:"green"},
     {id:"openSokoni",title:"I|ONE SOKONI",subtitle:"SOKO LA KARIBU",icon:"S",tone:"market"},
     {id:"openBusBooking",title:"i1 TRANSPORT",subtitle:"TAXI • SHUTTLE • BAJAJI",icon:"🚕",tone:"orange"},
     {id:"openIoneOpportunities",title:"I|ONE OPPORTUNITIES",subtitle:"JOBS • SCHOLARSHIPS • TRAINING",icon:"✧",tone:"purple"},
@@ -16,12 +14,10 @@
     {id:"openIoneExpert",title:"I|ONE EXPERT",subtitle:"ASK • ANSWER • SHARE",icon:"EX",tone:"teal"},
     {id:"openAfrilink",title:"HOME OF MARKETING",subtitle:"LIVE BUSINESS SPACE",icon:"I|M",tone:"gold"},
     {id:"openIoneGift",title:"GIFT",subtitle:"INVITE A BRAND • EARN",icon:"◇",tone:"pink"},
-    {id:"openIoneSupport",title:"I1 SUPPORT",subtitle:"CHAT WITH I|ONE SUPPORT",icon:"✉",tone:"slate"}
   ];
   let published=[];
   let editorOrder=[];
-  let frame=0,lastFrame=0,resumeTimer=0,paused=false,lastAutoAt=0;
-  const reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches||false;
+  let resumeTimer=0;
 
   function availableFeatures(){
     return FEATURES.filter(item=>$(item.id));
@@ -53,9 +49,7 @@
     section.hidden=false;
     track.replaceChildren();
     items.forEach(item=>track.appendChild(makeTile(item)));
-    items.forEach(item=>{const clone=makeTile(item);clone.setAttribute("aria-hidden","true");clone.tabIndex=-1;track.appendChild(clone);});
     viewport.scrollLeft=0;
-    lastFrame=0;
   }
   async function loadPublished(){
     try{
@@ -107,7 +101,7 @@
     const banners=$("authoritySaveBanners");if(!banners||$("ioneFeatureShowcaseAdmin"))return;
     const host=banners.closest(".authority-panel-section");if(!host)return;
     const box=document.createElement("section");box.id="ioneFeatureShowcaseAdmin";box.className="authority-panel-section";
-    box.innerHTML='<div class="authority-section-kicker">I|ONE HOME EXPERIENCE</div><h3>HOMEPAGE I|ONE SERVICES</h3><p class="authority-section-note">Choose the services to publish in the moving homepage showcase. Every service remains inside I|ONE even when it is not published here. Use the arrows to arrange the display order.</p><div id="ioneFeatureShowcaseAdminList" style="display:grid;gap:8px;margin-top:12px"></div><div id="ioneFeatureShowcaseAdminStatus" class="authority-save-status">Loading available services…</div><button type="button" id="ioneFeatureShowcaseSave" class="authority-save-button">PUBLISH HOMEPAGE SERVICES</button>';
+    box.innerHTML='<div class="authority-section-kicker">I|ONE HOME EXPERIENCE</div><h3>HOMEPAGE I|ONE SERVICES</h3><p class="authority-section-note">Choose the services to publish in the homepage showcase. Author Studio, Live Class and I1 Support remain in their dedicated homepage positions. Use the arrows to arrange the display order.</p><div id="ioneFeatureShowcaseAdminList" style="display:grid;gap:8px;margin-top:12px"></div><div id="ioneFeatureShowcaseAdminStatus" class="authority-save-status">Loading available services…</div><button type="button" id="ioneFeatureShowcaseSave" class="authority-save-button">PUBLISH HOMEPAGE SERVICES</button>';
     host.parentNode.insertBefore(box,host.nextSibling);
     $("ioneFeatureShowcaseSave").addEventListener("click",saveEditor);
     refreshEditor();
@@ -130,28 +124,8 @@
     }catch(e){status(e.message||"Could not publish homepage services.",true);}
     finally{btn.disabled=false;}
   }
-  function pause(){
-    paused=true;clearTimeout(resumeTimer);
-  }
-  function resumeSoon(){
-    pause();resumeTimer=setTimeout(()=>{paused=false;lastFrame=0;},2200);
-  }
-  function animate(now){
-    if(!lastFrame)lastFrame=now;
-    const delta=Math.min(50,now-lastFrame);lastFrame=now;
-    const viewport=$("ioneFeatureShowcase")?.querySelector(".ione-feature-showcase-viewport");
-    const track=$("ioneFeatureShowcaseTrack");
-    if(!reducedMotion&&!paused&&viewport&&track&&!$("ioneFeatureShowcase").hidden){
-      const half=track.scrollWidth/2;
-      if(half>0){
-        lastAutoAt=now;
-        let next=viewport.scrollLeft+(delta/1000)*22;
-        if(next>=half)next-=half;
-        viewport.scrollLeft=next;
-      }
-    }
-    frame=requestAnimationFrame(animate);
-  }
+  function pause(){ clearTimeout(resumeTimer); }
+  function resumeSoon(){ clearTimeout(resumeTimer); }
   function bindInteraction(){
     const section=$("ioneFeatureShowcase");const viewport=section?.querySelector(".ione-feature-showcase-viewport");
     if(!viewport||viewport.dataset.interactionBound)return;
@@ -175,7 +149,6 @@
   function boot(){
     loadPublished();bindInteraction();bindAuthority();
     const panel=$("authorityPressPanel");if(panel?.getAttribute("aria-hidden")==="false")installEditor();
-    if(!frame)frame=requestAnimationFrame(animate);
     let lastSignature="";
     const observer=new MutationObserver(()=>{
       const signature=FEATURES.map(x=>$(x.id)?x.id:"").join("|");
