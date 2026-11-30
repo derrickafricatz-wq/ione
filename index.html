@@ -3792,7 +3792,7 @@ function getMedia(id){
 </div>
 <div class="ione-home-quick-toggles" aria-label="Homepage quick actions">
 <button class="ione-home-quick-toggle ione-authority-toggle" id="openAuthority" type="button" aria-label="Authority Press"><span aria-hidden="true">◆</span><strong>AUTHORITY</strong></button>
-<button id="openIoneSupport" class="ione-home-quick-toggle ione-support-toggle" type="button" aria-label="Open I1 Support chat" title="I1 Support"><span aria-hidden="true">✉</span><strong>I1 SUPPORT</strong></button>
+<button id="openIoneSupport" class="ione-home-quick-toggle ione-support-toggle" type="button" aria-label="Open I1 Support chat" title="I1 Support"><span class="ione-support-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 5.75A2.75 2.75 0 0 1 6.75 3h10.5A2.75 2.75 0 0 1 20 5.75v7.5A2.75 2.75 0 0 1 17.25 16H10l-5.5 4v-4.7A2.75 2.75 0 0 1 4 13.25z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 8h8M8 11.5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><strong>I1 SUPPORT</strong></button>
 </div>
 <section class="ione-secondary-services" id="ioneSecondaryServices" hidden aria-label="More I|ONE services">
   <div class="ione-secondary-head"><div><span>THE I|ONE NETWORK</span><strong>Explore more services</strong></div><small>All your familiar destinations, still here.</small></div>
@@ -4415,7 +4415,7 @@ installBtn.addEventListener("click", async () => {
 
 /* SERVICE WORKER */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js?v=164", { scope: "/", updateViaCache: "none" })
+  navigator.serviceWorker.register("/sw.js?v=165", { scope: "/", updateViaCache: "none" })
     .then(reg => reg.update())
     .then(() => console.log("SW ready"))
     .catch(err => console.log("SW error", err));
@@ -9498,7 +9498,7 @@ printBtn.onclick = () => {
 <style id="ione-home-support-authority-row-v1">
 .ione-home-quick-toggles{gap:12px;flex-wrap:wrap}
 .ione-support-toggle{border-color:rgba(114,244,218,.48);background:linear-gradient(145deg,#183b39,#10272c 70%,#0b1a20);color:#dffcf4}
-.ione-support-toggle>span{color:#9fffe0}
+.ione-support-toggle>span{color:#9fffe0}.ione-support-toggle .ione-support-icon{display:grid;place-items:center;width:20px;height:20px}.ione-support-toggle .ione-support-icon svg{display:block;width:20px;height:20px}
 </style>
 </body></html>`;
     printWindow.document.write(html);
@@ -14179,7 +14179,7 @@ window.openHeavensBookstore = openHeavensBookstore;
 <script src="./ione-transport-operations.js?v=11" defer></script>
 <script src="./ione-expert.js?v=9" defer></script>
 <script src="./ione-register.js?v=1" defer></script>
-<script src="./ione-feature-showcase.js?v=3" defer></script>
+<script src="./ione-feature-showcase.js?v=4" defer></script>
 <script src="./ione-hospitality-showcase.js?v=3" defer></script>
 <script src="./ione-live-class.js?v=3" defer></script>
 <script src="./ione-navigation.js?v=6" defer></script>
