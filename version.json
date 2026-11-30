@@ -1,5 +1,5 @@
 {
-  "version": "1.0.406",
-  "message": "Fix duplicate Author Studio and Live Class buttons under story billboard",
+  "version": "1.0.407",
+  "message": "Separate Ride Hailing from Sokoni without changing its existing workflow",
   "force": true
 }

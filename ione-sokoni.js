@@ -133,6 +133,9 @@
     #ioneSokoniOverlay.is-register-rider .is-boda-section > *:not(#isRiderRegistration){display:none!important}
     #ioneSokoniOverlay.is-register-vendor #isVendorRegistration{display:block!important}
     #ioneSokoniOverlay.is-register-rider #isRiderRegistration{display:block!important}
+    #ioneSokoniOverlay:not(.is-ride-hailing):not(.is-register-rider) .is-boda-section{display:none!important}
+    #ioneSokoniOverlay.is-ride-hailing .is-shell > *:not(.is-top):not(.is-boda-section){display:none!important}
+    #ioneSokoniOverlay.is-ride-hailing .is-boda-section{display:block!important}
   `;
   document.head.appendChild(registrationStyle);
 
@@ -151,8 +154,6 @@
         <div class="is-category"><div aria-hidden="true">🥬</div><b>Mama Sokoni</b><span>Mboga, matunda na bidhaa za kila siku kutoka kwa wauzaji waliothibitishwa.</span></div>
         <div class="is-category"><div aria-hidden="true">🍲</div><b>Mama Chakula</b><span>Oda chapati, wali, nyama, chips, supu na vinywaji kutoka kwa wapishi waliothibitishwa.</span></div>
         <div class="is-category" id="isSmallSupplierCategory" role="button" tabindex="0" aria-label="Fungua Mini Market"><div aria-hidden="true">🛒</div><b>Mini Market</b><span>Nunua bidhaa za maduka yaliyosajiliwa na kuthibitishwa na Authority Press.</span></div>
-        <div class="is-category"><div aria-hidden="true">🏍️</div><b>Boda Yangu</b><span>Usafiri wa pikipiki na huduma za delivery kutoka kwa madereva waliothibitishwa.</span></div>
-        <div class="is-category"><div aria-hidden="true">🛺</div><b>Bajaji</b><span>Omba safari ya bajaji au jiunge kama dereva wa bajaji baada ya uthibitisho wa Authority Press.</span></div>
       </section>
       <section class="is-card" id="isVendorRegistration" style="display:none">
         <h2>Jiunge kama muuzaji</h2>
@@ -338,8 +339,11 @@
     el.textContent = message || "";
     el.classList.toggle("error", !!error);
   }
-  function open() {
-    overlay.classList.remove("is-registration-only", "is-register-vendor", "is-register-rider");
+  function open(isRideHailing) {
+    overlay.classList.remove("is-registration-only", "is-register-vendor", "is-register-rider", "is-ride-hailing");
+    if (isRideHailing) overlay.classList.add("is-ride-hailing");
+    const brand = overlay.querySelector(".is-brand");
+    if (brand) brand.textContent = isRideHailing ? "I|ONE • RIDE HAILING" : "I|ONE • SOKONI";
     overlay.style.display = "block";
     overlay.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
@@ -378,7 +382,9 @@
     sokoniRefreshHandle = setInterval(() => { if (overlay.style.display !== "none") { loadMyOrders(); loadMyDeliveries(); loadPublicRiders(); loadPassengerTrips(); invoke("rider_heartbeat").catch(() => {}); if ($("isRiderDashboard").style.display !== "none") loadOpenTrips(); } }, 20000);
   }
   function close() {
-    overlay.classList.remove("is-registration-only", "is-register-vendor", "is-register-rider");
+    overlay.classList.remove("is-registration-only", "is-register-vendor", "is-register-rider", "is-ride-hailing");
+    const brand = overlay.querySelector(".is-brand");
+    if (brand) brand.textContent = "I|ONE • SOKONI";
     ["isVendorRegistration", "isVendorStatusSection", "isRiderRegistration"].forEach(id => { const section = $(id); if (section) section.style.display = "none"; });
     overlay.style.display = "none";
     overlay.setAttribute("aria-hidden", "true");
@@ -2001,11 +2007,11 @@ if (order.status === "new" || order.status === "accepted") {
     // the home grid is rebuilt after this module has initialized.
     document.addEventListener("click", (event) => {
       const tile = event.target && typeof event.target.closest === "function"
-        ? event.target.closest("#openSokoni")
+        ? event.target.closest("#openSokoni, #openRideHailing")
         : null;
       if (!tile) return;
       event.preventDefault();
-      open();
+      open(tile.id === "openRideHailing");
     }, true);
     installAuthorityDashboard();
     try {
@@ -2023,7 +2029,9 @@ if (order.status === "new" || order.status === "accepted") {
   else wireTile();
   function openRegistration(kind) {
     const vendor = kind === "vendor";
-    overlay.classList.remove("is-register-vendor", "is-register-rider");
+    overlay.classList.remove("is-register-vendor", "is-register-rider", "is-ride-hailing");
+    const brand = overlay.querySelector(".is-brand");
+    if (brand) brand.textContent = vendor ? "I|ONE • SOKONI" : "I|ONE • RIDE HAILING";
     overlay.classList.add("is-registration-only", vendor ? "is-register-vendor" : "is-register-rider");
     overlay.style.display = "block";
     overlay.setAttribute("aria-hidden", "false");

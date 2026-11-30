@@ -7,6 +7,7 @@
   const $=id=>document.getElementById(id);
   const FEATURES=[
     {id:"openSokoni",title:"I|ONE SOKONI",subtitle:"SOKO LA KARIBU",icon:"S",tone:"market"},
+    {id:"openRideHailing",title:"RIDE HAILING",subtitle:"BODA BODA • BAJAJI • PASSENGER TRIPS",icon:"🚕",tone:"orange"},
     {id:"openBusBooking",title:"i1 TRANSPORT",subtitle:"TAXI • SHUTTLE • BAJAJI",icon:"🚕",tone:"orange"},
     {id:"openIoneOpportunities",title:"I|ONE OPPORTUNITIES",subtitle:"JOBS • SCHOLARSHIPS • TRAINING",icon:"✧",tone:"purple"},
     {id:"openIoneSmartAds",title:"i1 SMART ADS",subtitle:"PROMOTE YOUR BUSINESS",icon:"◈",tone:"blue"},

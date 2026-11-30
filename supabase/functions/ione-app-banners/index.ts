@@ -99,7 +99,7 @@ Deno.serve(async (req: Request) => {
 
     if(action==="feature_tiles_save"){
       if(!(await validAuthoritySession(admin,body?.authority_session || req.headers.get("x-ione-authority-session")))) return json({success:false,error:"Authority Press session expired. Unlock again."},401);
-      const allowed=new Set(["openSokoni","openBusBooking","openIoneOpportunities","openIoneSmartAds","openHealth","openIoneExpert","openAfrilink","openIoneGift","openTranscript","openIoneLiveClass"]);
+      const allowed=new Set(["openSokoni","openRideHailing","openBusBooking","openIoneOpportunities","openIoneSmartAds","openHealth","openIoneExpert","openAfrilink","openIoneGift","openTranscript","openIoneLiveClass"]);
       const incoming=Array.isArray(body?.tiles)?body.tiles:[];
       if(incoming.length>allowed.size)return json({success:false,error:"Too many homepage services were selected."},400);
       const tiles:string[]=[];const seen=new Set<string>();
