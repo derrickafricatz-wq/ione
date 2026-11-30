@@ -1,5 +1,5 @@
 {
-  "version": "1.0.405",
-  "message": "Hide duplicate bottom Author Studio and Live Class buttons",
+  "version": "1.0.406",
+  "message": "Fix duplicate Author Studio and Live Class buttons under story billboard",
   "force": true
 }
