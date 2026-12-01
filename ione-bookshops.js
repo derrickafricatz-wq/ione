@@ -85,6 +85,7 @@
       const change = document.createElement("button"); change.type = "button"; change.textContent = "← Choose another bookshop"; change.className = "ibm-shop"; change.onclick = renderShops;
       selected.append(selectedName, selectedDetails); shopList.append(selected, change);
       const form = document.createElement("form");
+      const requestToken = uuid();
       const fields = [
         input("Full Name / Jina kamili", "customer_name", "Your full name", 120),
         input("Phone Number / Namba ya simu", "customer_phone", "07XXXXXXXX", 20, "tel"),
@@ -104,7 +105,7 @@
           const values = Object.fromEntries(fields.map(f => [f.el.name, f.el.value]));
           if (!phoneValid(values.customer_phone)) throw new Error("Enter a valid Tanzanian phone number.");
           const result = await heavensSupabase.functions.invoke("bookshop-requests", { body: {
-            action: "submit", request_token: uuid(), book_id: String(book.supabaseId), bookshop_id: String(shop.id),
+            action: "submit", request_token: requestToken, book_id: String(book.supabaseId), bookshop_id: String(shop.id),
             customer_name: clean(values.customer_name, 120), customer_phone: clean(values.customer_phone, 20),
             region: clean(values.region, 100), city: clean(values.city, 100), area: clean(values.area, 160),
             house_number: clean(values.house_number, 80), delivery_note: clean(values.delivery_note, 300)
