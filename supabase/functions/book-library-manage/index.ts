@@ -92,6 +92,59 @@ serve(async (req) => {
       return json({ success: true, book_ids: ids });
     }
 
+    if (action === "publish") {
+      const title = String(body?.title || "").trim();
+      const category = String(body?.category || "GENERAL").trim();
+      const authorName = String(body?.author_name || "").trim();
+      const pdfPath = String(body?.pdf_path || "").trim();
+      const frontCover = String(body?.front_cover || "");
+      const insight1 = String(body?.book_insight || "").trim();
+      const insight2 = String(body?.book_insight_2 || "").trim();
+      const insight3 = String(body?.book_insight_3 || "").trim();
+      const story = String(body?.book_story || "").trim();
+
+      if (!title || title.length > 160) return json({ success: false, error: "Enter a book title of 160 characters or fewer." }, 400);
+      if (!authorName || authorName.length > 160) return json({ success: false, error: "Enter the author's name (160 characters or fewer)." }, 400);
+      if (!insight1 || insight1.length > 12000) return json({ success: false, error: "Write Insight 01 (up to 12,000 characters)." }, 400);
+      if (insight2.length > 12000 || insight3.length > 12000 || story.length > 900) return json({ success: false, error: "One of the book insights or story is too long." }, 400);
+      const price = Number(body?.price);
+      if (!Number.isInteger(price) || price <= 0 || price > 1000000000) return json({ success: false, error: "Enter a whole-number price above 0 TZS." }, 400);
+      if (frontCover.length > 1200000 || !frontCover.startsWith("data:image/")) return json({ success: false, error: "The front cover could not be verified. Please upload the cover again." }, 400);
+      if (!pdfPath.startsWith(user.id + "/") || !/^[0-9a-f-]+\.pdf$/i.test(pdfPath.slice(user.id.length + 1)) || pdfPath.length > 220) {
+        return json({ success: false, error: "The uploaded PDF path is invalid for this author account." }, 400);
+      }
+
+      const { data: existingBook, error: existingError } = await admin.from("heavens_books")
+        .select("id,title,category,price,currency,front_cover,pdf_path,payment_required,pdf_cover_page,author_name,book_insight,book_insight_2,book_insight_3,book_story,created_at")
+        .eq("author_id", user.id).eq("pdf_path", pdfPath).maybeSingle();
+      if (existingError) return json({ success: false, error: "Could not check whether this book was already published." }, 500);
+      if (existingBook) return json({ success: true, book: existingBook, already_published: true });
+
+      const fileName = pdfPath.slice(user.id.length + 1);
+      const { data: storedFiles, error: storageError } = await admin.storage.from("paid-book-pdfs")
+        .list(user.id, { search: fileName, limit: 100 });
+      if (storageError) {
+        console.error("Book publish storage verification failed:", storageError);
+        return json({ success: false, error: "The uploaded PDF could not be verified in secure storage. Please retry publishing." }, 500);
+      }
+      if (!(storedFiles || []).some((file: any) => file.name === fileName)) {
+        return json({ success: false, error: "The PDF upload has not finished in secure storage yet. Please wait for the upload to complete and retry." }, 409);
+      }
+
+      const { data: book, error: insertError } = await admin.from("heavens_books").insert({
+        title, category, price, currency: "TZS", front_cover: frontCover, back_cover: null,
+        contents: "", chapters: [], author_id: user.id, author_name: authorName,
+        book_insight: insight1, book_insight_2: insight2, book_insight_3: insight3,
+        book_story: story, active: true, payment_required: true, pdf_path: pdfPath,
+        pdf_cover_page: body?.pdf_cover_page === true
+      }).select("id,title,category,price,currency,front_cover,pdf_path,payment_required,pdf_cover_page,author_name,book_insight,book_insight_2,book_insight_3,book_story,created_at").single();
+      if (insertError) {
+        console.error("Book publish database insert failed:", insertError);
+        return json({ success: false, error: "The PDF is safely uploaded, but the book listing could not be saved. Please retry Publish Book; the upload will not need to start again." }, 500);
+      }
+      return json({ success: true, book, already_published: false });
+    }
+
     const bookId = String(body?.book_id || "").trim();
     if (!validId(bookId)) return json({ success: false, error: "A valid book_id is required." }, 400);
 
