@@ -31,7 +31,8 @@ async function verifiedUser(admin: any, req: Request) {
 }
 async function sendBookshopSms(admin: any, requestId: string, eventType: string, rawPhone: unknown, rawMessage: string) {
   // Paid transactional SMS stays disabled until Derrick explicitly approves DARSMS credit use.
-  if (Deno.env.get("IONE_BOOKSHOP_SMS_ENABLED") !== "true") return { status: "awaiting_approval" };
+  const smsSetting = await admin.from("ione_bookshop_sms_settings").select("enabled").eq("id", true).maybeSingle();
+  if (smsSetting.error || smsSetting.data?.enabled !== true) return { status: "awaiting_approval" };
   const apiKey = Deno.env.get("DARSMS_API_KEY");
   const phone = normalizePhone(rawPhone);
   if (!apiKey || !validPhone(phone)) return { status: "skipped" };
