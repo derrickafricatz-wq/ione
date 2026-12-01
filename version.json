@@ -1,5 +1,5 @@
 {
-  "version": "1.0.408",
+  "version": "1.0.409",
   "message": "Add optional bookshop hard-copy requests and bilingual client fields",
   "force": true
 }
