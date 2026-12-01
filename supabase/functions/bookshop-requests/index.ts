@@ -30,6 +30,8 @@ async function verifiedUser(admin: any, req: Request) {
   return error || !data?.user ? null : data.user;
 }
 async function sendBookshopSms(admin: any, requestId: string, eventType: string, rawPhone: unknown, rawMessage: string) {
+  // Paid transactional SMS stays disabled until Derrick explicitly approves DARSMS credit use.
+  if (Deno.env.get("IONE_BOOKSHOP_SMS_ENABLED") !== "true") return { status: "awaiting_approval" };
   const apiKey = Deno.env.get("DARSMS_API_KEY");
   const phone = normalizePhone(rawPhone);
   if (!apiKey || !validPhone(phone)) return { status: "skipped" };
@@ -41,14 +43,6 @@ async function sendBookshopSms(admin: any, requestId: string, eventType: string,
   }).select("id").maybeSingle();
   if (claim.error) return { status: claim.error.code === "23505" ? "duplicate" : "failed" };
   if (!claim.data?.id) return { status: "duplicate" };
-  const quota = await admin.rpc("reserve_ione_sokoni_sms_credit");
-  if (quota.error || quota.data !== true) {
-    await admin.from("ione_sokoni_sms_log").update({
-      status: "skipped", error_message: quota.error ? "SMS quota unavailable" : "SMS trial limit reached",
-      updated_at: new Date().toISOString()
-    }).eq("idempotency_key", idempotencyKey);
-    return { status: "skipped" };
-  }
   try {
     const response = await fetch("https://dev.darsms.co.tz/api/v1/integrations/sms/send", {
       method: "POST",
@@ -161,7 +155,9 @@ Deno.serve(async (req: Request) => {
       success: true, request_id: saved.data.id, already_submitted: false, sms,
       message: sms.shop === "queued"
         ? "Your request has been submitted to the selected bookshop. Its SMS notification has been queued."
-        : "Your request has been saved in I|ONE, but the shop SMS could not be queued. Please contact the shop directly."
+        : sms.shop === "awaiting_approval"
+          ? "Your request has been saved in I|ONE. SMS notifications will activate after paid SMS use is approved."
+          : "Your request has been saved in I|ONE, but the shop SMS could not be queued. Please contact the shop directly."
     });
   } catch (error: any) {
     console.error("Bookshop request failed:", error?.message || error);
