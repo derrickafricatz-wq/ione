@@ -1,5 +1,5 @@
 {
-  "version": "1.0.407",
-  "message": "Separate Ride Hailing from Sokoni without changing its existing workflow",
+  "version": "1.0.408",
+  "message": "Add optional bookshop hard-copy requests and bilingual client fields",
   "force": true
 }
