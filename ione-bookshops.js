@@ -154,6 +154,7 @@
       } catch (error) {
         console.warn("I|ONE bookshop listings could not be loaded:", error);
         cachedShops = new Map();
+        lastSignature = "";
       }
     }
     cards.forEach(card => {
@@ -212,6 +213,24 @@
     section.append(heading, note, rows, add);
     publish.parentNode.insertBefore(section, status);
     addPublishShopRow(rows);
+    publish.addEventListener("click", event => {
+      const shops = Array.from(rows.querySelectorAll(".ione-b2p-shop-row")).map(row => {
+        const v = row.__shopValues || {};
+        return Object.fromEntries(Object.entries(v).map(([k,el]) => [k, clean(el.value, k === "directions" ? 300 : 220)]));
+      }).filter(shop => Object.values(shop).some(Boolean));
+      for (const shop of shops) {
+        if (!shop.shop_name || !phoneValid(shop.phone_number) || !shop.region || !shop.city || !shop.address) {
+          event.preventDefault(); event.stopImmediatePropagation();
+          status.textContent = "Complete the shop name, valid phone, region, city and address, or leave every shop field empty.";
+          return;
+        }
+      }
+      const keys = shops.map(shop => shop.shop_name.toLowerCase() + "|" + phoneDigits(shop.phone_number));
+      if (new Set(keys).size !== keys.length) {
+        event.preventDefault(); event.stopImmediatePropagation();
+        status.textContent = "The same bookshop and phone number appear more than once. Remove the duplicate.";
+      }
+    }, true);
     const statusObserver = new MutationObserver(async () => {
       if (!status.textContent.includes("Published successfully.") || panel.dataset.bookshopsSaved) return;
       panel.dataset.bookshopsSaved = "1";
