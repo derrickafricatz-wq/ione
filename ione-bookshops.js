@@ -170,6 +170,7 @@
     });
   }
   function scheduleScan() { clearTimeout(scanTimer); scanTimer = setTimeout(scanStorefront, 180); }
+  window.ioneBookshopsRefresh = () => { lastSignature = ""; scheduleScan(); };
 
   function authorShopFields(row) {
     const definitions = [
@@ -251,6 +252,7 @@
         const saved = await heavensSupabase.from("ione_bookshops").insert(payload).select("id");
         if (saved.error) throw saved.error;
         status.textContent += " Added " + saved.data.length + " bookshop(s) to this title.";
+        window.ioneBookshopsRefresh?.();
       } catch (error) {
         console.warn("Book published, but bookshop details could not be saved:", error);
         status.textContent += " Book published; shop details were not saved. Open MY BOOKS to add them.";
@@ -291,7 +293,7 @@
           toggle.disabled = true;
           const result = await heavensSupabase.from("ione_bookshops").update({ is_active: !shop.is_active, updated_at: new Date().toISOString() }).eq("id", shop.id).eq("book_id", bookId);
           if (result.error) { status.textContent = "Could not update this shop: " + result.error.message; toggle.disabled = false; return; }
-          await refresh();
+          await refresh(); window.ioneBookshopsRefresh?.();
         };
         row.append(name, detail, toggle); list.appendChild(row);
       });
@@ -304,7 +306,7 @@
         if (!phoneValid(payload.phone_number)) throw new Error("Enter a valid shop phone number.");
         const saved = await heavensSupabase.from("ione_bookshops").insert({ ...payload, book_id: bookId, author_id: session.user.id }).select("id").single();
         if (saved.error) throw saved.error;
-        form.reset(); await refresh();
+        form.reset(); await refresh(); window.ioneBookshopsRefresh?.();
       } catch (error) { status.textContent = error?.message || "Could not save this bookshop."; }
       finally { add.disabled = false; }
     };
