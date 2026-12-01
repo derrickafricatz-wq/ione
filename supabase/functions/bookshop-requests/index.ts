@@ -33,7 +33,7 @@ async function sendBookshopSms(admin: any, requestId: string, eventType: string,
   const apiKey = Deno.env.get("DARSMS_API_KEY");
   const phone = normalizePhone(rawPhone);
   if (!apiKey || !validPhone(phone)) return { status: "skipped" };
-  const message = String(rawMessage || "").replace(/\s+/g, " ").trim().slice(0, 700);
+  const message = String(rawMessage || "").replace(/\s+/g, " ").trim().slice(0, 1500);
   if (!message) return { status: "skipped" };
   const idempotencyKey = "bookshop:" + requestId + ":" + eventType;
   const claim = await admin.from("ione_sokoni_sms_log").insert({
