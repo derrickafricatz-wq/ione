@@ -3,6 +3,63 @@
 (function () {
   "use strict";
 
+  let tusLibraryPromise = null;
+  function loadTusLibrary() {
+    if (window.tus && typeof window.tus.Upload === "function") return Promise.resolve(window.tus);
+    if (tusLibraryPromise) return tusLibraryPromise;
+    tusLibraryPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js";
+      script.async = true;
+      script.crossOrigin = "anonymous";
+      script.onload = () => {
+        if (window.tus && typeof window.tus.Upload === "function") resolve(window.tus);
+        else reject(new Error("Resumable PDF upload support did not initialize. Please try again."));
+      };
+      script.onerror = () => reject(new Error("Could not load secure resumable upload support. Check your connection and try again."));
+      document.head.appendChild(script);
+    });
+    return tusLibraryPromise;
+  }
+
+  async function uploadBookPdf(file, path, session, onProgress) {
+    const chunkThreshold = 6 * 1024 * 1024;
+    if (file.size <= chunkThreshold) {
+      return await heavensSupabase.storage.from("paid-book-pdfs").upload(path, file, {
+        contentType: "application/pdf",
+        upsert: false
+      });
+    }
+    const tus = await loadTusLibrary();
+    return await new Promise((resolve, reject) => {
+      const upload = new tus.Upload(file, {
+        endpoint: "https://xbemkmvvbkxknuduthsg.storage.supabase.co/storage/v1/upload/resumable",
+        retryDelays: [0, 3000, 5000, 10000, 20000],
+        headers: {
+          authorization: "Bearer " + session.access_token,
+          apikey: HEAVENS_SUPABASE_ANON_KEY,
+          "x-upsert": "false"
+        },
+        uploadDataDuringCreation: true,
+        removeFingerprintOnSuccess: true,
+        chunkSize: chunkThreshold,
+        metadata: {
+          bucketName: "paid-book-pdfs",
+          objectName: path,
+          contentType: "application/pdf",
+          cacheControl: "3600"
+        },
+        onError: error => reject(error),
+        onProgress: (bytesUploaded, bytesTotal) => {
+          const percent = bytesTotal ? Math.min(100, Math.floor(bytesUploaded / bytesTotal * 100)) : 0;
+          if (typeof onProgress === "function") onProgress(percent, bytesUploaded, bytesTotal);
+        },
+        onSuccess: () => resolve({ data: { path }, error: null })
+      });
+      upload.start();
+    });
+  }
+
   async function compressFrontCover(file) {
     if (!file) return "";
     let bitmap;
@@ -265,6 +322,7 @@
     const info = panel.querySelector("#b2pFileInfo");
     const status = panel.querySelector("#b2pStatus");
     const publish = panel.querySelector("#b2pPublish");
+    let pendingPdfUpload = null;
 
     (async () => {
       try {
@@ -398,19 +456,34 @@
         const session = await ensureHeavensAnonymousSession();
         if (!session || !session.user || !session.user.id) throw new Error("Please reconnect before publishing.");
         const random = window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2);
-        path = session.user.id + "/" + random + ".pdf";
-        const uploaded = await heavensSupabase.storage.from("paid-book-pdfs").upload(path, file, { contentType: "application/pdf", upsert: false });
-        if (uploaded.error) throw uploaded.error;
+        if (pendingPdfUpload && pendingPdfUpload.file === file && pendingPdfUpload.ownerId === session.user.id) {
+          path = pendingPdfUpload.path;
+          status.textContent = "PDF already uploaded securely. Completing your book listing…";
+        } else {
+          path = session.user.id + "/" + random + ".pdf";
+          status.textContent = file.size > 6 * 1024 * 1024 ? "Starting resumable secure upload…" : "Uploading PDF securely…";
+          const uploaded = await uploadBookPdf(file, path, session, (percent, bytesUploaded, bytesTotal) => {
+            const doneMb = (bytesUploaded / 1048576).toFixed(1);
+            const totalMb = (bytesTotal / 1048576).toFixed(1);
+            status.textContent = "Uploading PDF securely… " + percent + "% (" + doneMb + " / " + totalMb + " MB)";
+          });
+          if (uploaded.error) throw uploaded.error;
+          pendingPdfUpload = { file, path, ownerId: session.user.id };
+        }
 
-        status.textContent = "File uploaded securely. Publishing bookstore listing…";
-        const inserted = await heavensSupabase.from("heavens_books").insert({
-          title, category, price, currency: "TZS", front_cover: frontCover, back_cover: null,
-          contents: "", chapters: [], author_id: session.user.id, author_name: authorName, book_insight: bookInsight, book_insight_2: bookInsight2, book_insight_3: bookInsight3, book_story: bookStory, active: true, payment_required: true, pdf_path: path, pdf_cover_page: pdfCoverPage
-        }).select("id,title,category,price,currency,front_cover,pdf_path,payment_required,pdf_cover_page,author_name,book_insight,book_insight_2,book_insight_3,book_story,created_at").single();
-        if (inserted.error) throw inserted.error;
+        status.textContent = "PDF uploaded securely. Saving the book listing…";
+        const publishResult = await heavensSupabase.functions.invoke("book-library-manage", { body: {
+          action: "publish", title, category, price, author_name: authorName,
+          book_insight: bookInsight, book_insight_2: bookInsight2, book_insight_3: bookInsight3,
+          book_story: bookStory, front_cover: frontCover, pdf_path: path, pdf_cover_page: pdfCoverPage
+        }});
+        if (publishResult.error || !publishResult.data || !publishResult.data.success || !publishResult.data.book) {
+          throw new Error((publishResult.data && publishResult.data.error) || (publishResult.error && publishResult.error.message) || "The PDF uploaded, but the book listing could not be saved. Please retry Publish Book.");
+        }
         published = true;
+        pendingPdfUpload = null;
 
-        const row = inserted.data;
+        const row = publishResult.data.book;
         const book = {
           id: "HB-SERVER-" + row.id, supabaseId: row.id, title: row.title,
           category: row.category, price: Number(row.price), currency: row.currency || "TZS",
@@ -423,7 +496,7 @@
         setTimeout(close, 1200);
       } catch (error) {
         console.error("Book to PDF publish failed:", error);
-        if (path && !published) {
+        if (path && !published && !pendingPdfUpload) {
           try { await heavensSupabase.storage.from("paid-book-pdfs").remove([path]); }
           catch (cleanupError) { console.warn("Could not clean up incomplete PDF upload:", cleanupError); }
         }
