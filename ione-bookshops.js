@@ -48,7 +48,7 @@
     wrap.append(l, el); return { wrap, el };
   };
   function waitForClient(done, tries = 0) {
-    if (window.heavensSupabase && typeof window.heavensSupabase.from === "function") return done();
+    if (heavensSupabase && typeof heavensSupabase.from === "function") return done();
     if (tries < 100) setTimeout(() => waitForClient(done, tries + 1), 150);
   }
 
@@ -100,10 +100,10 @@
       form.onsubmit = async event => {
         event.preventDefault(); status.classList.remove("error"); status.textContent = "Submitting your request securely…"; submit.disabled = true;
         try {
-          await window.ensureHeavensAnonymousSession();
+          await ensureHeavensAnonymousSession();
           const values = Object.fromEntries(fields.map(f => [f.el.name, f.el.value]));
           if (!phoneValid(values.customer_phone)) throw new Error("Enter a valid Tanzanian phone number.");
-          const result = await window.heavensSupabase.functions.invoke("bookshop-requests", { body: {
+          const result = await heavensSupabase.functions.invoke("bookshop-requests", { body: {
             action: "submit", request_token: uuid(), book_id: String(book.supabaseId), bookshop_id: String(shop.id),
             customer_name: clean(values.customer_name, 120), customer_phone: clean(values.customer_phone, 20),
             region: clean(values.region, 100), city: clean(values.city, 100), area: clean(values.area, 160),
@@ -137,15 +137,15 @@
   let scanTimer = 0;
   async function scanStorefront() {
     const grid = document.querySelector("#heavensBookstore .hb-grid");
-    if (!grid || !window.heavensSupabase) return;
+    if (!grid || !heavensSupabase) return;
     const cards = Array.from(grid.querySelectorAll(".hb-card"));
     const ids = cards.map(card => String(card.__ioneBook?.supabaseId || "")).filter(Boolean);
     const signature = ids.join("|");
     if (signature && signature !== lastSignature) {
       lastSignature = signature;
       try {
-        await window.ensureHeavensAnonymousSession();
-        const { data, error } = await window.heavensSupabase.from("ione_bookshops")
+        await ensureHeavensAnonymousSession();
+        const { data, error } = await heavensSupabase.from("ione_bookshops")
           .select("id,book_id,shop_name,phone_number,region,city,address,directions")
           .eq("is_active", true).in("book_id", [...new Set(ids)]);
         if (error) throw error;
@@ -240,14 +240,14 @@
       }).filter(shop => Object.values(shop).some(Boolean));
       if (!shops.length) return;
       try {
-        const session = await window.ensureHeavensAnonymousSession();
+        const session = await ensureHeavensAnonymousSession();
         const title = clean(panel.querySelector("#b2pTitle")?.value, 160);
-        const { data: book, error: bookError } = await window.heavensSupabase.from("heavens_books")
+        const { data: book, error: bookError } = await heavensSupabase.from("heavens_books")
           .select("id").eq("author_id", session.user.id).eq("title", title).not("pdf_path", "is", null)
           .order("created_at", { ascending: false }).limit(1).maybeSingle();
         if (bookError || !book) throw bookError || new Error("Published book could not be located.");
         const payload = shops.map(shop => ({ ...shop, book_id: book.id, author_id: session.user.id }));
-        const saved = await window.heavensSupabase.from("ione_bookshops").insert(payload).select("id");
+        const saved = await heavensSupabase.from("ione_bookshops").insert(payload).select("id");
         if (saved.error) throw saved.error;
         status.textContent += " Added " + saved.data.length + " bookshop(s) to this title.";
       } catch (error) {
@@ -259,7 +259,7 @@
   }
 
   async function enhanceManagerCard(card) {
-    if (!card || card.dataset.bookshopsEnhanced || !card.dataset.bookId || !window.heavensSupabase) return;
+    if (!card || card.dataset.bookshopsEnhanced || !card.dataset.bookId || !heavensSupabase) return;
     card.dataset.bookshopsEnhanced = "1";
     const bookId = card.dataset.bookId;
     const section = document.createElement("section"); section.className = "ione-bsh-admin";
@@ -275,7 +275,7 @@
     const add = document.createElement("button"); add.type = "submit"; add.textContent = "ADD BOOKSHOP"; add.style.cssText = "padding:10px;border:0;border-radius:9px;background:#00c995;color:#04251b;font-weight:900";
     form.appendChild(add); section.append(heading, status, list, form); card.appendChild(section);
     async function refresh() {
-      const { data, error } = await window.heavensSupabase.from("ione_bookshops")
+      const { data, error } = await heavensSupabase.from("ione_bookshops")
         .select("id,shop_name,phone_number,region,city,address,directions,is_active")
         .eq("book_id", bookId).order("created_at", { ascending: true });
       if (error) { status.textContent = "Could not load bookshops: " + error.message; return; }
@@ -288,7 +288,7 @@
         const toggle = document.createElement("button"); toggle.type = "button"; toggle.textContent = shop.is_active ? "HIDE FROM READERS" : "PUBLISH AGAIN";
         toggle.onclick = async () => {
           toggle.disabled = true;
-          const result = await window.heavensSupabase.from("ione_bookshops").update({ is_active: !shop.is_active, updated_at: new Date().toISOString() }).eq("id", shop.id).eq("book_id", bookId);
+          const result = await heavensSupabase.from("ione_bookshops").update({ is_active: !shop.is_active, updated_at: new Date().toISOString() }).eq("id", shop.id).eq("book_id", bookId);
           if (result.error) { status.textContent = "Could not update this shop: " + result.error.message; toggle.disabled = false; return; }
           await refresh();
         };
@@ -298,10 +298,10 @@
     form.onsubmit = async event => {
       event.preventDefault(); status.textContent = "Saving bookshop…"; add.disabled = true;
       try {
-        const session = await window.ensureHeavensAnonymousSession();
+        const session = await ensureHeavensAnonymousSession();
         const payload = Object.fromEntries(Object.entries(fields).map(([key,el]) => [key, clean(el.value, key === "directions" ? 300 : 220)]));
         if (!phoneValid(payload.phone_number)) throw new Error("Enter a valid shop phone number.");
-        const saved = await window.heavensSupabase.from("ione_bookshops").insert({ ...payload, book_id: bookId, author_id: session.user.id }).select("id").single();
+        const saved = await heavensSupabase.from("ione_bookshops").insert({ ...payload, book_id: bookId, author_id: session.user.id }).select("id").single();
         if (saved.error) throw saved.error;
         form.reset(); await refresh();
       } catch (error) { status.textContent = error?.message || "Could not save this bookshop."; }
