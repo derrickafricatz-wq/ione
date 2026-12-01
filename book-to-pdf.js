@@ -68,6 +68,7 @@
 
     const createBookCard = book => {
       const card = document.createElement("article");
+      card.dataset.bookId = String(book.id);
       card.style.cssText = "display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;padding:12px;border:1px solid #244b3b;border-radius:13px;background:#0b2118;min-width:0;";
       const cover = document.createElement("div");
       cover.style.cssText = "width:76px;height:100px;border-radius:7px;overflow:hidden;background:#102c22;display:flex;align-items:center;justify-content:center;color:#bfe8d7;text-align:center;font-size:11px;overflow-wrap:anywhere;";
