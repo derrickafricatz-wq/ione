@@ -4416,7 +4416,7 @@ installBtn.addEventListener("click", async () => {
 
 /* SERVICE WORKER */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js?v=167", { scope: "/", updateViaCache: "none" })
+  navigator.serviceWorker.register("/sw.js?v=168", { scope: "/", updateViaCache: "none" })
     .then(reg => reg.update())
     .then(() => console.log("SW ready"))
     .catch(err => console.log("SW error", err));
@@ -12372,7 +12372,7 @@ function ioneRunBackgroundMediaPreload(){ return; }
 @media(max-width:440px){#ioneDocumentaryEditorV1Mount .ione-doc-grid{grid-template-columns:minmax(0,1fr)!important;gap:9px!important}#ioneDocumentaryEditorV1Mount .ione-doc-permission-grid{grid-template-columns:minmax(0,1fr)!important}}
 </style>
 <script src="./ione-offline-books.js?v=1"></script>
-<script src="./book-to-pdf.js?v=4"></script>
+<script src="./book-to-pdf.js?v=5"></script>
 <script src="./ione-bookshops.js?v=2" defer></script>
 
 <script id="ioneAuthorAccessAuthorityUI">
