@@ -34,7 +34,7 @@
     const icon=document.createElement("span");icon.className="ione-feature-tile-icon";icon.setAttribute("aria-hidden","true");
     if(item.id==="openRideHailing"){
       icon.style.cssText="display:flex;align-items:center;justify-content:center;width:58px;height:38px;color:currentColor";
-      icon.innerHTML='<svg viewBox="0 0 64 38" width="58" height="38" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="29" r="5"/><circle cx="29" cy="29" r="5"/><path d="M10 29 17 15h8l4 14M17 15l-4-5H7M20 29l5-14M17 15h8"/><circle cx="43" cy="29" r="5"/><circle cx="59" cy="29" r="5"/><path d="M40 29V15h13l6 7v7M40 18h11l5 6H40M45 15v-4h7v4"/></svg>';
+      icon.innerHTML='<svg viewBox="0 0 64 44" width="58" height="40" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="32" r="8"/><circle cx="51" cy="32" r="8"/><path d="M13 32h10l8-15h10l10 15M23 32l-5-12h9l6 8h10M31 17l-3-5h-7M39 17l5-7h7M44 10h7M31 17l-3 15M36 25h9M25 20l-5-3"/></svg>';
     }else icon.textContent=item.icon;
     const title=document.createElement("strong");title.textContent=item.title;
     const subtitle=document.createElement("small");subtitle.textContent=item.subtitle;
