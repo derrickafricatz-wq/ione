@@ -98,15 +98,11 @@ serve(async (req) => {
       const authorName = String(body?.author_name || "").trim();
       const pdfPath = String(body?.pdf_path || "").trim();
       const frontCover = String(body?.front_cover || "");
-      const insight1 = String(body?.book_insight || "").trim();
-      const insight2 = String(body?.book_insight_2 || "").trim();
-      const insight3 = String(body?.book_insight_3 || "").trim();
       const story = String(body?.book_story || "").trim();
 
       if (!title || title.length > 160) return json({ success: false, error: "Enter a book title of 160 characters or fewer." }, 400);
       if (!authorName || authorName.length > 160) return json({ success: false, error: "Enter the author's name (160 characters or fewer)." }, 400);
-      if (!insight1 || insight1.length > 12000) return json({ success: false, error: "Write Insight 01 (up to 12,000 characters)." }, 400);
-      if (insight2.length > 12000 || insight3.length > 12000 || story.length > 900) return json({ success: false, error: "One of the book insights or story is too long." }, 400);
+      if (story.length > 900) return json({ success: false, error: "The Book Story is too long." }, 400);
       const price = Number(body?.price);
       if (!Number.isInteger(price) || price <= 0 || price > 1000000000) return json({ success: false, error: "Enter a whole-number price above 0 TZS." }, 400);
       if (frontCover.length > 1200000 || !frontCover.startsWith("data:image/")) return json({ success: false, error: "The front cover could not be verified. Please upload the cover again." }, 400);
@@ -134,7 +130,7 @@ serve(async (req) => {
       const { data: book, error: insertError } = await admin.from("heavens_books").insert({
         title, category, price, currency: "TZS", front_cover: frontCover, back_cover: null,
         contents: "", chapters: [], author_id: user.id, author_name: authorName,
-        book_insight: insight1, book_insight_2: insight2, book_insight_3: insight3,
+        book_insight: "", book_insight_2: "", book_insight_3: "",
         book_story: story, active: true, payment_required: true, pdf_path: pdfPath,
         pdf_cover_page: body?.pdf_cover_page === true
       }).select("id,title,category,price,currency,front_cover,pdf_path,payment_required,pdf_cover_page,author_name,book_insight,book_insight_2,book_insight_3,book_story,created_at").single();
