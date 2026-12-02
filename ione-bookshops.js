@@ -5,9 +5,9 @@
   window.__ioneBookshopsBooted = true;
   const style = document.createElement("style");
   style.textContent = `
-    #heavensBookstore .hb-hardcopy-wrap{grid-column:1/-1;width:100%;min-width:0;padding:0 10px 10px;box-sizing:border-box}
-    #heavensBookstore .hb-hardcopy-btn{width:100%;min-height:39px;border:1px solid rgba(112,213,177,.55);border-radius:11px;background:linear-gradient(110deg,#153d30,#10271f);color:#bffff0;font-weight:900;font-size:11px;letter-spacing:.45px;padding:9px 12px;cursor:pointer}
-    #heavensBookstore .hb-hardcopy-btn:active{transform:scale(.99)}
+    #heavensBookstore .hb-hardcopy-btn{display:block;width:100%;min-width:0;min-height:32px;margin:0;padding:6px 5px;border:1px solid rgba(166,240,223,.42);border-radius:9px;background:linear-gradient(135deg,#18b6a4,#087b70);color:#f2fffc;font:900 9px/1.2 Arial,sans-serif;letter-spacing:.2px;white-space:normal;cursor:pointer;box-shadow:0 3px 9px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.14)}
+    #heavensBookstore .hb-hardcopy-btn:active{transform:scale(.99);filter:brightness(1.08)}
+    #heavensBookstore .hb-hardcopy-btn:disabled{opacity:.55;cursor:default}
     #ioneBookshopModal{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.78);box-sizing:border-box;font-family:Arial,sans-serif}
     #ioneBookshopModal *{box-sizing:border-box}
     #ioneBookshopModal .ibm-panel{width:min(520px,100%);max-height:92dvh;overflow:auto;border:1px solid #315d4b;border-radius:18px;background:#071711;color:#eafff4;padding:16px;box-shadow:0 18px 60px #000b}
@@ -54,7 +54,7 @@
 
   let modal;
   function closeModal() { if (modal) modal.remove(); modal = null; }
-  function showModal(book, shops) {
+  function showModal(book, shops, loadError = "") {
     closeModal();
     modal = document.createElement("div"); modal.id = "ioneBookshopModal";
     const panel = document.createElement("section"); panel.className = "ibm-panel"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true");
@@ -68,6 +68,12 @@
     const shopList = document.createElement("div");
     const renderShops = () => {
       shopList.replaceChildren();
+      if (!shops.length) {
+        const empty = document.createElement("div"); empty.className = "ibm-shop";
+        const heading = document.createElement("strong"); heading.textContent = loadError ? "Bookshop availability unavailable" : "Hardcopy request not available yet";
+        const detail = document.createElement("small"); detail.textContent = loadError || "No active bookshop has been registered for this title. Please check again later.";
+        empty.append(heading, detail); shopList.appendChild(empty); return;
+      }
       shops.forEach(shop => {
         const b = document.createElement("button"); b.type = "button"; b.className = "ibm-shop";
         const name = document.createElement("strong"); name.textContent = shop.shop_name;
@@ -135,6 +141,7 @@
 
   let lastSignature = "";
   let cachedShops = new Map();
+  let shopLoadError = "";
   let scanTimer = 0;
   async function scanStorefront() {
     const grid = document.querySelector("#heavensBookstore .hb-grid");
@@ -151,22 +158,26 @@
           .eq("is_active", true).in("book_id", [...new Set(ids)]);
         if (error) throw error;
         cachedShops = new Map();
+        shopLoadError = "";
         (data || []).forEach(shop => { const list = cachedShops.get(String(shop.book_id)) || []; list.push(shop); cachedShops.set(String(shop.book_id), list); });
       } catch (error) {
         console.warn("I|ONE bookshop listings could not be loaded:", error);
         cachedShops = new Map();
+        shopLoadError = "Bookshop availability could not be loaded right now. Please try again.";
         lastSignature = "";
       }
     }
     cards.forEach(card => {
       const book = card.__ioneBook, id = String(book?.supabaseId || "");
-      card.querySelector(".hb-hardcopy-wrap")?.remove();
-      const shops = cachedShops.get(id) || [];
-      if (!shops.length || book?._metadataOnly) return;
-      const wrap = document.createElement("div"); wrap.className = "hb-hardcopy-wrap";
-      const button = document.createElement("button"); button.type = "button"; button.className = "hb-hardcopy-btn"; button.textContent = "REQUEST A HARD COPY";
-      button.onclick = event => { event.preventDefault(); event.stopPropagation(); showModal(book, shops); };
-      wrap.appendChild(button); card.appendChild(wrap);
+      const button = card.querySelector(".hb-hardcopy-btn");
+      if (!button) return;
+      button.textContent = "REQUEST HARDCOVER";
+      button.disabled = !!book?._metadataOnly || !id;
+      button.onclick = event => {
+        event.preventDefault(); event.stopPropagation();
+        if (button.disabled) return;
+        showModal(book, cachedShops.get(id) || [], shopLoadError);
+      };
     });
   }
   function scheduleScan() { clearTimeout(scanTimer); scanTimer = setTimeout(scanStorefront, 180); }
