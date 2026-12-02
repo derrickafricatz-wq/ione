@@ -4763,8 +4763,8 @@ function renderAuthorSavedProfile(){
 const ministryAccessClose=(restoreHome=true)=>{ministryAccessOverlay.style.display="none";ministryAccessOverlay.setAttribute("aria-hidden","true");if(restoreHome)window.ioneRestoreHome?.();heavensNormalizeViewport();setTimeout(heavensNormalizeViewport,120);};
 function showAuthorAccessStatus(message,bad=false){ministryAccessStatus.textContent=message||"";ministryAccessStatus.style.color=bad?"#ff9f9f":"#8ffcff";}
 async function openAuthorAccessForm(){
- // Keep the entry surface visible while author status is checked.
- ministryAccessOverlay.style.display="flex";ministryAccessOverlay.setAttribute("aria-hidden","false");
+ // Keep the registration form hidden until the saved author status is known.
+ ministryAccessOverlay.style.display="none";ministryAccessOverlay.setAttribute("aria-hidden","true");
  showAuthorAccessStatus("Opening Author Studio securely…");
  authorSubmitButton.style.display="";authorSubmitButton.disabled=false;authorSubmitButton.textContent="SUBMIT REGISTRATION";authorSaved.style.display="none";
  try{
@@ -4783,7 +4783,7 @@ async function openAuthorAccessForm(){
   showAuthorAccessStatus(err.message||"Could not load your saved registration.",true);
  }
 }
-async function ioneLaunchAuthorStudio(){try{smartPanel.classList.remove("show");ioneSetHomeControls(false);ministryAccessOverlay.hidden=false;ministryAccessOverlay.setAttribute("aria-hidden","false");ministryAccessOverlay.style.cssText+=";position:fixed!important;inset:0!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:2147483000!important";const heading=document.getElementById("ministryAccessTitle");if(heading)heading.scrollIntoView({block:"center"});showAuthorAccessStatus("Opening Author Studio securely…");await openAuthorAccessForm();}catch(error){console.error("I|ONE Author Studio launch failed:",error);ministryAccessOverlay.hidden=false;ministryAccessOverlay.setAttribute("aria-hidden","false");ministryAccessOverlay.style.cssText+=";position:fixed!important;inset:0!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:2147483000!important";showAuthorAccessStatus("Author Studio access check failed: "+String(error?.message||"Please retry."),true);}}window.ioneLaunchAuthorStudio=ioneLaunchAuthorStudio;openTranscript.onclick=ioneLaunchAuthorStudio;
+async function ioneLaunchAuthorStudio(){try{smartPanel.classList.remove("show");ioneSetHomeControls(false);ministryAccessOverlay.hidden=false;ministryAccessOverlay.setAttribute("aria-hidden","true");ministryAccessOverlay.style.cssText+=";position:fixed!important;inset:0!important;display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;z-index:2147483000!important";showAuthorAccessStatus("Opening Author Studio securely…");await openAuthorAccessForm();}catch(error){console.error("I|ONE Author Studio launch failed:",error);ministryAccessOverlay.hidden=false;ministryAccessOverlay.setAttribute("aria-hidden","false");ministryAccessOverlay.style.cssText+=";position:fixed!important;inset:0!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:2147483000!important";showAuthorAccessStatus("Author Studio access check failed: "+String(error?.message||"Please retry."),true);}}window.ioneLaunchAuthorStudio=ioneLaunchAuthorStudio;openTranscript.onclick=ioneLaunchAuthorStudio;
 document.getElementById("ministryAccessCancel").onclick=ministryAccessClose;
 authorSaved.addEventListener("click",event=>{const trigger=event.target?.closest?.("[data-ione-author-books]");if(!trigger)return;event.preventDefault();ministryAccessClose(false);if(typeof window.openMyPublishedBooksPanel==="function")window.openMyPublishedBooksPanel();else showAuthorAccessStatus("My Books is not ready yet. Close and reopen Author Studio, then try again.",true);});
 ministryAccessOverlay.addEventListener("click",e=>{if(e.target===ministryAccessOverlay)ministryAccessClose();});
@@ -12338,7 +12338,7 @@ function ioneRunBackgroundMediaPreload(){ return; }
 </style>
 <script src="./ione-offline-books.js?v=1"></script>
 <script src="./book-to-pdf.js?v=6"></script>
-<script src="./ione-bookshops.js?v=4" defer></script>
+<script src="./ione-bookshops.js?v=44" defer></script>
 
 <script id="ioneAuthorAccessAuthorityUI">
 (function(){
@@ -14150,8 +14150,8 @@ window.openHeavensBookstore = openHeavensBookstore;
 <script src="./ione-transport-operations.js?v=11" defer></script>
 <script src="./ione-expert.js?v=10" defer></script>
 <script src="./ione-bookshop-register.js?v=1" defer></script>
-<script src="./ione-register.js?v=3" defer></script>
-<script src="./ione-bookshop-authority.js?v=2" defer></script>
+<script src="./ione-register.js?v=4" defer></script>
+<script src="./ione-bookshop-authority.js?v=3" defer></script>
 <script src="./ione-feature-showcase.js?v=7" defer></script>
 <script src="./ione-hospitality-showcase.js?v=3" defer></script>
 <script src="./ione-live-class.js?v=3" defer></script>
