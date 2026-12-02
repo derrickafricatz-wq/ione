@@ -12,7 +12,7 @@
     #ioneRegisterOverlay h2{margin:7px 0 4px;font-size:clamp(25px,6vw,34px);color:#fff}
     #ioneRegisterOverlay p{margin:0 0 16px;color:#b8d3c2;font-size:13px;line-height:1.55}
     #ioneRegisterOverlay .ir-close{min-height:42px;padding:10px 14px;border:1px solid #52775f;border-radius:11px;background:#17382a;color:#fff;font-weight:800}
-    #ioneRegisterOverlay .ir-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    #ioneRegisterOverlay .ir-list{display:grid;visibility:hidden;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     #ioneRegisterOverlay .ir-item{display:flex;align-items:center;gap:12px;min-width:0;min-height:76px;padding:13px;border:1px solid #315a43;border-radius:14px;background:#102a1e;color:#f4fff7;text-align:left;cursor:pointer}
     #ioneRegisterOverlay .ir-item:active{transform:scale(.985)}
     #ioneRegisterOverlay .ir-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:#1e4731;font-size:22px}
@@ -53,17 +53,18 @@
   const defaultItems=["expert","sokoni-vendor","sokoni-rider","mama-food","mini-market","transport"];
   async function refresh(){
     const status=document.getElementById("ioneRegisterStatus");
+    const list=overlay.querySelector(".ir-list");
+    if(list)list.style.visibility="hidden";
     try{
       const result=await heavensSupabase.functions.invoke("ione-app-banners",{body:{action:"get"}});
       if(result.error||!result.data?.success)throw new Error("Could not load the current registration list.");
       const selected=new Set(Array.isArray(result.data.register_items)?result.data.register_items:defaultItems);
       overlay.querySelectorAll("[data-register]").forEach(button=>button.style.display=selected.has(button.dataset.register)?"":"none");
-      const visible=[...selected].filter(id=>defaultItems.includes(id)).length;
-      if(status&&visible===0)status.textContent="No registration categories are currently published. Please check again later.";
-      else if(status)status.textContent="";
+      if(list)list.style.visibility="visible";
+      if(status)status.textContent="";
     }catch(error){
-      overlay.querySelectorAll("[data-register]").forEach(button=>button.style.display="");
-      if(status)status.textContent="Showing the available registration list. Live settings could not be refreshed.";
+      overlay.querySelectorAll("[data-register]").forEach(button=>button.style.display="none");
+      if(status)status.textContent="Registration options could not be loaded. Please close and try again.";
     }
   }
   overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
