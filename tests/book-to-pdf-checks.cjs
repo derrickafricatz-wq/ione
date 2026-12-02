@@ -48,9 +48,9 @@ assert.match(sw, /SUPABASE_JS_URL/);
 assert.match(sw, /"\.\/index\.html"/);
 assert.match(sw, /new URL\(url\.pathname, self\.location\.origin\)/);
 assert.match(html, /ioneOfflineCommunications/);
-assert.ok(html.includes('sw.js?v=162'));
-assert.equal(version.version, "1.0.341");
-assert.match(sw, /ione-app-v397/);
+assert.ok(html.includes('sw.js?v=171'));
+assert.equal(version.version, "1.0.414");
+assert.match(sw, /ione-app-v469/);
 
 assert.match(offline, /ioneOfflineBookDot/);
 assert.match(offline, /openSavedBooksPanel/);
@@ -99,11 +99,11 @@ console.log("PASS: access function includes authentication, author/access/order 
 assert.match(sw, /ione-app-v\d+/);
 assert.match(version.version, /^\d+\.\d+\.\d+$/);
 assert.equal(typeof version.force, "boolean");
-assert.match(html, /id="bookInsight2"/);
-assert.match(html, /id="bookInsight3"/);
+assert.doesNotMatch(html, /class="hb-insight"/);
+assert.doesNotMatch(html, /class="hb-insight-text"/);
 assert.match(html, /book_insight_2/);
 assert.match(html, /book_insight_3/);
-assert.match(html, /INSIDE THE BOOK/);
+assert.doesNotMatch(html, /INSIDE THE BOOK/);
 assert.match(html, /15000/);
 assert.match(html, /fadeStopBookNarration/);
 assert.match(html, /AUTHOR SIGNATURE/);
@@ -113,11 +113,11 @@ assert.ok(html.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important
 assert.ok(!html.includes("book.date?' • '"));
 assert.doesNotMatch(html, /NARRATION NOT PUBLISHED/);
 assert.doesNotMatch(html, /Free to read/);
-assert.ok(html.includes("const insightItems=[book.bookInsight,book.bookInsight2,book.bookInsight3]"));
+assert.doesNotMatch(html, /const insightItems=\[book\.bookInsight/);
 assert.ok(html.includes("overflow-wrap:anywhere!important"));
 
-assert.match(feature, /id="b2pInsight2"/);
-assert.match(feature, /id="b2pInsight3"/);
+assert.doesNotMatch(feature, /id="b2pInsight2"/);
+assert.doesNotMatch(feature, /id="b2pInsight3"/);
 assert.match(feature, /book_insight_2/);
 assert.match(feature, /book_insight_3/);
 assert.match(feature, /id="b2pCover"/);
@@ -161,6 +161,15 @@ assert.match(manage, /action === "my_access"/);
 assert.match(manage, /action === "delete"/);
 assert.match(manage, /action === "update"/);
 assert.match(controlsMigration, /payment_required boolean not null default true/);
+assert.match(html, /ione-bookshop-register\.js\?v=1/);
+assert.match(html, /ione-bookshop-authority\.js\?v=1/);
+assert.match(html, /ione-bookshops\.js\?v=4/);
+assert.match(html, /REQUEST HARDCOVER/);
+assert.doesNotMatch(feature, /id="b2pInsight"/);
+assert.match(feature, /bookshop_ids:/);
+assert.match(manage, /ione_bookshop_registry/);
+assert.match(manage, /bookshop_ids/);
+console.log("PASS: verified bookshop registration, Authority approval controls, optional bookshop selection, and insight-free publishing/cards");
 console.log("PASS: public bookstore labels, PDF first-page cover, saved access, author price/free-paid controls, and revoke flow");
 
 assert.match(manage, /lifetime_books_published/);
