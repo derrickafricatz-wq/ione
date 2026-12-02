@@ -4416,7 +4416,7 @@ installBtn.addEventListener("click", async () => {
 
 /* SERVICE WORKER */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js?v=169", { scope: "/", updateViaCache: "none" })
+  navigator.serviceWorker.register("/sw.js?v=170", { scope: "/", updateViaCache: "none" })
     .then(reg => reg.update())
     .then(() => console.log("SW ready"))
     .catch(err => console.log("SW error", err));
@@ -9904,18 +9904,7 @@ async function openHeavensBookstore(targetBook){
       })();
       const displayPrice = Number(book.price || 0);
       const priceLabel = (!book.paymentRequired || displayPrice <= 0) ? "" : (Number.isFinite(displayPrice) ? `TZS ${displayPrice.toLocaleString()}` : "PRICE NOT SET");
-      card.innerHTML=`<div class="hb-cover">${cover}</div><div class="hb-card-body"><div class="hb-card-title">${escapeBookHtml(book.title||"Untitled Book")}</div><div class="hb-meta">${escapeBookHtml(book.category||"BOOK")}</div><div class="hb-author"><span class="hb-author-label">AUTHOR SIGNATURE</span><span class="hb-author-name">${escapeBookHtml(book.authorName||"Independent Author")}</span></div><div class="hb-insight" role="button" tabindex="0" aria-label="Book insights preview"><div class="hb-insight-kicker">INSIDE THE BOOK</div><div class="hb-insight-text">${escapeBookHtml(book.bookInsight||"The author has not added a book insight yet.")}</div></div><div class="hb-price" ${priceLabel ? "" : "hidden"}>${priceLabel}</div><div class="hb-actions"><button class="hb-btn ${book._metadataOnly?'pay':paid?'read':'pay'}" ${book._metadataOnly?'disabled':''}>${book._metadataOnly?'LOADING…':paid?'READ':'PAY'}</button><button class="hb-btn pay hb-check-payment">CHECK</button><button class="hb-btn hb-manual-payment">MANUAL</button><button class="hb-btn hb-book-recovery">RECOVER</button></div><button type="button" class="hb-hardcopy-btn">REQUEST HARDCOVER</button><div class="hb-lock">${(!book.paymentRequired || Number(book.price||0)<=0)?'':paid?'Purchased • access saved':pending?'Payment sent — checking BLMPay…':'Payment required to read'}</div></div>`;
-      const insightBox=card.querySelector(".hb-insight"), insightText=card.querySelector(".hb-insight-text");
-      const insightItems=[book.bookInsight,book.bookInsight2,book.bookInsight3].map(v=>String(v||"").trim()).filter(Boolean);
-      if(!insightItems.length)insightItems.push("The author has not added a book insight yet.");
-      let insightIndex=0, insightTimer=null, insightFadeTimer=null, insightPaused=false;
-      const paintInsight=()=>{insightText.textContent=insightItems[insightIndex];};
-      const stopInsightTimer=()=>{if(insightTimer)clearInterval(insightTimer);if(insightFadeTimer)clearTimeout(insightFadeTimer);insightTimer=null;insightFadeTimer=null;};
-      const startInsightTimer=()=>{stopInsightTimer();if(insightItems.length<2||insightPaused)return;insightTimer=setInterval(()=>{insightText.classList.add("is-fading");insightFadeTimer=setTimeout(()=>{if(!insightPaused){insightIndex=(insightIndex+1)%insightItems.length;paintInsight();}insightText.classList.remove("is-fading");insightFadeTimer=null;},520);},15000);};
-      paintInsight();
-      insightBox.addEventListener("click",()=>{insightPaused=!insightPaused;insightBox.setAttribute("aria-label",insightPaused?"Book insights paused. Tap to resume":"Book insights playing. Tap to pause");if(insightPaused)stopInsightTimer();else startInsightTimer();});
-      insightBox.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();insightBox.click();}});
-      startInsightTimer();
+      card.innerHTML=`<div class="hb-cover">${cover}</div><div class="hb-card-body"><div class="hb-card-title">${escapeBookHtml(book.title||"Untitled Book")}</div><div class="hb-meta">${escapeBookHtml(book.category||"BOOK")}</div><div class="hb-author"><span class="hb-author-label">AUTHOR SIGNATURE</span><span class="hb-author-name">${escapeBookHtml(book.authorName||"Independent Author")}</span></div><div class="hb-price" ${priceLabel ? "" : "hidden"}>${priceLabel}</div><div class="hb-actions"><button class="hb-btn ${book._metadataOnly?'pay':paid?'read':'pay'}" ${book._metadataOnly?'disabled':''}>${book._metadataOnly?'LOADING…':paid?'READ':'PAY'}</button><button class="hb-btn pay hb-check-payment">CHECK</button><button class="hb-btn hb-manual-payment">MANUAL</button><button class="hb-btn hb-book-recovery">RECOVER</button></div><button type="button" class="hb-hardcopy-btn">REQUEST HARDCOVER</button><div class="hb-lock">${(!book.paymentRequired || Number(book.price||0)<=0)?'':paid?'Purchased • access saved':pending?'Payment sent — checking BLMPay…':'Payment required to read'}</div></div>`;
       const coverImg=card.querySelector('.hb-cover img');
       if(coverImg){
         coverImg.onerror=()=>{
@@ -12349,7 +12338,7 @@ function ioneRunBackgroundMediaPreload(){ return; }
 </style>
 <script src="./ione-offline-books.js?v=1"></script>
 <script src="./book-to-pdf.js?v=5"></script>
-<script src="./ione-bookshops.js?v=3" defer></script>
+<script src="./ione-bookshops.js?v=4" defer></script>
 
 <script id="ioneAuthorAccessAuthorityUI">
 (function(){
@@ -14160,7 +14149,9 @@ window.openHeavensBookstore = openHeavensBookstore;
 <script src="./ione-transport.js?v=10" defer></script>
 <script src="./ione-transport-operations.js?v=11" defer></script>
 <script src="./ione-expert.js?v=10" defer></script>
-<script src="./ione-register.js?v=1" defer></script>
+<script src="./ione-bookshop-register.js?v=1" defer></script>
+<script src="./ione-register.js?v=2" defer></script>
+<script src="./ione-bookshop-authority.js?v=1" defer></script>
 <script src="./ione-feature-showcase.js?v=7" defer></script>
 <script src="./ione-hospitality-showcase.js?v=3" defer></script>
 <script src="./ione-live-class.js?v=3" defer></script>
