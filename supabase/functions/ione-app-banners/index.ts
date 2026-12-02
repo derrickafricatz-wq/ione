@@ -61,7 +61,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "get") {
       const { data,error } = await admin.from("ione_app_banners")
-        .select("id,banners,word_of_day,word_of_day_style,top_trending,new_books,ione_update,important_notice,feature_slides,hospitality_slides,feature_tiles,register_visible,updated_at")
+        .select("id,banners,word_of_day,word_of_day_style,top_trending,new_books,ione_update,important_notice,feature_slides,hospitality_slides,feature_tiles,register_visible,updated_at,register_items")
         .eq("id",1).maybeSingle();
       if(error) return json({success:false,error:"Could not load I|ONE communication data."},500);
       const banners=Array.isArray(data?.banners)?data.banners.map((x:unknown)=>String(x||"").trim()).filter(Boolean):[];
@@ -86,7 +86,7 @@ Deno.serve(async (req: Request) => {
         message:String(item.message||"").trim().slice(0,160),
         url:admin.storage.from("ione-hospitality-showcase").getPublicUrl(String(item.path||"")).data.publicUrl
       })).filter((item:any)=>item.path&&item.brand_name&&item.headline&&item.message);
-      return json({success:true,banners,word_of_day,word_of_day_style,top_trending,new_books,ione_update,important_notice,feature_slides,hospitality_slides,feature_tiles:Array.isArray(data?.feature_tiles)?data.feature_tiles.filter((id:unknown)=>typeof id==="string").slice(0,30):[],register_visible:data?.register_visible!==false});
+      return json({success:true,banners,word_of_day,word_of_day_style,top_trending,new_books,ione_update,important_notice,feature_slides,hospitality_slides,feature_tiles:Array.isArray(data?.feature_tiles)?data.feature_tiles.filter((id:unknown)=>typeof id==="string").slice(0,30):[],register_visible:data?.register_visible!==false,register_items:Array.isArray(data?.register_items)?data.register_items:[]});
     }
 
     if(action==="register_visibility"){
@@ -95,6 +95,23 @@ Deno.serve(async (req: Request) => {
       const {error}=await admin.from("ione_app_banners").upsert({id:1,register_visible:body.visible,updated_at:new Date().toISOString()},{onConflict:"id"});
       if(error)return json({success:false,error:"Could not save homepage REGISTER visibility."},500);
       return json({success:true,register_visible:body.visible});
+    }
+
+    if(action==="register_items_save"){
+      if(!(await validAuthoritySession(admin,body?.authority_session || req.headers.get("x-ione-authority-session")))) return json({success:false,error:"Authority Press session expired. Unlock again."},401);
+      const allowed=new Set(["expert","sokoni-vendor","sokoni-rider","mama-food","mini-market","transport","bookshops"]);
+      const incoming=Array.isArray(body?.items)?body.items:[];
+      if(incoming.length>allowed.size)return json({success:false,error:"Too many registration categories were selected."},400);
+      const items:string[]=[];const seen=new Set<string>();
+      for(const raw of incoming){
+        const id=String(raw||"").trim();
+        if(!allowed.has(id))return json({success:false,error:"An unknown registration category was selected."},400);
+        if(seen.has(id))return json({success:false,error:"A registration category was selected twice."},400);
+        seen.add(id);items.push(id);
+      }
+      const {error}=await admin.from("ione_app_banners").upsert({id:1,register_items:items,updated_at:new Date().toISOString()},{onConflict:"id"});
+      if(error)return json({success:false,error:"Could not save the Registration Centre categories."},500);
+      return json({success:true,register_items:items});
     }
 
     if(action==="feature_tiles_save"){
