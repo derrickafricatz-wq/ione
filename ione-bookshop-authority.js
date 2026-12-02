@@ -36,7 +36,7 @@
         await ensureSession();
         const r=await heavensSupabase.functions.invoke("ione-app-banners",{body:{action:"get"}});
         if(r.error||!r.data?.success)throw new Error(r.data?.error||"Could not load registration categories.");
-        const selected=new Set(Array.isArray(r.data.register_items)?r.data.register_items:categories.map(x=>x[0]));
+        const selected=new Set(Array.isArray(r.data.register_items)?r.data.register_items:categories.filter(x=>x[0]!=="bookshops").map(x=>x[0]));
         checks.querySelectorAll("input").forEach(input=>input.checked=selected.has(input.value));
         status.textContent="LIVE SETTINGS LOADED • "+selected.size+" item(s) selected.";
       }catch(e){status.textContent=e?.message||"Could not load registration settings.";}
