@@ -50,7 +50,7 @@
     transport:()=>window.IoneTransport?.openRegistration(),
     bookshops:()=>window.IoneBookshopRegister?.openRegistration()
   };
-  const defaultItems=["expert","sokoni-vendor","sokoni-rider","mama-food","mini-market","transport","bookshops"];
+  const defaultItems=["expert","sokoni-vendor","sokoni-rider","mama-food","mini-market","transport"];
   async function refresh(){
     const status=document.getElementById("ioneRegisterStatus");
     try{
