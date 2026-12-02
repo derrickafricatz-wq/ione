@@ -1,5 +1,5 @@
 {
-  "version": "1.0.414",
-  "message": "Authority-approved bookshops, selectable Register categories, and clean book cards",
+  "version": "1.0.415",
+  "message": "Bookshops are now an Authority-published Register category",
   "force": true
 }
