@@ -236,10 +236,7 @@
         }
       };
       actions.append(save, revoke);
-      const insightOneLabel=document.createElement("label");insightOneLabel.textContent="INSIGHT 01";insightOneLabel.style.cssText="display:block;font-size:10px;color:#9dbdaf;font-weight:800;margin-top:8px;";
-      const insightTwoLabel=document.createElement("label");insightTwoLabel.textContent="INSIGHT 02 (OPTIONAL)";insightTwoLabel.style.cssText=insightOneLabel.style.cssText;
-      const insightThreeLabel=document.createElement("label");insightThreeLabel.textContent="INSIGHT 03 (OPTIONAL)";insightThreeLabel.style.cssText=insightOneLabel.style.cssText;
-      details.append(title, kind, sales, authorNameInput, insightOneLabel, insightInput, insightTwoLabel, insight2Input, insightThreeLabel, insight3Input, storyInput, saveInsight, controls, actions, requestAudio); card.append(cover, details);
+      details.append(title, kind, sales, authorNameInput, storyInput, saveInsight, controls, actions, requestAudio); card.append(cover, details);
       return card;
     };
 
