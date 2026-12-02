@@ -1,5 +1,5 @@
 {
-  "version": "1.0.412",
-  "message": "Book publishing now uses resumable uploads and secure listing confirmation",
+  "version": "1.0.413",
+  "message": "Explore book cards now offer in-place hardcover requests",
   "force": true
 }
