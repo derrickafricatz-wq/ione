@@ -39,7 +39,7 @@
         if(!session?.access_token)throw new Error("Could not establish a secure I|ONE session. Refresh and try again.");
         const payload={action:"submit"};
         defs.forEach(([key,,max])=>payload[key]=clean(fields[key].value,max));
-        const result=await window.heavensSupabase.functions.invoke("ione-bookshop-registry",{body:payload});
+        const result=await heavensSupabase.functions.invoke("ione-bookshop-registry",{body:payload});
         if(result.error||!result.data?.success)throw new Error(result.data?.error||result.error?.message||"Registration could not be submitted.");
         status.textContent="SUBMITTED • "+result.data.message;
         form.querySelectorAll("input").forEach(el=>el.disabled=true);submit.textContent="APPLICATION SUBMITTED";
