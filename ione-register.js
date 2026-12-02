@@ -35,19 +35,37 @@
       <button class="ir-item" type="button" data-register="mama-food"><span class="ir-icon">🍲</span><span class="ir-copy"><strong>Mama Chakula</strong><small>Register as a food vendor</small></span></button>
       <button class="ir-item" type="button" data-register="mini-market"><span class="ir-icon">🛒</span><span class="ir-copy"><strong>Mini Market</strong><small>Register your shop</small></span></button>
       <button class="ir-item" type="button" data-register="transport"><span class="ir-icon">🚕</span><span class="ir-copy"><strong>i1 Transport</strong><small>Apply as a verified driver</small></span></button>
+      <button class="ir-item" type="button" data-register="bookshops"><span class="ir-icon">📚</span><span class="ir-copy"><strong>Bookshops</strong><small>Register your physical bookshop</small></span></button>
     </div><div class="ir-status" id="ioneRegisterStatus" role="status" aria-live="polite"></div>
   </main>`;
   document.body.appendChild(overlay);
   const close=()=>{overlay.style.display="none";overlay.setAttribute("aria-hidden","true");document.body.style.overflow="";};
-  const open=()=>{overlay.style.display="block";overlay.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";const s=document.getElementById("ioneRegisterStatus");if(s)s.textContent="";};
+  const open=()=>{overlay.style.display="block";overlay.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";const s=document.getElementById("ioneRegisterStatus");if(s)s.textContent="";refresh();};
   const actions={
     expert:()=>window.IoneExpert?.openRegistration(),
     "sokoni-vendor":()=>window.IoneSokoni?.openRegistration("vendor"),
     "sokoni-rider":()=>window.IoneSokoni?.openRegistration("rider"),
     "mama-food":()=>window.IoneMamaChakula?.openRegistration(),
     "mini-market":()=>window.IoneMiniMarket?.openRegistration(),
-    transport:()=>window.IoneTransport?.openRegistration()
+    transport:()=>window.IoneTransport?.openRegistration(),
+    bookshops:()=>window.IoneBookshopRegister?.openRegistration()
   };
+  const defaultItems=["expert","sokoni-vendor","sokoni-rider","mama-food","mini-market","transport","bookshops"];
+  async function refresh(){
+    const status=document.getElementById("ioneRegisterStatus");
+    try{
+      const result=await heavensSupabase.functions.invoke("ione-app-banners",{body:{action:"get"}});
+      if(result.error||!result.data?.success)throw new Error("Could not load the current registration list.");
+      const selected=new Set(Array.isArray(result.data.register_items)?result.data.register_items:defaultItems);
+      overlay.querySelectorAll("[data-register]").forEach(button=>button.style.display=selected.has(button.dataset.register)?"":"none");
+      const visible=[...selected].filter(id=>defaultItems.includes(id)).length;
+      if(status&&visible===0)status.textContent="No registration categories are currently published. Please check again later.";
+      else if(status)status.textContent="";
+    }catch(error){
+      overlay.querySelectorAll("[data-register]").forEach(button=>button.style.display="");
+      if(status)status.textContent="Showing the available registration list. Live settings could not be refreshed.";
+    }
+  }
   overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
   overlay.querySelectorAll("[data-register]").forEach(button=>button.addEventListener("click",()=>{
     const key=button.dataset.register,action=actions[key];
@@ -57,5 +75,5 @@
   document.getElementById("ioneRegisterClose").addEventListener("click",close);
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&overlay.style.display==="block")close();});
   document.getElementById("ioneRegisterBtn")?.addEventListener("click",open);
-  window.IoneRegister=Object.freeze({open,close});
+  window.IoneRegister=Object.freeze({open,close,refresh});
 })();
