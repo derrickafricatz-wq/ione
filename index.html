@@ -4416,7 +4416,7 @@ installBtn.addEventListener("click", async () => {
 
 /* SERVICE WORKER */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js?v=168", { scope: "/", updateViaCache: "none" })
+  navigator.serviceWorker.register("/sw.js?v=169", { scope: "/", updateViaCache: "none" })
     .then(reg => reg.update())
     .then(() => console.log("SW ready"))
     .catch(err => console.log("SW error", err));
@@ -9904,7 +9904,7 @@ async function openHeavensBookstore(targetBook){
       })();
       const displayPrice = Number(book.price || 0);
       const priceLabel = (!book.paymentRequired || displayPrice <= 0) ? "" : (Number.isFinite(displayPrice) ? `TZS ${displayPrice.toLocaleString()}` : "PRICE NOT SET");
-      card.innerHTML=`<div class="hb-cover">${cover}</div><div class="hb-card-body"><div class="hb-card-title">${escapeBookHtml(book.title||"Untitled Book")}</div><div class="hb-meta">${escapeBookHtml(book.category||"BOOK")}</div><div class="hb-author"><span class="hb-author-label">AUTHOR SIGNATURE</span><span class="hb-author-name">${escapeBookHtml(book.authorName||"Independent Author")}</span></div><div class="hb-insight" role="button" tabindex="0" aria-label="Book insights preview"><div class="hb-insight-kicker">INSIDE THE BOOK</div><div class="hb-insight-text">${escapeBookHtml(book.bookInsight||"The author has not added a book insight yet.")}</div></div><div class="hb-price" ${priceLabel ? "" : "hidden"}>${priceLabel}</div><div class="hb-actions"><button class="hb-btn ${book._metadataOnly?'pay':paid?'read':'pay'}" ${book._metadataOnly?'disabled':''}>${book._metadataOnly?'LOADING…':paid?'READ':'PAY'}</button><button class="hb-btn pay hb-check-payment">CHECK</button><button class="hb-btn hb-manual-payment">MANUAL</button><button class="hb-btn hb-book-recovery">RECOVER</button></div><button type="button" class="hb-audio-btn" ${book.narrationPath?'':'disabled'}>${book.narrationPath?'▶ LISTEN TO NARRATION':'NARRATION'}</button><div class="hb-lock">${(!book.paymentRequired || Number(book.price||0)<=0)?'':paid?'Purchased • access saved':pending?'Payment sent — checking BLMPay…':'Payment required to read'}</div></div>`;
+      card.innerHTML=`<div class="hb-cover">${cover}</div><div class="hb-card-body"><div class="hb-card-title">${escapeBookHtml(book.title||"Untitled Book")}</div><div class="hb-meta">${escapeBookHtml(book.category||"BOOK")}</div><div class="hb-author"><span class="hb-author-label">AUTHOR SIGNATURE</span><span class="hb-author-name">${escapeBookHtml(book.authorName||"Independent Author")}</span></div><div class="hb-insight" role="button" tabindex="0" aria-label="Book insights preview"><div class="hb-insight-kicker">INSIDE THE BOOK</div><div class="hb-insight-text">${escapeBookHtml(book.bookInsight||"The author has not added a book insight yet.")}</div></div><div class="hb-price" ${priceLabel ? "" : "hidden"}>${priceLabel}</div><div class="hb-actions"><button class="hb-btn ${book._metadataOnly?'pay':paid?'read':'pay'}" ${book._metadataOnly?'disabled':''}>${book._metadataOnly?'LOADING…':paid?'READ':'PAY'}</button><button class="hb-btn pay hb-check-payment">CHECK</button><button class="hb-btn hb-manual-payment">MANUAL</button><button class="hb-btn hb-book-recovery">RECOVER</button></div><button type="button" class="hb-hardcopy-btn">REQUEST HARDCOVER</button><div class="hb-lock">${(!book.paymentRequired || Number(book.price||0)<=0)?'':paid?'Purchased • access saved':pending?'Payment sent — checking BLMPay…':'Payment required to read'}</div></div>`;
       const insightBox=card.querySelector(".hb-insight"), insightText=card.querySelector(".hb-insight-text");
       const insightItems=[book.bookInsight,book.bookInsight2,book.bookInsight3].map(v=>String(v||"").trim()).filter(Boolean);
       if(!insightItems.length)insightItems.push("The author has not added a book insight yet.");
@@ -9916,30 +9916,6 @@ async function openHeavensBookstore(targetBook){
       insightBox.addEventListener("click",()=>{insightPaused=!insightPaused;insightBox.setAttribute("aria-label",insightPaused?"Book insights paused. Tap to resume":"Book insights playing. Tap to pause");if(insightPaused)stopInsightTimer();else startInsightTimer();});
       insightBox.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();insightBox.click();}});
       startInsightTimer();
-      const audioButton=card.querySelector(".hb-audio-btn");
-      const resetNarrationButton=()=>{audioButton.disabled=!book.narrationPath;audioButton.textContent=book.narrationPath?"▶ LISTEN TO NARRATION":"NARRATION";audioButton.classList.remove("is-playing");};
-      audioButton.onclick=async()=>{
-        if(!book.narrationPath)return;
-        if(window.ioneBookNarrationAudio&&!window.ioneBookNarrationAudio.paused){window.ioneBookNarrationAudio.pause();window.ioneBookNarrationAudio=null;resetNarrationButton();return;}
-        audioButton.disabled=true;audioButton.textContent="PREPARING AUDIO…";
-        try{
-          if(window.ioneBookNarrationAudio){
-            const previousAudio=window.ioneBookNarrationAudio,previousButton=window.ioneBookNarrationButton;
-            try{previousAudio.pause();previousAudio.volume=0;}catch(_){}
-            if(previousButton){previousButton.disabled=false;previousButton.textContent="▶ LISTEN TO NARRATION";previousButton.classList.remove("is-playing");}
-            window.ioneBookNarrationAudio=null;window.ioneBookNarrationButton=null;
-          }
-          const result=await heavensSupabase.functions.invoke("book-narration-manage",{body:{action:"audio_url",book_id:String(book.supabaseId||"")}});
-          if(result.error||!result.data?.success||!result.data.url)throw new Error(result.data?.error||"Narration could not be opened.");
-          const audio=new Audio(result.data.url);audio.preload="none";audio.volume=0;window.ioneBookNarrationAudio=audio;window.ioneBookNarrationButton=audioButton;audioButton.disabled=false;audioButton.textContent="Ⅱ PLAYING NARRATION";audioButton.classList.add("is-playing");
-          audio.onended=()=>{if(window.ioneBookNarrationAudio===audio)window.ioneBookNarrationAudio=null;resetNarrationButton();};
-          audio.onerror=()=>{if(window.ioneBookNarrationAudio===audio)window.ioneBookNarrationAudio=null;resetNarrationButton();};
-          await audio.play();
-          const fadeStart=performance.now(),fadeDuration=1250;
-          const fadeIn=now=>{if(window.ioneBookNarrationAudio!==audio||audio.paused)return;audio.volume=Math.min(1,Math.max(0,(now-fadeStart)/fadeDuration));if(audio.volume<1)requestAnimationFrame(fadeIn);};
-          requestAnimationFrame(fadeIn);
-        }catch(e){audioButton.disabled=false;audioButton.textContent="▶ LISTEN TO NARRATION";alert(e.message||"Narration could not be played.");}
-      };
       const coverImg=card.querySelector('.hb-cover img');
       if(coverImg){
         coverImg.onerror=()=>{
@@ -12373,7 +12349,7 @@ function ioneRunBackgroundMediaPreload(){ return; }
 </style>
 <script src="./ione-offline-books.js?v=1"></script>
 <script src="./book-to-pdf.js?v=5"></script>
-<script src="./ione-bookshops.js?v=2" defer></script>
+<script src="./ione-bookshops.js?v=3" defer></script>
 
 <script id="ioneAuthorAccessAuthorityUI">
 (function(){
