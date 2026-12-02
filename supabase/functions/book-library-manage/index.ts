@@ -109,12 +109,39 @@ serve(async (req) => {
       if (!pdfPath.startsWith(user.id + "/") || !/^[0-9a-f-]+\.pdf$/i.test(pdfPath.slice(user.id.length + 1)) || pdfPath.length > 220) {
         return json({ success: false, error: "The uploaded PDF path is invalid for this author account." }, 400);
       }
+      const rawShopIds = Array.isArray(body?.bookshop_ids) ? body.bookshop_ids.slice(0,50).map((x:unknown)=>String(x||"").trim()) : [];
+      const shopIds = Array.from(new Set(rawShopIds.filter((x:string)=>validId(x))));
+      if (rawShopIds.length !== shopIds.length) return json({ success:false,error:"One or more selected bookshops are invalid. Refresh the list and try again." },400);
+      let selectedShops:any[] = [];
+      if (shopIds.length) {
+        const {data,error}=await admin.from("ione_bookshop_registry")
+          .select("id,shop_name,phone_number,region,city,address,directions")
+          .in("id",shopIds).eq("status","approved");
+        if(error)return json({success:false,error:"Could not verify the selected bookshops."},500);
+        selectedShops=data||[];
+        if(selectedShops.length!==shopIds.length)return json({success:false,error:"A selected bookshop is no longer verified. Refresh the shop list and publish again."},409);
+      }
+      const attachBookshops=async(bookId:string)=>{
+        if(!selectedShops.length)return null;
+        const rows=selectedShops.map(shop=>({
+          book_id:bookId,author_id:user.id,registry_id:shop.id,shop_name:shop.shop_name,
+          phone_number:shop.phone_number,region:shop.region,city:shop.city,address:shop.address,
+          directions:shop.directions||"",is_active:true
+        }));
+        const {error}=await admin.from("ione_bookshops").upsert(rows,{onConflict:"book_id,registry_id"});
+        if(error){console.error("Selected bookshop mapping failed:",error);return error;}
+        return null;
+      };
 
       const { data: existingBook, error: existingError } = await admin.from("heavens_books")
         .select("id,title,category,price,currency,front_cover,pdf_path,payment_required,pdf_cover_page,author_name,book_insight,book_insight_2,book_insight_3,book_story,created_at")
         .eq("author_id", user.id).eq("pdf_path", pdfPath).maybeSingle();
       if (existingError) return json({ success: false, error: "Could not check whether this book was already published." }, 500);
-      if (existingBook) return json({ success: true, book: existingBook, already_published: true });
+      if (existingBook) {
+        const mappingError=await attachBookshops(String(existingBook.id));
+        if(mappingError)return json({success:false,error:"This book was already published, but the selected bookshops could not be linked. Retry publishing with the same PDF to finish linking."},500);
+        return json({ success: true, book: existingBook, already_published: true });
+      }
 
       const fileName = pdfPath.slice(user.id.length + 1);
       const { data: storedFiles, error: storageError } = await admin.storage.from("paid-book-pdfs")
@@ -138,6 +165,8 @@ serve(async (req) => {
         console.error("Book publish database insert failed:", insertError);
         return json({ success: false, error: "The PDF is safely uploaded, but the book listing could not be saved. Please retry Publish Book; the upload will not need to start again." }, 500);
       }
+      const mappingError=await attachBookshops(String(book.id));
+      if(mappingError)return json({success:false,error:"The book was published, but selected bookshops could not be linked. Retry Publish Book to finish linking."},500);
       return json({ success: true, book, already_published: false });
     }
 
