@@ -183,144 +183,67 @@
   function scheduleScan() { clearTimeout(scanTimer); scanTimer = setTimeout(scanStorefront, 180); }
   window.ioneBookshopsRefresh = () => { lastSignature = ""; scheduleScan(); };
 
-  function authorShopFields(row) {
-    const definitions = [
-      ["shop_name","Shop name / Jina la duka","e.g. Bora Books"],
-      ["phone_number","Shop phone / Namba ya duka","07XXXXXXXX"],
-      ["region","Region / Mkoa","e.g. Dar es Salaam"],
-      ["city","City or town / Mji","e.g. Dar es Salaam"],
-      ["address","Shop address / Anwani ya duka","Street, building or market"],
-      ["directions","Directions (optional) / Maelekezo","Nearby landmark"]
-    ];
-    const values = {};
-    definitions.forEach(([key,label,placeholder]) => {
-      const field = document.createElement("div"); field.style.cssText = "display:grid;gap:4px";
-      const l = document.createElement("label"); l.textContent = label; l.style.cssText = "font-size:10px;color:#b9d7cc;font-weight:800";
-      const el = document.createElement("input"); el.name = key; el.placeholder = placeholder; el.maxLength = key === "directions" ? 300 : key === "address" ? 220 : key === "shop_name" ? 140 : 100;
-      el.required = key !== "directions"; field.append(l, el); row.appendChild(field); values[key] = el;
-    });
-    return values;
-  }
-  function addPublishShopRow(host) {
-    const row = document.createElement("div"); row.className = "ione-b2p-shop-row";
-    const values = authorShopFields(row);
-    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "REMOVE THIS SHOP";
-    remove.style.cssText = "justify-self:start;border:1px solid #8a5555;border-radius:8px;padding:7px 10px;background:#321515;color:#ffe4e4;font-size:10px;font-weight:800";
-    remove.onclick = () => row.remove(); row.appendChild(remove);
-    row.__shopValues = values; host.appendChild(row);
-  }
-  function enhancePublishPanel(panel) {
+  async function enhancePublishPanel(panel) {
     if (panel.dataset.bookshopsEnhanced) return;
-    const publish = panel.querySelector("#b2pPublish"), status = panel.querySelector("#b2pStatus");
-    if (!publish || !status) return;
-    panel.dataset.bookshopsEnhanced = "1";
-    const section = document.createElement("section"); section.className = "ione-b2p-shop-section";
-    const heading = document.createElement("strong"); heading.textContent = "REQUEST A HARD COPY • BOOKSHOPS (OPTIONAL)";
-    heading.style.cssText = "display:block;color:#bfffe8;font-size:12px;margin-bottom:6px";
-    const note = document.createElement("div"); note.textContent = "Add shops that physically stock this book. Leave this section empty if the book has no hard copies available.";
-    note.style.cssText = "font-size:11px;line-height:1.45;color:#9dbdaf;margin-bottom:9px";
-    const rows = document.createElement("div"); rows.id = "ioneB2pBookshopRows";
-    const add = document.createElement("button"); add.type = "button"; add.textContent = "+ ADD ANOTHER BOOKSHOP";
-    add.style.cssText = "width:100%;padding:10px;border:1px solid #2a6b54;border-radius:9px;background:#102a20;color:#bffff0;font-weight:900;font-size:11px";
-    add.onclick = () => addPublishShopRow(rows);
-    section.append(heading, note, rows, add);
-    publish.parentNode.insertBefore(section, status);
-    addPublishShopRow(rows);
-    publish.addEventListener("click", event => {
-      const shops = Array.from(rows.querySelectorAll(".ione-b2p-shop-row")).map(row => {
-        const v = row.__shopValues || {};
-        return Object.fromEntries(Object.entries(v).map(([k,el]) => [k, clean(el.value, k === "directions" ? 300 : 220)]));
-      }).filter(shop => Object.values(shop).some(Boolean));
-      for (const shop of shops) {
-        if (!shop.shop_name || !phoneValid(shop.phone_number) || !shop.region || !shop.city || !shop.address) {
-          event.preventDefault(); event.stopImmediatePropagation();
-          status.textContent = "Complete the shop name, valid phone, region, city and address, or leave every shop field empty.";
-          return;
-        }
-      }
-      const keys = shops.map(shop => shop.shop_name.toLowerCase() + "|" + phoneDigits(shop.phone_number));
-      if (new Set(keys).size !== keys.length) {
-        event.preventDefault(); event.stopImmediatePropagation();
-        status.textContent = "The same bookshop and phone number appear more than once. Remove the duplicate.";
-      }
-    }, true);
-    const statusObserver = new MutationObserver(async () => {
-      if (!status.textContent.includes("Published successfully.") || panel.dataset.bookshopsSaved) return;
-      panel.dataset.bookshopsSaved = "1";
-      const shops = Array.from(rows.querySelectorAll(".ione-b2p-shop-row")).map(row => {
-        const v = row.__shopValues || {};
-        return Object.fromEntries(Object.entries(v).map(([k,el]) => [k, clean(el.value, k === "directions" ? 300 : 220)]));
-      }).filter(shop => Object.values(shop).some(Boolean));
-      if (!shops.length) return;
-      try {
-        const session = await ensureHeavensAnonymousSession();
-        const title = clean(panel.querySelector("#b2pTitle")?.value, 160);
-        const { data: book, error: bookError } = await heavensSupabase.from("heavens_books")
-          .select("id").eq("author_id", session.user.id).eq("title", title).not("pdf_path", "is", null)
-          .order("created_at", { ascending: false }).limit(1).maybeSingle();
-        if (bookError || !book) throw bookError || new Error("Published book could not be located.");
-        const payload = shops.map(shop => ({ ...shop, book_id: book.id, author_id: session.user.id }));
-        const saved = await heavensSupabase.from("ione_bookshops").insert(payload).select("id");
-        if (saved.error) throw saved.error;
-        status.textContent += " Added " + saved.data.length + " bookshop(s) to this title.";
-        window.ioneBookshopsRefresh?.();
-      } catch (error) {
-        console.warn("Book published, but bookshop details could not be saved:", error);
-        status.textContent += " Book published; shop details were not saved. Open MY BOOKS to add them.";
-      }
-    });
-    statusObserver.observe(status, { childList: true, characterData: true, subtree: true });
+    const publish=panel.querySelector("#b2pPublish"),status=panel.querySelector("#b2pStatus");
+    if(!publish||!status)return;
+    panel.dataset.bookshopsEnhanced="1";
+    const section=document.createElement("section");section.className="ione-b2p-shop-section";
+    const heading=document.createElement("strong");heading.textContent="SELECT VERIFIED BOOKSHOPS • OPTIONAL";
+    heading.style.cssText="display:block;color:#bfffe8;font-size:12px;margin-bottom:6px";
+    const note=document.createElement("div");note.textContent="Choose the approved bookshops that will stock this title. Leave every box unticked to publish without hardcover availability.";
+    note.style.cssText="font-size:11px;line-height:1.45;color:#9dbdaf;margin-bottom:9px";
+    const list=document.createElement("div");list.id="ioneB2pVerifiedBookshops";list.style.cssText="display:grid;gap:7px";
+    const reload=document.createElement("button");reload.type="button";reload.textContent="REFRESH VERIFIED BOOKSHOPS";
+    reload.style.cssText="width:100%;padding:9px;border:1px solid #2a6b54;border-radius:9px;background:#102a20;color:#bffff0;font-weight:900;font-size:10px";
+    section.append(heading,note,list,reload);publish.parentNode.insertBefore(section,status);
+    async function load(){
+      list.replaceChildren();const loading=document.createElement("div");loading.textContent="Loading Authority-approved bookshops…";loading.style.cssText="font-size:11px;color:#9dbdaf";list.append(loading);
+      try{
+        await ensureHeavensAnonymousSession();
+        const result=await heavensSupabase.functions.invoke("ione-bookshop-registry",{body:{action:"verified_list"}});
+        if(result.error||!result.data?.success)throw new Error(result.data?.error||result.error?.message||"Could not load verified bookshops.");
+        const shops=Array.isArray(result.data.bookshops)?result.data.bookshops:[];
+        list.replaceChildren();
+        if(!shops.length){const empty=document.createElement("div");empty.textContent="No bookshops have been approved yet. You can still publish this book normally.";empty.style.cssText="padding:10px;border:1px dashed #31594c;border-radius:9px;color:#b9d7cc;font-size:11px;line-height:1.5";list.append(empty);window.__ioneSelectedBookshopIds=[];return;}
+        shops.forEach(shop=>{
+          const label=document.createElement("label");label.style.cssText="display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid #31594c;border-radius:9px;background:#081b14;color:#eafff4;font-size:11px;line-height:1.45";
+          const check=document.createElement("input");check.type="checkbox";check.value=String(shop.id);check.style.cssText="width:17px;height:17px;flex:0 0 17px;margin-top:1px;accent-color:#00c995";
+          check.addEventListener("change",()=>{window.__ioneSelectedBookshopIds=Array.from(list.querySelectorAll('input[type="checkbox"]:checked')).map(x=>x.value);});
+          const text=document.createElement("span");text.textContent=shop.shop_name+" • "+[shop.city,shop.region].filter(Boolean).join(", ")+"\n"+shop.phone_number;
+          label.append(check,text);list.append(label);
+        });
+        window.__ioneSelectedBookshopIds=[];
+      }catch(error){list.replaceChildren();const failed=document.createElement("div");failed.textContent=error?.message||"Could not load verified bookshops. You can retry or publish without selecting a shop.";failed.style.cssText="font-size:11px;color:#ffcf9b;line-height:1.5";list.append(failed);window.__ioneSelectedBookshopIds=[];}
+    }
+    reload.onclick=load;
+    publish.addEventListener("click",()=>{window.__ioneSelectedBookshopIds=Array.from(list.querySelectorAll('input[type="checkbox"]:checked')).map(x=>x.value);},true);
+    await load();
   }
 
   async function enhanceManagerCard(card) {
-    if (!card || card.dataset.bookshopsEnhanced || !card.dataset.bookId || !heavensSupabase) return;
-    card.dataset.bookshopsEnhanced = "1";
-    const bookId = card.dataset.bookId;
-    const section = document.createElement("section"); section.className = "ione-bsh-admin";
-    const heading = document.createElement("strong"); heading.textContent = "BOOKSHOP AVAILABILITY • HARD COPIES";
-    const status = document.createElement("div"); status.style.cssText = "font-size:11px;color:#b9d7cc"; status.textContent = "Loading bookshops…";
-    const list = document.createElement("div"); list.style.cssText = "display:grid;gap:7px";
-    const form = document.createElement("form"); form.style.cssText = "display:grid;gap:7px";
-    const fieldDefs = [["shop_name","Shop name"],["phone_number","Shop phone"],["region","Region"],["city","City or town"],["address","Shop address"],["directions","Directions (optional)"]];
-    const fields = {};
-    fieldDefs.forEach(([key,label]) => {
-      const el = document.createElement("input"); el.name = key; el.placeholder = label; el.maxLength = key === "directions" ? 300 : key === "address" ? 220 : key === "shop_name" ? 140 : 100; el.required = key !== "directions"; form.appendChild(el); fields[key] = el;
-    });
-    const add = document.createElement("button"); add.type = "submit"; add.textContent = "ADD BOOKSHOP"; add.style.cssText = "padding:10px;border:0;border-radius:9px;background:#00c995;color:#04251b;font-weight:900";
-    form.appendChild(add); section.append(heading, status, list, form); card.appendChild(section);
-    async function refresh() {
-      const { data, error } = await heavensSupabase.from("ione_bookshops")
-        .select("id,shop_name,phone_number,region,city,address,directions,is_active")
-        .eq("book_id", bookId).order("created_at", { ascending: true });
-      if (error) { status.textContent = "Could not load bookshops: " + error.message; return; }
+    if(!card||card.dataset.bookshopsEnhanced||!card.dataset.bookId||!heavensSupabase)return;
+    card.dataset.bookshopsEnhanced="1";
+    const bookId=card.dataset.bookId;
+    const section=document.createElement("section");section.className="ione-bsh-admin";
+    const heading=document.createElement("strong");heading.textContent="BOOKSHOP AVAILABILITY • HARD COPIES";
+    const status=document.createElement("div");status.style.cssText="font-size:11px;color:#b9d7cc";
+    const list=document.createElement("div");list.style.cssText="display:grid;gap:7px";
+    section.append(heading,status,list);card.appendChild(section);
+    async function refresh(){
+      const {data,error}=await heavensSupabase.from("ione_bookshops").select("id,shop_name,phone_number,region,city,address,directions,is_active,registry_id").eq("book_id",bookId).order("created_at",{ascending:true});
+      if(error){status.textContent="Could not load bookshops.";return;}
       list.replaceChildren();
-      status.textContent = data.length ? data.length + " bookshop listing(s). Only active shops appear to readers." : "No physical bookshops registered. The Explore button stays hidden.";
-      data.forEach(shop => {
-        const row = document.createElement("div"); row.className = "ione-bsh-shop";
-        const name = document.createElement("strong"); name.textContent = shop.shop_name + (shop.is_active ? " • ACTIVE" : " • HIDDEN");
-        const detail = document.createElement("span"); detail.textContent = shop.phone_number + " • " + [shop.address,shop.city,shop.region,shop.directions].filter(Boolean).join(", ");
-        const toggle = document.createElement("button"); toggle.type = "button"; toggle.textContent = shop.is_active ? "HIDE FROM READERS" : "PUBLISH AGAIN";
-        toggle.onclick = async () => {
-          toggle.disabled = true;
-          const result = await heavensSupabase.from("ione_bookshops").update({ is_active: !shop.is_active, updated_at: new Date().toISOString() }).eq("id", shop.id).eq("book_id", bookId);
-          if (result.error) { status.textContent = "Could not update this shop: " + result.error.message; toggle.disabled = false; return; }
-          await refresh(); window.ioneBookshopsRefresh?.();
-        };
-        row.append(name, detail, toggle); list.appendChild(row);
+      status.textContent=data.length?data.length+" linked bookshop(s). Only active shops appear to readers.":"No bookshops selected for this book.";
+      data.forEach(shop=>{
+        const row=document.createElement("div");row.className="ione-bsh-shop";
+        const name=document.createElement("strong");name.textContent=shop.shop_name+(shop.is_active?" • ACTIVE":" • HIDDEN");
+        const detail=document.createElement("span");detail.textContent=shop.phone_number+" • "+[shop.address,shop.city,shop.region].filter(Boolean).join(", ");
+        const toggle=document.createElement("button");toggle.type="button";toggle.textContent=shop.is_active?"HIDE FROM READERS":"PUBLISH AGAIN";
+        toggle.onclick=async()=>{toggle.disabled=true;const result=await heavensSupabase.from("ione_bookshops").update({is_active:!shop.is_active,updated_at:new Date().toISOString()}).eq("id",shop.id).eq("book_id",bookId);if(result.error){status.textContent="Could not update this shop.";toggle.disabled=false;return;}await refresh();window.ioneBookshopsRefresh?.();};
+        row.append(name,detail,toggle);list.append(row);
       });
     }
-    form.onsubmit = async event => {
-      event.preventDefault(); status.textContent = "Saving bookshop…"; add.disabled = true;
-      try {
-        const session = await ensureHeavensAnonymousSession();
-        const payload = Object.fromEntries(Object.entries(fields).map(([key,el]) => [key, clean(el.value, key === "directions" ? 300 : 220)]));
-        if (!phoneValid(payload.phone_number)) throw new Error("Enter a valid shop phone number.");
-        const saved = await heavensSupabase.from("ione_bookshops").insert({ ...payload, book_id: bookId, author_id: session.user.id }).select("id").single();
-        if (saved.error) throw saved.error;
-        form.reset(); await refresh(); window.ioneBookshopsRefresh?.();
-      } catch (error) { status.textContent = error?.message || "Could not save this bookshop."; }
-      finally { add.disabled = false; }
-    };
     await refresh();
   }
 
