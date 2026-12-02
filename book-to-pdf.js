@@ -144,31 +144,24 @@
       sales.innerHTML = "<strong style='font-size:12px;color:#8df2c0'>" + salesCount.toLocaleString("en-US") + " confirmed sale" + (salesCount === 1 ? "" : "s") + "</strong><span>Gross sales: " + formatTzs(book.sales_gross_tzs) + "</span><span>Author share: " + formatTzs(book.author_earnings_tzs) + "</span>";
       const authorNameInput = document.createElement("input"); authorNameInput.type = "text"; authorNameInput.maxLength = 160; authorNameInput.value = String(book.author_name || ""); authorNameInput.placeholder = "Author name";
       authorNameInput.style.cssText = "width:100%;box-sizing:border-box;padding:10px;border:1px solid #31594c;border-radius:9px;background:#07140f;color:#fff;";
-      const insightInput = document.createElement("textarea"); insightInput.maxLength = 12000; insightInput.rows = 3; insightInput.value = String(book.book_insight || ""); insightInput.placeholder = "Insight 01 — first takeaway";
-      insightInput.style.cssText = "width:100%;box-sizing:border-box;padding:10px;border:1px solid #31594c;border-radius:9px;background:#07140f;color:#fff;resize:vertical;";
-      const insight2Input = document.createElement("textarea"); insight2Input.maxLength = 12000; insight2Input.rows = 3; insight2Input.value = String(book.book_insight_2 || ""); insight2Input.placeholder = "Insight 02 — optional";
-      insight2Input.style.cssText = insightInput.style.cssText;
-      const insight3Input = document.createElement("textarea"); insight3Input.maxLength = 12000; insight3Input.rows = 3; insight3Input.value = String(book.book_insight_3 || ""); insight3Input.placeholder = "Insight 03 — optional";
-      insight3Input.style.cssText = insightInput.style.cssText;
-      const storyInput = document.createElement("textarea"); storyInput.maxLength = 900; storyInput.rows = 4; storyInput.value = String(book.book_story || ""); storyInput.placeholder = "Homepage Book Story (optional)"; storyInput.style.cssText = insightInput.style.cssText;
-      const saveInsight = document.createElement("button"); saveInsight.type = "button"; saveInsight.textContent = "SAVE AUTHOR & INSIGHTS";
+      const storyInput = document.createElement("textarea"); storyInput.maxLength = 900; storyInput.rows = 4; storyInput.value = String(book.book_story || ""); storyInput.placeholder = "Homepage Book Story (optional)"; storyInput.style.cssText = "width:100%;box-sizing:border-box;padding:10px;border:1px solid #31594c;border-radius:9px;background:#07140f;color:#fff;resize:vertical;";
+      const saveInsight = document.createElement("button"); saveInsight.type = "button"; saveInsight.textContent = "SAVE AUTHOR DETAILS";
       saveInsight.style.cssText = "padding:10px 12px;border:1px solid #2a6b54;border-radius:9px;background:#102a20;color:#bffff0;font-weight:900;font-size:11px;";
       saveInsight.onclick = async () => {
-        const nextAuthor = authorNameInput.value.trim(), nextInsight = insightInput.value.trim(), nextInsight2 = insight2Input.value.trim(), nextInsight3 = insight3Input.value.trim(), nextStory = storyInput.value.trim().slice(0,900);
+        const nextAuthor = authorNameInput.value.trim(), nextStory = storyInput.value.trim().slice(0,900);
         if (!nextAuthor) { status.textContent = "Enter the author's name."; authorNameInput.focus(); return; }
-        if (!nextInsight) { status.textContent = "Write Insight 01."; insightInput.focus(); return; }
         saveInsight.disabled = true; saveInsight.textContent = "SAVING…";
         try {
           const session = await ensureHeavensAnonymousSession();
           if (!session?.user?.id) throw new Error("Please reconnect before saving book details.");
-          const saved = await heavensSupabase.from("heavens_books").update({ author_name: nextAuthor, book_insight: nextInsight, book_insight_2: nextInsight2, book_insight_3: nextInsight3, book_story: nextStory }).eq("id", String(book.id)).eq("author_id", String(session.user.id)).select("id").single();
+          const saved = await heavensSupabase.from("heavens_books").update({ author_name: nextAuthor, book_story: nextStory }).eq("id", String(book.id)).eq("author_id", String(session.user.id)).select("id").single();
           if (saved.error) throw saved.error;
-          book.author_name = nextAuthor; book.book_insight = nextInsight; book.book_insight_2 = nextInsight2; book.book_insight_3 = nextInsight3; book.book_story = nextStory;
-          status.textContent = "Author name and all three insight fields saved for “" + String(book.title || "your book") + "”. You can now request narration.";
+          book.author_name = nextAuthor; book.book_story = nextStory;
+          status.textContent = "Author name and Book Story saved for “" + String(book.title || "your book") + "”.";
           saveInsight.textContent = "SAVED";
         } catch (error) {
           status.textContent = error && error.message ? error.message : "Could not save author details.";
-          saveInsight.textContent = "SAVE AUTHOR & INSIGHT";
+          saveInsight.textContent = "SAVE AUTHOR DETAILS";
         } finally { saveInsight.disabled = false; }
       };
       const controls = document.createElement("div"); controls.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;";
@@ -300,9 +293,8 @@
         <p style="margin:0 0 16px;color:#a9c9bd;font-size:13px;line-height:1.5;">Publish a finished PDF in the existing Explore bookstore. The PDF is stored privately.</p>
         <label style="display:block;font-size:12px;color:#b9d7cc;margin:12px 0 6px;">BOOK TITLE</label><input id="b2pTitle" maxlength="160" placeholder="Enter book title" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #31594c;background:#10231d;color:#fff;">
         <label style="display:block;font-size:12px;color:#b9d7cc;margin:12px 0 6px;">AUTHOR NAME</label><input id="b2pAuthorName" maxlength="160" placeholder="Name of the person who wrote this book" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #31594c;background:#10231d;color:#fff;">
-        <label style="display:block;font-size:12px;color:#b9d7cc;margin:12px 0 6px;">INSIGHT 01</label><textarea id="b2pInsight" maxlength="12000" rows="3" placeholder="Insight 1 — the first takeaway." style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #31594c;background:#10231d;color:#fff;resize:vertical;"></textarea>
-        <label style="display:block;font-size:12px;color:#b9d7cc;margin:10px 0 6px;">INSIGHT 02 (OPTIONAL)</label><textarea id="b2pInsight2" maxlength="12000" rows="3" placeholder="Insight 2 — another valuable idea." style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #31594c;background:#10231d;color:#fff;resize:vertical;"></textarea>
-        <label style="display:block;font-size:12px;color:#e2c27e;font-weight:800;margin:12px 0 6px;">BOOK STORY • HOMEPAGE BILLBOARD (OPTIONAL)</label><textarea id="b2pStory" maxlength="900" rows="4" placeholder="Short story about this book. Rotates silently on the homepage every 15 seconds; touch the frame to read." style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #8b7044;background:#10231d;color:#fff;resize:vertical;"></textarea><label style="display:block;font-size:12px;color:#b9d7cc;margin:10px 0 6px;">INSIGHT 03 (OPTIONAL)</label><textarea id="b2pInsight3" maxlength="12000" rows="3" placeholder="Insight 3 — a final takeaway." style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #31594c;background:#10231d;color:#fff;resize:vertical;"></textarea>
+
+        <label style="display:block;font-size:12px;color:#e2c27e;font-weight:800;margin:12px 0 6px;">BOOK STORY • HOMEPAGE BILLBOARD (OPTIONAL)</label><textarea id="b2pStory" maxlength="900" rows="4" placeholder="Short story about this book. Rotates silently on the homepage every 15 seconds; touch the frame to read." style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #8b7044;background:#10231d;color:#fff;resize:vertical;"></textarea>
         <label style="display:block;font-size:12px;color:#b9d7cc;margin:12px 0 6px;">CATEGORY</label><select id="b2pCategory" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #31594c;background:#10231d;color:#fff;"><option>SERMONS</option><option>BIBLE</option><option>PRAYER</option><option>TEACHING</option><option>WORSHIP</option><option>PROPHECY</option><option>SPIRITUAL GROWTH</option></select>
         <label style="display:block;font-size:12px;color:#b9d7cc;margin:12px 0 6px;">PRICE (TZS)</label><input id="b2pPrice" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 2500" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #31594c;background:#10231d;color:#fff;">
         <label style="display:block;font-size:12px;color:#b9d7cc;margin:12px 0 6px;">FRONT COVER IMAGE (OPTIONAL)</label><input id="b2pCover" type="file" accept="image/*" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px dashed #31594c;background:#10231d;color:#d9eee5;"><div id="b2pCoverPreview" style="display:none;margin-top:9px;max-width:150px;aspect-ratio:3/4;overflow:hidden;border-radius:10px;border:1px solid #31594c;"></div><div style="margin-top:15px;padding:12px;border:1px solid #31594c;border-radius:12px;background:#0e211b;"><label style="display:block;font-size:12px;color:#b9d7cc;margin:0 0 7px;">UPDATE COVER FOR AN EXISTING PDF BOOK</label><select id="b2pExistingBook" style="width:100%;box-sizing:border-box;padding:11px;border-radius:9px;border:1px solid #31594c;background:#10231d;color:#fff;"><option value="">Loading your published PDF books…</option></select><button id="b2pUpdateCover" type="button" style="width:100%;margin-top:9px;padding:11px;border:1px solid #2a6b54;border-radius:9px;background:#163c2f;color:#dffff2;font-weight:800;">UPDATE COVER ONLY</button><div style="font-size:11px;color:#9dbdaf;line-height:1.45;margin-top:7px;">Choose a book you already published and upload its new front cover above. Its PDF, title, price, and payment records will stay unchanged.</div></div><label style="display:block;font-size:12px;color:#b9d7cc;margin:12px 0 6px;">PDF FILE (MAX 50 MB)</label><input id="b2pFile" type="file" accept="application/pdf,.pdf" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px dashed #31594c;background:#10231d;color:#d9eee5;">
@@ -426,15 +418,11 @@
       const title = panel.querySelector("#b2pTitle").value.trim();
       const category = panel.querySelector("#b2pCategory").value;
       const authorName = panel.querySelector("#b2pAuthorName").value.trim();
-      const bookInsight = panel.querySelector("#b2pInsight").value.trim();
-      const bookInsight2 = panel.querySelector("#b2pInsight2").value.trim();
-      const bookInsight3 = panel.querySelector("#b2pInsight3").value.trim();
       const bookStory = panel.querySelector("#b2pStory").value.trim().slice(0,900);
       const price = Number(panel.querySelector("#b2pPrice").value.trim());
       const file = fileInput.files && fileInput.files[0];
       const coverFile = coverInput.files && coverInput.files[0];
       if (!authorName) { status.textContent = "Enter the author's name."; panel.querySelector("#b2pAuthorName").focus(); return; }
-      if (!bookInsight) { status.textContent = "Write a short book insight before publishing."; panel.querySelector("#b2pInsight").focus(); return; }
       if (!title) { status.textContent = "Enter the book title."; panel.querySelector("#b2pTitle").focus(); return; }
       if (!Number.isInteger(price) || price <= 0) { status.textContent = "Enter a whole-number price in TZS."; panel.querySelector("#b2pPrice").focus(); return; }
       if (coverFile && (!coverFile.type || !coverFile.type.startsWith("image/"))) { status.textContent = "Please choose a valid front cover image."; return; }
@@ -474,8 +462,8 @@
         status.textContent = "PDF uploaded securely. Saving the book listing…";
         const publishResult = await heavensSupabase.functions.invoke("book-library-manage", { body: {
           action: "publish", title, category, price, author_name: authorName,
-          book_insight: bookInsight, book_insight_2: bookInsight2, book_insight_3: bookInsight3,
-          book_story: bookStory, front_cover: frontCover, pdf_path: path, pdf_cover_page: pdfCoverPage
+          book_story: bookStory, front_cover: frontCover, pdf_path: path, pdf_cover_page: pdfCoverPage,
+          bookshop_ids: Array.isArray(window.__ioneSelectedBookshopIds) ? window.__ioneSelectedBookshopIds : []
         }});
         if (publishResult.error || !publishResult.data || !publishResult.data.success || !publishResult.data.book) {
           throw new Error((publishResult.data && publishResult.data.error) || (publishResult.error && publishResult.error.message) || "The PDF uploaded, but the book listing could not be saved. Please retry Publish Book.");
