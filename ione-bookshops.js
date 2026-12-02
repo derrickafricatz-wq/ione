@@ -208,7 +208,7 @@
         if(!shops.length){const empty=document.createElement("div");empty.textContent="No bookshops have been approved yet. You can still publish this book normally.";empty.style.cssText="padding:10px;border:1px dashed #31594c;border-radius:9px;color:#b9d7cc;font-size:11px;line-height:1.5";list.append(empty);window.__ioneSelectedBookshopIds=[];return;}
         shops.forEach(shop=>{
           const label=document.createElement("label");label.style.cssText="display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid #31594c;border-radius:9px;background:#081b14;color:#eafff4;font-size:11px;line-height:1.45";
-          const check=document.createElement("input");check.type="checkbox";check.value=String(shop.id);check.style.cssText="width:17px;height:17px;flex:0 0 17px;margin-top:1px;accent-color:#00c995";
+          const check=document.createElement("input");check.type="checkbox";check.value=String(shop.id);check.style.cssText="appearance:auto!important;-webkit-appearance:checkbox!important;display:block!important;visibility:visible!important;opacity:1!important;position:static!important;width:22px!important;min-width:22px!important;height:22px!important;flex:0 0 22px!important;margin:0!important;accent-color:#00c995!important;cursor:pointer!important";
           check.addEventListener("change",()=>{window.__ioneSelectedBookshopIds=Array.from(list.querySelectorAll('input[type="checkbox"]:checked')).map(x=>x.value);});
           const text=document.createElement("span");text.textContent=shop.shop_name+" • "+[shop.city,shop.region].filter(Boolean).join(", ")+"\n"+shop.phone_number;
           label.append(check,text);list.append(label);
