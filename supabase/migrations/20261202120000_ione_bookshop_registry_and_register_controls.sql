@@ -1,7 +1,7 @@
 -- Central Authority-verified bookshop registry and configurable Registration Centre items.
 alter table public.ione_app_banners
   add column if not exists register_items text[] not null
-  default array['expert','sokoni-vendor','sokoni-rider','mama-food','mini-market','transport','bookshops']::text[];
+  default array['expert','sokoni-vendor','sokoni-rider','mama-food','mini-market','transport']::text[];
 
 create table if not exists public.ione_bookshop_registry (
   id uuid primary key default gen_random_uuid(),
