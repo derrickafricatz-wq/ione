@@ -1,5 +1,5 @@
 {
-  "version": "1.0.415",
-  "message": "Bookshops are now an Authority-published Register category",
+  "version": "1.0.416",
+  "message": "Register loads only Authority-published categories; Author Studio opens directly for approved authors; bookshop selection checkboxes are visible",
   "force": true
 }
