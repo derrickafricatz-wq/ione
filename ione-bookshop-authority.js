@@ -19,7 +19,7 @@
     const checks=el("div");checks.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
     categories.forEach(([id,label])=>{
       const wrap=el("label");wrap.style.cssText="display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #284c3e;border-radius:9px;background:#0d241a;font:12px Arial;color:#eafff4";
-      const input=el("input");input.type="checkbox";input.value=id;input.dataset.registerCategory=id;input.style.cssText="width:17px;height:17px;accent-color:#00c995";
+      const input=el("input");input.type="checkbox";input.value=id;input.dataset.registerCategory=id;input.style.cssText="appearance:auto!important;-webkit-appearance:checkbox!important;display:block!important;visibility:visible!important;opacity:1!important;position:static!important;flex:0 0 20px!important;width:20px!important;min-width:20px!important;height:20px!important;margin:0!important;accent-color:#00c995!important;cursor:pointer!important";
       wrap.append(input,document.createTextNode(label));checks.append(wrap);
     });
     const save=el("button","PUBLISH SELECTED REGISTER ITEMS");save.type="button";save.style.cssText="min-height:42px;border:0;border-radius:9px;background:#00c995;color:#04251b;font-weight:900";
