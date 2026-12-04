@@ -68,6 +68,7 @@
     bookshops:()=>window.IoneBookshopRegister?.openRegistration()
   };
   const defaultItems=["expert","sokoni-vendor","sokoni-rider","mama-food","mini-market","transport"];
+  overlay.querySelectorAll("[data-register]").forEach(button=>button.style.display="none");
   let refreshPromise=null;
   async function refresh(){
     if(refreshPromise)return refreshPromise;
