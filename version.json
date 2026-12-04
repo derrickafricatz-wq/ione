@@ -1,5 +1,5 @@
 {
-  "version": "1.0.418",
-  "message": "Keep Guide, Access Trending, Register and status dot visible across all feature screens",
+  "version": "1.0.419",
+  "message": "Keep Guide, Access Trending, Register and status dot anchored to the homepage, not feature overlays",
   "force": true
 }
