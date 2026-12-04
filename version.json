@@ -1,5 +1,5 @@
 {
-  "version": "1.0.421",
-  "message": "Keep Guide, Access Trending, Register and saved-books status dot on homepage only",
+  "version": "1.0.422",
+  "message": "Restore homepage controls automatically after the last feature closes",
   "force": true
 }
