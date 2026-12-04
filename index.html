@@ -2545,8 +2545,10 @@ body, #ioneHomeShell, #smartPanel{overscroll-behavior:none}
 #ioneNotificationBtn[data-state="off"]{background:linear-gradient(145deg,#18272b,#071114);color:#9eeff2}
 button:active,[role="button"]:active{-webkit-tap-highlight-color:transparent;box-shadow:none!important}
 button,[role="button"]{-webkit-tap-highlight-color:transparent}
-body.ione-non-home #ioneTopActions,
 body.ione-non-home #ionePushEnableButton{display:none!important}
+/* Keep the global homepage controls available above every feature screen. */
+body.ione-non-home #ioneTopActions,
+#ioneTopActions[aria-hidden="true"]{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:2147482000!important}
 #ionePushEnableButton{z-index:200!important}
 #settingsBtn{min-width:78px;padding:7px 11px;font-size:13px}
 @media(max-width:370px){#ioneTopActions{right:8px;gap:6px}#ioneNotificationBtn{min-width:82px}#settingsBtn{padding:8px 11px;font-size:12px}}
@@ -4183,7 +4185,7 @@ const settingsBtn=document.getElementById("settingsBtn");
 const ioneTopActions=document.getElementById("ioneTopActions");
 function ioneSetHomeControls(isHome){
   document.body.classList.toggle("ione-non-home",!isHome);
-  if(ioneTopActions) ioneTopActions.setAttribute("aria-hidden",isHome?"false":"true");
+  if(ioneTopActions) ioneTopActions.setAttribute("aria-hidden","false");
   if(isHome){
     const homePanel=document.getElementById("smartPanel");
     const guideControl=document.getElementById("settingsBtn");
@@ -4416,7 +4418,7 @@ installBtn.addEventListener("click", async () => {
 
 /* SERVICE WORKER */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js?v=173", { scope: "/", updateViaCache: "none" })
+  navigator.serviceWorker.register("/sw.js?v=174", { scope: "/", updateViaCache: "none" })
     .then(reg => reg.update())
     .then(() => console.log("SW ready"))
     .catch(err => console.log("SW error", err));
