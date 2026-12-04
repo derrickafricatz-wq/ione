@@ -112,6 +112,17 @@
       else pushLayer();
     });
     [...active].forEach(el=>{if(!now.has(el))active.delete(el);});
+
+    // Restore the homepage-only controls after the final feature layer closes.
+    // Wait one frame and re-check rendered overlays so nested transitions do
+    // not reveal the controls while another feature is still open.
+    if(now.size===0&&pendingLaunches===0){
+      requestAnimationFrame(()=>{
+        if(allVisible().length===0&&pendingLaunches===0&&typeof window.ioneRestoreHome==="function"){
+          window.ioneRestoreHome();
+        }
+      });
+    }
   }
   function queueScan(){
     if(scanQueued)return;
