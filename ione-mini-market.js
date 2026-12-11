@@ -80,7 +80,10 @@
     </main>`;
   document.body.appendChild(root);
   const $ = id => document.getElementById(id);
-  let cart = [], menuCache = [], currentVendor = null, refreshTimer = null, seenSeller = new Set();
+  let cart = [], menuCache = [], currentVendor = null, refreshTimer = null, seenSeller = new Set(), editingSinceOpen = false;
+  root.addEventListener("input", () => { editingSinceOpen = true; }, true);
+  root.addEventListener("change", () => { editingSinceOpen = true; }, true);
+  root.addEventListener("focusin", event => { if (event.target && event.target.matches && event.target.matches("input,textarea,select")) editingSinceOpen = true; }, true);
   const money = n => "TZS " + Number(n || 0).toLocaleString("en-TZ");
   const statusLabels = { new:"Imepokelewa", accepted:"Imekubaliwa", preparing:"Inaandaliwa", ready:"Tayari", completed:"Imekamilika", rejected:"Imekataliwa" };
   async function session() {
@@ -112,8 +115,8 @@
     if (tab === "orders") loadOrders();
     if (tab === "seller") { loadMyMenu(); loadOrders(); }
   }
-  function open() { root.classList.remove("mm-registration-only"); root.style.display = "block"; document.body.style.overflow = "hidden"; showTab("menu"); checkStatus(); if (refreshTimer) clearInterval(refreshTimer); refreshTimer = setInterval(() => { if (root.style.display !== "none") { loadMenu(); if ($("mmSellerView").style.display !== "none") loadOrders(); } }, 25000); }
-  function close() { root.classList.remove("mm-registration-only"); root.style.display = "none"; document.body.style.overflow = ""; if (refreshTimer) clearInterval(refreshTimer); refreshTimer = null; }
+  function open() { editingSinceOpen = false; root.classList.remove("mm-registration-only"); root.style.display = "block"; document.body.style.overflow = "hidden"; showTab("menu"); checkStatus(); if (refreshTimer) clearInterval(refreshTimer); refreshTimer = setInterval(() => { if (root.style.display !== "none" && !editingSinceOpen) { loadMenu(); if ($("mmSellerView").style.display !== "none") loadOrders(); } }, 25000); }
+  function close() { editingSinceOpen = false; root.classList.remove("mm-registration-only"); root.style.display = "none"; document.body.style.overflow = ""; if (refreshTimer) clearInterval(refreshTimer); refreshTimer = null; }
   function renderMenu(menu) {
     const host = $("mmMenuList"); host.replaceChildren();
     if (!menu.length) { const e=document.createElement("div");e.className="mm-empty";e.textContent="Bado hakuna bidhaa zilizowekwa. Rudi tena baadaye.";host.appendChild(e);return; }
