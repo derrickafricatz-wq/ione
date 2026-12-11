@@ -147,7 +147,6 @@ async function signedUrl(admin: any, path: string | null) {
   return error ? null : data.signedUrl;
 }
 
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ success: false, error: "Method not allowed." }, 405);
