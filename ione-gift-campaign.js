@@ -28,8 +28,13 @@
   #ioneGiftAuthority input,#ioneGiftAuthority textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid #345b53;border-radius:9px;background:#071816;color:#fff;font:13px Arial,sans-serif}
   #ioneGiftAuthority textarea{min-height:80px;resize:vertical}
   #ioneGiftAuthority .ig-row{display:flex;flex-wrap:wrap;gap:12px}
-  #ioneGiftAuthority .ig-check{display:flex;align-items:center;gap:8px;min-width:160px}
-  #ioneGiftAuthority .ig-check input{width:auto}
+  #ioneGiftAuthority .ig-check{display:flex;align-items:center;gap:9px;min-width:160px;cursor:pointer;user-select:none}
+  #ioneGiftAuthority .ig-check input{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;flex:0 0 22px;width:22px;height:22px;min-width:22px;margin:0;padding:0;border:2px solid #8db9a8;border-radius:5px;background:#071816;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+  #ioneGiftAuthority .ig-check input::before{content:"";width:11px;height:6px;border-left:3px solid #06271d;border-bottom:3px solid #06271d;transform:rotate(-45deg) scale(0);transform-origin:center;transition:transform .12s ease}
+  #ioneGiftAuthority .ig-check input:checked{background:#9ff0c8;border-color:#c5ffe1;box-shadow:0 0 0 3px rgba(126,235,184,.16)}
+  #ioneGiftAuthority .ig-check input:checked::before{transform:rotate(-45deg) scale(1)}
+  #ioneGiftAuthority .ig-check input:focus-visible{outline:2px solid #e7f6a7;outline-offset:3px}
+  #ioneGiftAuthority .ig-check:has(input:checked){color:#e3ffef}
   #ioneGiftAuthority button{padding:10px 14px;border:1px solid #4e9c81;border-radius:9px;background:#164c3e;color:#fff;font-weight:800}
   #ioneGiftAuthority button:disabled{opacity:.5}
   #ioneGiftAuthority .ig-images{display:flex;flex-wrap:wrap;gap:8px}
@@ -42,8 +47,11 @@
   #ioneSokoniOverlay.is-ride-hailing #ioneGiftPublic:not([hidden]){display:block!important}
   #ioneGiftPublic strong{display:block;color:#f5d68b;font:900 11px Arial,sans-serif;letter-spacing:1.5px}
   #ioneGiftPublic p{margin:7px 0;color:#fff;font:600 13px/1.5 Arial,sans-serif}
-  #ioneGiftPublic .ig-public-images{display:flex;gap:8px;overflow-x:auto;padding-top:7px}
-  #ioneGiftPublic img{flex:0 0 auto;width:min(70vw,220px);height:115px;object-fit:cover;border-radius:10px}
+  #ioneGiftPublic .ig-public-images{display:block;overflow:hidden;padding-top:7px;position:relative;width:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+  #ioneGiftPublic .ig-public-track{display:flex;align-items:center;gap:8px;width:max-content;will-change:transform;animation:igGiftScrollRight 24s linear infinite}
+  #ioneGiftPublic .ig-public-track img{display:block;flex:0 0 auto;width:min(70vw,220px);height:115px;object-fit:cover;border-radius:10px}
+  @keyframes igGiftScrollRight{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+  @media(prefers-reduced-motion:reduce){#ioneGiftPublic .ig-public-track{animation:none;transform:none}}
   `;
   document.head.appendChild(style);
 
@@ -134,9 +142,16 @@
       const title=document.createElement("strong");title.textContent=c.title||"I|ONE GIFT CAMPAIGN";
       const message=document.createElement("p");message.textContent=c.message||"";
       panel.append(title,message);
-      const images=document.createElement("div");images.className="ig-public-images";
-      (c.image_urls||[]).forEach(url=>{const img=document.createElement("img");img.src=url;img.alt=c.title||"I|ONE Gift Campaign";img.loading="lazy";images.appendChild(img);});
-      if(images.childNodes.length)panel.appendChild(images);
+      const urls=(c.image_urls||[]).filter(Boolean);
+      if(urls.length){
+        const images=document.createElement("div");images.className="ig-public-images";
+        const track=document.createElement("div");track.className="ig-public-track";
+        // Two identical sets make the rightward animation loop seamlessly.
+        [0,1].forEach(()=>urls.forEach((url,index)=>{const img=document.createElement("img");img.src=url;img.alt=c.title||"I|ONE Gift Campaign";img.loading=index<2?"eager":"lazy";track.appendChild(img);}));
+        images.appendChild(track);panel.appendChild(images);
+        if(urls.length===1)track.style.animationDuration="12s";
+        else track.style.animationDuration=Math.max(18,urls.length*8)+"s";
+      }
       panel.hidden=false;panel.dataset.loaded="1";
     }catch(e){console.warn("Gift campaign display unavailable:",e.message);}
     finally{publicLoading=false;const activeOverlay=$("ioneSokoniOverlay");if(activeOverlay&&activeOverlay.style.display!=="none"){const activeSource=activeOverlay.classList.contains("is-ride-hailing")?"ride_hailing":"sokoni";if(activeSource!==publicSource)setTimeout(refreshPublicCampaign,0);}}
