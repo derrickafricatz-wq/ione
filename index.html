@@ -4418,7 +4418,7 @@ installBtn.addEventListener("click", async () => {
 
 /* SERVICE WORKER */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js?v=180", { scope: "/", updateViaCache: "none" })
+  navigator.serviceWorker.register("/sw.js?v=181", { scope: "/", updateViaCache: "none" })
     .then(reg => reg.update())
     .then(() => console.log("SW ready"))
     .catch(err => console.log("SW error", err));
@@ -10739,32 +10739,18 @@ async function startBookPayment(book,store){
       return {data:payload,error:result.error};
     }
 
-    let provider = "FastLipa";
-    let result = await invokePayment("heavens-fastlipa-payment");
+    const provider = "FastLipa";
+    const result = await invokePayment("heavens-fastlipa-payment");
     if(result.error || !result.data?.success){
-      if(result.data?.fallback_safe === true){
-        const useBackup = confirm("FastLipa explicitly declined this request before creating a payment. Would you like to try BLMPay as the backup provider?");
-        if(!useBackup) return;
-        provider = "BLMPay";
-        result = await invokePayment("heavens-blmpay-payment");
-      }else{
-        console.error("Heaven's Books FastLipa payment response:",result.error || result.data);
-        alert(result.data?.error || "FastLipa could not confirm whether the request was created. To avoid a duplicate charge, no automatic BLMPay fallback was started. Check payment status before trying again.");
-        return;
-      }
-    }
-    const data = result.data || {};
-    if(result.error || !data.success){
-      console.error("Heaven's Books "+provider+" payment response:",result.error || data);
-      alert(data.error || (provider+" could not start the payment request."));
+      console.error("Heaven's Books FastLipa payment response:",result.error || result.data);
+      alert(result.data?.error || "FastLipa could not start the payment request. No BLMPay backup will be used.");
       return;
     }
-    const reference = provider === "FastLipa"
-      ? String(data.reference || "").trim()
-      : getBlmPayReference(data);
+    const data = result.data || {};
+    const reference = String(data.reference || "").trim();
     if(!reference){
-      console.error(provider+" payment response has no payment reference:",data);
-      alert(provider+" accepted the request, but no payment reference was returned. Do not pay again yet; contact I|ONE Care.");
+      console.error("FastLipa payment response has no payment reference:",data);
+      alert("FastLipa accepted the request, but no payment reference was returned. Do not pay again yet; contact I|ONE Care.");
       return;
     }
     localStorage.setItem("heavensPendingPayment",JSON.stringify({
