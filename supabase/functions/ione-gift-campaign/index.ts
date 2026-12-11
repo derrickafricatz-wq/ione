@@ -83,13 +83,20 @@ Deno.serve(async (req: Request) => {
       if (!title || !message) return json({ success: false, error: "Enter a campaign title and promotional message." }, 400);
       if (!showSokoni && !showRide) return json({ success: false, error: "Choose at least one campaign placement." }, 400);
       if (starts && ends && Date.parse(starts) >= Date.parse(ends)) return json({ success: false, error: "The end date must be after the start date." }, 400);
-      if (active) await admin.from("ione_gift_campaigns").update({ is_active: false, updated_at: new Date().toISOString() }).neq("id", body.id || "00000000-0000-0000-0000-000000000000");
       const payload = { title, message, image_urls: images, show_sokoni: showSokoni, show_ride_hailing: showRide,
         is_active: active, starts_at: starts, ends_at: ends, updated_at: new Date().toISOString(), updated_by: "Authority Press" };
       let saved;
-      if (body.id) saved = await admin.from("ione_gift_campaigns").update(payload).eq("id", String(body.id)).select("*").single();
-      else saved = await admin.from("ione_gift_campaigns").insert(payload).select("*").single();
+      if (body.id) {
+        const existing = await admin.from("ione_gift_campaigns").select("id").eq("id", String(body.id)).maybeSingle();
+        if (existing.error || !existing.data) return json({ success: false, error: "Campaign not found. Refresh Authority Press and retry." }, 404);
+        saved = await admin.from("ione_gift_campaigns").update(payload).eq("id", String(body.id)).select("*").single();
+      } else {
+        saved = await admin.from("ione_gift_campaigns").insert(payload).select("*").single();
+      }
       if (saved.error || !saved.data) return json({ success: false, error: "Campaign could not be saved." }, 500);
+      const { error: deactivateError } = await admin.from("ione_gift_campaigns")
+        .update({ is_active: false, updated_at: new Date().toISOString() }).neq("id", saved.data.id);
+      if (deactivateError) console.warn("Older Gift Campaigns could not be deactivated:", deactivateError.message);
       return json({ success: true, campaign: saved.data, message: active ? "Gift Campaign published." : "Gift Campaign saved as unpublished." });
     }
     return json({ success: false, error: "Unknown Gift Campaign action." }, 400);
