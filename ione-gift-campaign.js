@@ -38,7 +38,7 @@
   #ioneGiftAuthority .ig-image button{position:absolute;right:2px;top:2px;padding:2px 7px;background:#762d2d}
   #ioneGiftAuthority .ig-entry{padding:9px 0;border-top:1px solid #24413b;font-size:11px;line-height:1.5}
   #ioneGiftPublic{margin:0 0 16px;padding:14px;border:1px solid rgba(238,196,103,.5);border-radius:15px;background:linear-gradient(120deg,#1d332b,#241d12);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.2)}
-  #ioneGiftPublic[hidden]{display:none!important}
+  #ioneGiftPublic[hidden]{display:none!important}\n  #ioneSokoniOverlay.is-ride-hailing #ioneGiftPublic:not([hidden]){display:block!important}
   #ioneGiftPublic strong{display:block;color:#f5d68b;font:900 11px Arial,sans-serif;letter-spacing:1.5px}
   #ioneGiftPublic p{margin:7px 0;color:#fff;font:600 13px/1.5 Arial,sans-serif}
   #ioneGiftPublic .ig-public-images{display:flex;gap:8px;overflow-x:auto;padding-top:7px}
