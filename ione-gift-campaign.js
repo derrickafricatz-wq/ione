@@ -108,7 +108,7 @@
         ends_at:$("igEnds").value?new Date($("igEnds").value).toISOString():null
       },true);
       currentCampaign=result.campaign;$("igId").value=currentCampaign.id;renderImages(currentCampaign.image_urls||[]);
-      showStatus(result.message);await loadAuthority();refreshPublicCampaign();
+      showStatus(result.message);await loadAuthority();const publicPanel=$("ioneGiftPublic");if(publicPanel)publicPanel.dataset.loaded="";refreshPublicCampaign();
     }catch(e){showStatus(e.message,true);}finally{button.disabled=false;}
   }
   function ensurePublicPanel(){
@@ -142,7 +142,7 @@
   }
   function watch(){
     const overlay=$("ioneSokoniOverlay");
-    if(overlay){const observer=new MutationObserver(()=>{if(overlay.style.display!=="none"){const p=$("ioneGiftPublic");if(p&&p.dataset.source!==((overlay.classList.contains("is-ride-hailing"))?"ride_hailing":"sokoni")){p.dataset.loaded="";p.dataset.source=overlay.classList.contains("is-ride-hailing")?"ride_hailing":"sokoni";}refreshPublicCampaign();}});
+    if(overlay){const observer=new MutationObserver(()=>{if(overlay.style.display!=="none"){const p=$("ioneGiftPublic");if(p){p.dataset.loaded="";p.dataset.source=overlay.classList.contains("is-ride-hailing")?"ride_hailing":"sokoni";}refreshPublicCampaign();}});
       observer.observe(overlay,{attributes:true,attributeFilter:["style","class"]});
       document.addEventListener("click",()=>setTimeout(refreshPublicCampaign,100),true);
     }
