@@ -639,6 +639,7 @@ Deno.serve(async (req) => {
           tag:"ione-sokoni-order-status-"+order.id
         });
         console.info("Sokoni buyer acceptance notification result:",{order_id:order.id,push_delivered:buyerAcceptancePush,delivery_created:deliveryCreated});
+        await recordGiftEntryAndNotify(admin,"sokoni",order.id,order.buyer_user_id,order.buyer_name,order.buyer_phone,order.delivery_address||order.buyer_note||vendor.pickup_location||null,null);
         return json({success:true,delivery_id:deliveryId,delivery_created:deliveryCreated,message:deliveryCreated?"Oda imekubaliwa. Safari imetumwa moja kwa moja kwa madereva walio tayari; hakuna haja ya kuomba boda tena.":"Oda imekubaliwa, lakini ombi la delivery halikuweza kutengenezwa. Wasiliana na I|ONE Support."});
       }
       const update = await admin.from("ione_sokoni_orders").update({ status: nextStatus, updated_at: new Date().toISOString() })
