@@ -991,8 +991,8 @@ Deno.serve(async (req) => {
         rider_id: rider.id, status: "accepted", updated_at: new Date().toISOString()
       }).eq("id", tripId).eq("status", "requested").is("rider_id", null).select("id").maybeSingle();
       if (accepted.error || !accepted.data) return json({ success: false, error: "Safari hii imechukuliwa na dereva mwingine au haipatikani." }, 409);
-      const { data: trip } = await admin.from("ione_sokoni_passenger_trips").select("passenger_user_id,pickup_area,destination_area").eq("id", tripId).maybeSingle();
-      if (trip) await sendSokoniPush(admin, trip.passenger_user_id, { title: "I|ONE Boda Yangu • Dereva amepatikana", body: "Dereva amekubali ombi lako. Jadilianeni nauli; upatikanaji wake utazimwa akianza safari.", url: "./?ionePushDestination=sokoni", tag: "ione-passenger-trip-" + tripId });
+      const { data: trip } = await admin.from("ione_sokoni_passenger_trips").select("passenger_user_id,passenger_name,passenger_phone,pickup_area,destination_area").eq("id", tripId).maybeSingle();
+      if (trip) { await recordGiftEntryAndNotify(admin,"ride_hailing",tripId,trip.passenger_user_id,trip.passenger_name,trip.passenger_phone,trip.pickup_area,trip.destination_area); await sendSokoniPush(admin, trip.passenger_user_id, { title: "I|ONE Boda Yangu • Dereva amepatikana", body: "Dereva amekubali ombi lako. Jadilianeni nauli; upatikanaji wake utazimwa akianza safari.", url: "./?ionePushDestination=sokoni", tag: "ione-passenger-trip-" + tripId }); }
       return json({ success: true, message: "Umekubali ombi. Jadilianeni nauli; utazima upatikanaji unapokubali kuanza safari." });
     }
 
