@@ -4418,7 +4418,7 @@ installBtn.addEventListener("click", async () => {
 
 /* SERVICE WORKER */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js?v=179", { scope: "/", updateViaCache: "none" })
+  navigator.serviceWorker.register("/sw.js?v=180", { scope: "/", updateViaCache: "none" })
     .then(reg => reg.update())
     .then(() => console.log("SW ready"))
     .catch(err => console.log("SW error", err));
@@ -14166,7 +14166,7 @@ window.openHeavensBookstore = openHeavensBookstore;
 <script src="./ione-bookshop-register.js?v=1" defer></script>
 <script src="./ione-register.js?v=5" defer></script>
 <script src="./ione-bookshop-authority.js?v=3" defer></script>
-<script src="./ione-gift-campaign.js?v=1" defer></script>
+<script src="./ione-gift-campaign.js?v=2" defer></script>
 <script src="./ione-feature-showcase.js?v=7" defer></script>
 <script src="./ione-hospitality-showcase.js?v=3" defer></script>
 <script src="./ione-live-class.js?v=3" defer></script>
