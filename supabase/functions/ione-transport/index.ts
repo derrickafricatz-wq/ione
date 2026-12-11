@@ -147,6 +147,50 @@ async function signedUrl(admin: any, path: string | null) {
   return error ? null : data.signedUrl;
 }
 
+
+async function recordGiftEntryAndNotify(admin: any, sourceType: string, sourceId: string, customerUserId: string, customerName: string, customerPhone: string, location: string | null, destination: string | null) {
+  try {
+    const { data, error } = await admin.rpc("ione_record_gift_entry", {
+      p_source_type: sourceType, p_source_id: sourceId, p_customer_user_id: customerUserId,
+      p_customer_name: customerName, p_customer_phone: customerPhone,
+      p_location: location, p_destination: destination
+    });
+    if (error) { console.warn("Gift campaign entry could not be recorded:", error.message); return; }
+    if (!data?.created || !data?.entry_id) return;
+    const apiKey = Deno.env.get("DARSMS_API_KEY");
+    if (!apiKey) {
+      await admin.from("ione_gift_entries").update({ sms_status: "skipped" }).eq("id", data.entry_id);
+      return;
+    }
+    const digits = "255742097868";
+    const parts = [
+      "I|ONE GIFT ENTRY",
+      "Service: " + sourceType.replace(/_/g, " "),
+      "Customer: " + String(customerName || "I|ONE customer").slice(0, 90),
+      "Phone: " + String(customerPhone || "Not provided").slice(0, 35),
+      "Location: " + String(location || "Not provided").slice(0, 110),
+      destination ? "Destination: " + String(destination).slice(0, 100) : ""
+    ].filter(Boolean);
+    try {
+      const response = await fetch("https://dev.darsms.co.tz/api/v1/integrations/sms/send", {
+        method: "POST", headers: { "Content-Type": "application/json", "X-API-Key": apiKey },
+        body: JSON.stringify({ senderId: "DARSMS", to: [digits], message: parts.join(" | ").slice(0, 450) }),
+        signal: AbortSignal.timeout(12000)
+      });
+      let result: any = {}; try { result = await response.json(); } catch (_) {}
+      const ok = response.ok && result?.success === true;
+      const ids = result?.data?.messageIds;
+      await admin.from("ione_gift_entries").update({
+        sms_status: ok ? "queued" : "failed"
+      }).eq("id", data.entry_id);
+      if (!ok) console.warn("Gift Authority SMS was not queued:", result?.message || response.status);
+    } catch (e) {
+      await admin.from("ione_gift_entries").update({ sms_status: "failed" }).eq("id", data.entry_id);
+      console.warn("Gift Authority SMS failed:", String((e as any)?.message || e));
+    }
+  } catch (e) { console.warn("Gift campaign processing failed without interrupting the accepted transaction:", String((e as any)?.message || e)); }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ success: false, error: "Method not allowed." }, 405);
@@ -292,7 +336,7 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "accept") {
       const user=await getVerifiedUser(admin,req);if(!user)return json({success:false,error:"Your i1 session is not ready."},401);const id=clean(body?.job_id,50);if(!/^[0-9a-f-]{36}$/i.test(id))return json({success:false,error:"Invalid request."},400);
-      const {data,error}=await admin.rpc("ione_transport_claim_job",{p_job_id:id,p_driver_user_id:user.id});if(error)return json({success:false,error:"Could not accept trip."},500);if(data?.success){const {data:job}=await admin.from("ione_transport_jobs").select("*").eq("id",id).maybeSingle();if(job){const {data:driver}=await admin.from("ione_transport_drivers").select("driver_name").eq("id",job.driver_id).maybeSingle();await notifyTransport(admin,job,job.passenger_user_id,job.passenger_phone,"driver_accepted","i1 Transport • Driver accepted",String(driver?.driver_name||"Your driver")+" accepted your request and will contact you shortly.","i1 Transport: Your driver accepted your request. Open i1 Transport to chat or call.");}}return json(data);
+      const {data,error}=await admin.rpc("ione_transport_claim_job",{p_job_id:id,p_driver_user_id:user.id});if(error)return json({success:false,error:"Could not accept trip."},500);if(data?.success){const {data:job}=await admin.from("ione_transport_jobs").select("*").eq("id",id).maybeSingle();if(job){await recordGiftEntryAndNotify(admin,"ride_hailing",job.id,job.passenger_user_id,job.passenger_name,job.passenger_phone,job.pickup_location,job.destination);const {data:driver}=await admin.from("ione_transport_drivers").select("driver_name").eq("id",job.driver_id).maybeSingle();await notifyTransport(admin,job,job.passenger_user_id,job.passenger_phone,"driver_accepted","i1 Transport • Driver accepted",String(driver?.driver_name||"Your driver")+" accepted your request and will contact you shortly.","i1 Transport: Your driver accepted your request. Open i1 Transport to chat or call.");}}return json(data);
     }
     if (action === "decline") {
       const user=await getVerifiedUser(admin,req);if(!user)return json({success:false,error:"Your i1 session is not ready."},401);
