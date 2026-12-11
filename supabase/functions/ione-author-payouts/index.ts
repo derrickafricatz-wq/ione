@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
 
 
     if (action === "list") {
-      await settlePending();
+      // No provider reconciliation runs while payouts are paused; preserve read-only ledger access.
       const { data: earnings, error } = await admin.from("ione_author_earnings")
         .select("id,order_id,book_id,author_id,sale_amount_tzs,author_share_tzs,provider_fee_share_tzs,platform_share_tzs,status,earned_at,available_at")
         .order("earned_at", { ascending: false }).limit(1000);
