@@ -34,6 +34,7 @@ alter table public.ione_gift_campaigns enable row level security;
 alter table public.ione_gift_entries enable row level security;
 
 drop policy if exists "Active gift campaigns are public" on public.ione_gift_campaigns;
+drop policy if exists "Public can read active IONE gift campaigns" on public.ione_gift_campaigns;
 create policy "Active gift campaigns are public" on public.ione_gift_campaigns
 for select to anon, authenticated
 using (is_active = true and (starts_at is null or starts_at <= now()) and (ends_at is null or ends_at >= now()));
