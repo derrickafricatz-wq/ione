@@ -1,5 +1,5 @@
 {
-  "version": "1.0.424",
-  "message": "Improve Gift Campaign checkbox feedback and looping image carousel",
+  "version": "1.0.425",
+  "message": "Use FastLipa only for book purchases and apply author fee allocation",
   "force": true
 }
