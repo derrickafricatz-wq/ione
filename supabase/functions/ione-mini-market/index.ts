@@ -368,6 +368,7 @@ Deno.serve(async (req) => {
       const saved = await admin.from("ione_mini_market_orders").update({ status: next, updated_at: new Date().toISOString() })
         .eq("id", id).eq("status", order.data.status).select("id,status").maybeSingle();
       if (saved.error || !saved.data) return json({ success: false, error: "Oda imesasishwa na hatua nyingine. Sasisha kisha ujaribu tena." }, 409);
+      if (next === "accepted") await recordGiftEntryAndNotify(admin,"mini_market",order.data.id,order.data.buyer_user_id,order.data.buyer_name,order.data.buyer_phone,order.data.delivery_address||order.data.buyer_note||null,null);
       const { data: vendorContact } = await admin.from("ione_mini_market_vendors")
         .select("business_name,phone_number").eq("id", order.data.vendor_id).maybeSingle();
       const vendorName = vendorContact?.business_name || "Mini Market";
