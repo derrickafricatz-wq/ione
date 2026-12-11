@@ -121,9 +121,10 @@
   }
   async function refreshPublicCampaign(){
     const overlay=$("ioneSokoniOverlay"),panel=ensurePublicPanel();
-    if(!overlay||!panel||overlay.style.display==="none"||!overlay.classList.contains("is-open"))return;
+    if(!overlay||!panel||overlay.style.display==="none"||!overlay.style.display)return;
     const source=overlay.classList.contains("is-ride-hailing")?"ride_hailing":"sokoni";
     if(publicLoading||source===publicSource&&panel.dataset.loaded==="1")return;
+    panel.dataset.source=source;
     publicLoading=true;publicSource=source;
     try{
       const d=await invoke("public_campaign",{source});
