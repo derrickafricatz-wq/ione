@@ -1,5 +1,5 @@
 {
-  "version": "1.0.425",
-  "message": "Use FastLipa only for book purchases and apply author fee allocation",
+  "version": "1.0.426",
+  "message": "Improve Ride Hailing campaign swipe and looping carousel",
   "force": true
 }
