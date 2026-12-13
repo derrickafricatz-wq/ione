@@ -1,5 +1,5 @@
 {
-  "version": "1.0.428",
-  "message": "Fix campaign carousel and Author Studio access",
+  "version": "1.0.429",
+  "message": "Keep navigation controls on homepage and speed up campaign carousel",
   "force": true
 }
