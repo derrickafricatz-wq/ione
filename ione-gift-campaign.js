@@ -47,11 +47,11 @@
   #ioneSokoniOverlay.is-ride-hailing #ioneGiftPublic:not([hidden]){display:block!important}
   #ioneGiftPublic strong{display:block;color:#f5d68b;font:900 11px Arial,sans-serif;letter-spacing:1.5px}
   #ioneGiftPublic p{margin:7px 0;color:#fff;font:600 13px/1.5 Arial,sans-serif}
-  #ioneGiftPublic .ig-public-images{display:block;overflow:hidden;padding-top:7px;position:relative;width:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
-  #ioneGiftPublic .ig-public-track{display:flex;align-items:center;gap:8px;width:max-content;will-change:transform;animation:igGiftScrollRight 24s linear infinite}
-  #ioneGiftPublic .ig-public-track img{display:block;flex:0 0 auto;width:min(70vw,220px);height:115px;object-fit:cover;border-radius:10px}
-  @keyframes igGiftScrollRight{from{transform:translateX(-50%)}to{transform:translateX(0)}}
-  @media(prefers-reduced-motion:reduce){#ioneGiftPublic .ig-public-track{animation:none;transform:none}}
+  #ioneGiftPublic .ig-public-images{display:block;overflow-x:auto;overflow-y:hidden;padding:7px 2px 5px;position:relative;width:100%;box-sizing:border-box;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none;-webkit-overflow-scrolling:touch;cursor:grab}
+  #ioneGiftPublic .ig-public-images::-webkit-scrollbar{display:none}
+  #ioneGiftPublic .ig-public-images.is-dragging{cursor:grabbing;user-select:none}
+  #ioneGiftPublic .ig-public-track{display:flex;align-items:center;gap:8px;width:max-content;will-change:scroll-position}
+  #ioneGiftPublic .ig-public-track img{display:block;flex:0 0 auto;width:min(70vw,220px);height:115px;object-fit:cover;border-radius:10px;pointer-events:none;user-select:none;-webkit-user-drag:none}
   `;
   document.head.appendChild(style);
 
@@ -75,8 +75,8 @@
   async function loadAuthority(){
     try{
       const d=await invoke("authority_get",{},true);currentCampaign=d.campaign||{image_urls:[]};
-      $("igId").value=currentCampaign.id||"";$("igTitle").value=currentCampaign.title||"I|ONE Gift Campaign";
-      $("igMessage").value=currentCampaign.message||"Use I|ONE and you could be our next gift winner!";
+      $("igId").value=currentCampaign.id||"";$("igTitle").value=currentCampaign.title||"SAFIRI, AGIZA NA USHINDE NA I|ONE!";
+      $("igMessage").value=currentCampaign.message||"Kila oda ya Sokoni au safari ya Ride Hailing inayokubaliwa inakuingiza moja kwa moja kwenye nafasi ya kushinda zawadi! Tumia I|ONE leo—agiza, safiri na uwe sehemu ya bahati nzuri!";
       $("igSokoni").checked=currentCampaign.show_sokoni!==false;$("igRide").checked=currentCampaign.show_ride_hailing!==false;
       $("igActive").checked=!!currentCampaign.is_active;setLocal("igStarts",currentCampaign.starts_at);setLocal("igEnds",currentCampaign.ends_at);
       renderImages(currentCampaign.image_urls||[]);
@@ -139,18 +139,39 @@
       const d=await invoke("public_campaign",{source});
       const c=d.campaign;panel.replaceChildren();
       if(!c){panel.hidden=true;panel.dataset.loaded="1";return;}
-      const title=document.createElement("strong");title.textContent=c.title||"I|ONE GIFT CAMPAIGN";
-      const message=document.createElement("p");message.textContent=c.message||"";
+      const title=document.createElement("strong");title.textContent="SAFIRI, AGIZA NA USHINDE NA I|ONE!";
+      const message=document.createElement("p");message.textContent="Kila oda ya Sokoni au safari ya Ride Hailing inayokubaliwa inakuingiza moja kwa moja kwenye nafasi ya kushinda zawadi! Tumia I|ONE leo—agiza, safiri na uwe sehemu ya bahati nzuri!";
       panel.append(title,message);
       const urls=(c.image_urls||[]).filter(Boolean);
       if(urls.length){
-        const images=document.createElement("div");images.className="ig-public-images";
+        const images=document.createElement("div");images.className="ig-public-images";images.setAttribute("aria-label","Campaign images. Swipe or drag to browse.");
         const track=document.createElement("div");track.className="ig-public-track";
-        // Two identical sets make the rightward animation loop seamlessly.
-        [0,1].forEach(()=>urls.forEach((url,index)=>{const img=document.createElement("img");img.src=url;img.alt=c.title||"I|ONE Gift Campaign";img.loading=index<2?"eager":"lazy";track.appendChild(img);}));
+        // Two identical sets provide a seamless loop while keeping native touch scrolling.
+        [0,1].forEach(()=>urls.forEach((url,index)=>{const img=document.createElement("img");img.src=url;img.alt="I|ONE campaign image "+(index+1);img.loading=index<2?"eager":"lazy";img.draggable=false;track.appendChild(img);}));
         images.appendChild(track);panel.appendChild(images);
-        if(urls.length===1)track.style.animationDuration="12s";
-        else track.style.animationDuration=Math.max(18,urls.length*8)+"s";
+        let frame=0,last=0,resumeTimer=0,paused=false,drag=null;
+        const reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const speed=urls.length===1?13:Math.max(18,urls.length*7);
+        const pause=()=>{paused=true;clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{paused=false;last=0;},4200);};
+        images.addEventListener("scroll",pause,{passive:true});
+        images.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;drag={x:e.clientX,left:images.scrollLeft};images.classList.add("is-dragging");images.setPointerCapture(e.pointerId);pause();});
+        images.addEventListener("pointermove",e=>{if(!drag)return;images.scrollLeft=drag.left-(e.clientX-drag.x);});
+        const endDrag=()=>{drag=null;images.classList.remove("is-dragging");pause();};
+        images.addEventListener("pointerup",endDrag);images.addEventListener("pointercancel",endDrag);images.addEventListener("lostpointercapture",endDrag);
+        const tick=now=>{
+          frame=0;
+          if(!images.isConnected||document.hidden||panel.hidden)return;
+          const half=track.scrollWidth/2;
+          if(!paused&&!reduceMotion&&half>0){
+            if(last){images.scrollLeft+=((now-last)/1000)*speed;if(images.scrollLeft>=half)images.scrollLeft-=half;}
+            last=now;
+          }else last=0;
+          frame=requestAnimationFrame(tick);
+        };
+        const start=()=>{if(!frame)frame=requestAnimationFrame(tick);};
+        const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;last=0;};
+        document.addEventListener("visibilitychange",()=>document.hidden?stop():start());
+        start();
       }
       panel.hidden=false;panel.dataset.loaded="1";
     }catch(e){console.warn("Gift campaign display unavailable:",e.message);}
