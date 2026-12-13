@@ -4201,7 +4201,7 @@ settingsBtn.onclick=()=>{ioneSetHomeControls(false);guideOverlay.style.display="
   featureButtons.forEach(function(id){
     const el=document.getElementById(id);
     if(!el)return;
-    el.addEventListener("click",function(){ioneSetHomeControls(false);},true);
+    el.addEventListener("click",function(){if(id==="openTranscript"){ioneSetHomeControls(true);return;}ioneSetHomeControls(false);},true);
   });
   function ioneSyncHomeOnlyControls(){
     const supportOpen=Array.from(document.querySelectorAll('[id*="Support"],[id*="support"],[class*="support"],[class*="Support"]')).some(function(el){
@@ -4213,7 +4213,7 @@ settingsBtn.onclick=()=>{ioneSetHomeControls(false);guideOverlay.style.display="
   }
   document.addEventListener("click",function(e){
     const smart=e.target.closest && e.target.closest("#ioneHomeShell .smart-item");
-    if(smart) ioneSetHomeControls(false);
+    if(smart&&!e.target.closest("#openTranscript")) ioneSetHomeControls(false);
     const homeAction=e.target.closest && e.target.closest("[data-ione-home]");
     if(homeAction) ioneSetHomeControls(true);
     setTimeout(ioneSyncHomeOnlyControls,0);
@@ -4418,7 +4418,7 @@ installBtn.addEventListener("click", async () => {
 
 /* SERVICE WORKER */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js?v=183", { scope: "/", updateViaCache: "none" })
+  navigator.serviceWorker.register("/sw.js?v=184", { scope: "/", updateViaCache: "none" })
     .then(reg => reg.update())
     .then(() => console.log("SW ready"))
     .catch(err => console.log("SW error", err));
@@ -4742,7 +4742,7 @@ function openTranscriptAfterAuthorization(){
   transcriptPanel.setAttribute("aria-hidden","false");
   transcriptPanel.style.display="block";
   transcriptPanel.style.zIndex="2147482000";
-  ioneSetHomeControls(false);
+  ioneSetHomeControls(true);
   let recoveryControl=document.getElementById("ioneAuthorRecoveryControl");
   if(!recoveryControl){recoveryControl=document.createElement("button");recoveryControl.id="ioneAuthorRecoveryControl";recoveryControl.type="button";recoveryControl.textContent="MY RECOVERY CODE";recoveryControl.style.cssText="display:block;grid-column:1/-1;justify-self:center;width:min(100%,360px);min-width:0;box-sizing:border-box;margin:0 0 2px;padding:10px 12px;border:1px solid #00dcca;border-radius:12px;background:linear-gradient(135deg,#113c3a,#0b2229);color:#cffff7;font:900 11px/1.25 Arial,sans-serif;letter-spacing:.65px;white-space:normal;overflow-wrap:anywhere;text-align:center";recoveryControl.onclick=openAuthorRecoveryCodePanel;const controls=document.getElementById("transcriptControls");if(controls)controls.insertBefore(recoveryControl,controls.firstChild);else transcriptPanel.insertBefore(recoveryControl,transcriptPanel.firstChild);}
   transcriptText.scrollTop=0;
@@ -4764,40 +4764,101 @@ function renderAuthorSavedProfile(){
 }
 const ministryAccessClose=(restoreHome=true)=>{ministryAccessOverlay.style.display="none";ministryAccessOverlay.setAttribute("aria-hidden","true");if(restoreHome)window.ioneRestoreHome?.();heavensNormalizeViewport();setTimeout(heavensNormalizeViewport,120);};
 function showAuthorAccessStatus(message,bad=false){ministryAccessStatus.textContent=message||"";ministryAccessStatus.style.color=bad?"#ff9f9f":"#8ffcff";}
+let authorStatusPromise=null;
+function loadAuthorStatus(){
+ if(!authorStatusPromise){
+  authorStatusPromise=authorAccessCall({action:"my_status"}).then(data=>{
+   authorAccessRequest=data.request||null;
+   try{
+    if(authorAccessRequest?.status==="active")sessionStorage.setItem("ioneAuthorVerifiedAt",String(Date.now()));
+    else sessionStorage.removeItem("ioneAuthorVerifiedAt");
+   }catch(_){}
+   return data;
+  }).finally(()=>{authorStatusPromise=null;});
+ }
+ return authorStatusPromise;
+}
+function setAuthorRegistrationFieldsVisible(visible){
+ [authorNameInput,authorKnownNameInput,authorPhoneInput,authorEmailInput].forEach(input=>{
+  input.style.display=visible?"":"none";
+  const label=authorForm.querySelector('label[for="'+input.id+'"]');
+  if(label)label.style.display=visible?"":"none";
+ });
+}
 async function openAuthorAccessForm(){
- // Keep the registration form hidden until the saved author status is known.
- ministryAccessOverlay.style.display="none";ministryAccessOverlay.setAttribute("aria-hidden","true");
- showAuthorAccessStatus("Opening Author Studio securely…");
- authorSubmitButton.style.display="";authorSubmitButton.disabled=false;authorSubmitButton.textContent="SUBMIT REGISTRATION";authorSaved.style.display="none";
+ const title=document.getElementById("ministryAccessTitle");
+ ministryAccessOverlay.hidden=false;
+ ministryAccessOverlay.style.display="flex";ministryAccessOverlay.setAttribute("aria-hidden","false");
+ title.textContent="OPENING AUTHOR STUDIO";
+ authorForm.style.display="none";authorSaved.style.display="none";
+ authorSubmitButton.style.display="none";authorRecoverButton.style.display="none";
+ showAuthorAccessStatus("Checking your saved author profile…");
  try{
-  const data=await authorAccessCall({action:"my_status"});authorAccessRequest=data.request||null;
+  const data=await loadAuthorStatus();authorAccessRequest=data.request||null;
   if(authorAccessRequest?.status==="active"){
-   try{sessionStorage.setItem("ioneAuthorVerifiedAt",String(Date.now()));}catch(_){}
-   ministryAccessOverlay.style.display="none";ministryAccessOverlay.setAttribute("aria-hidden","true");openTranscriptAfterAuthorization();return;
+   ministryAccessOverlay.style.display="none";ministryAccessOverlay.setAttribute("aria-hidden","true");
+   openTranscriptAfterAuthorization();return;
   }
-  try{sessionStorage.removeItem("ioneAuthorVerifiedAt");}catch(_){}
-  ministryAccessOverlay.style.display="flex";ministryAccessOverlay.setAttribute("aria-hidden","false");
+  title.textContent="AUTHOR REGISTRATION";
+  authorForm.style.display="grid";
+  authorSubmitButton.disabled=false;authorSubmitButton.textContent="SUBMIT REGISTRATION";
+  authorRecoverButton.style.display="";
   if(authorAccessRequest){
    authorNameInput.value=authorAccessRequest.real_name||"";authorKnownNameInput.value=authorAccessRequest.known_author_name||"";authorPhoneInput.value=authorAccessRequest.phone||"";authorEmailInput.value=authorAccessRequest.email||"";renderAuthorSavedProfile();
-   if(authorAccessRequest.status==="pending_verification"){authorSubmitButton.style.display="none";showAuthorAccessStatus("Your registration is already saved. Authority Press is verifying it. You do not need to register again.");}
-   else if(authorAccessRequest.status==="rejected"){authorSubmitButton.textContent="UPDATE DETAILS & RESUBMIT";showAuthorAccessStatus("Authority Press requested a correction. Update your details and submit again.");}
-   else if(authorAccessRequest.status==="locked"){authorSubmitButton.style.display="none";showAuthorAccessStatus("Author access is locked by Authority Press. Contact support for review.",true);}
-   else{authorSubmitButton.style.display="none";showAuthorAccessStatus("Your author profile is saved. Status: "+String(authorAccessRequest.status||"pending").toUpperCase());}
-  }else showAuthorAccessStatus("Enter your four details once to register as an I|ONE author.");
+   if(authorAccessRequest.status==="pending_verification"){
+    setAuthorRegistrationFieldsVisible(false);authorSubmitButton.style.display="none";
+    showAuthorAccessStatus("Your registration is already saved. Authority Press is verifying it. You do not need to register again.");
+   }else if(authorAccessRequest.status==="rejected"){
+    setAuthorRegistrationFieldsVisible(true);authorSubmitButton.style.display="";authorSubmitButton.textContent="UPDATE DETAILS & RESUBMIT";
+    showAuthorAccessStatus("Authority Press requested a correction. Update your details and submit again.");
+   }else if(authorAccessRequest.status==="locked"){
+    setAuthorRegistrationFieldsVisible(false);authorSubmitButton.style.display="none";
+    showAuthorAccessStatus("Author access is locked by Authority Press. Contact support for review.",true);
+   }else{
+    setAuthorRegistrationFieldsVisible(false);authorSubmitButton.style.display="none";
+    showAuthorAccessStatus("Your author profile is saved. Status: "+String(authorAccessRequest.status||"pending").toUpperCase());
+   }
+  }else{
+   setAuthorRegistrationFieldsVisible(true);authorSubmitButton.style.display="";
+   showAuthorAccessStatus("Enter your four details once to register as an I|ONE author.");
+  }
  }catch(err){
-  ministryAccessOverlay.style.display="flex";ministryAccessOverlay.setAttribute("aria-hidden","false");
-  showAuthorAccessStatus(err.message||"Could not load your saved registration.",true);
+  title.textContent="AUTHOR STUDIO";
+  authorForm.style.display="grid";setAuthorRegistrationFieldsVisible(false);
+  authorSubmitButton.style.display="none";authorRecoverButton.style.display="";
+  showAuthorAccessStatus(err.message||"Could not load your saved registration. Please retry.",true);
  }
 }
-async function ioneLaunchAuthorStudio(){try{
- smartPanel.classList.remove("show");
- // Keep homepage navigation visible while account verification is pending.
- ministryAccessOverlay.hidden=false;ministryAccessOverlay.setAttribute("aria-hidden","true");
- ministryAccessOverlay.style.cssText+=";position:fixed!important;inset:0!important;display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;z-index:2147483000!important";
+// Warm the account's author status in the background so an approved author can
+// enter immediately when tapping Author Studio later in the same visit.
+setTimeout(()=>{loadAuthorStatus().catch(()=>{});},1200);
+let authorStudioLaunchPending=false;
+async function ioneLaunchAuthorStudio(){
+ if(authorStudioLaunchPending)return;
+ smartPanel.classList.add("show");
+ ioneSetHomeControls(true);
  let verifiedAt=0;try{verifiedAt=Number(sessionStorage.getItem("ioneAuthorVerifiedAt")||0);}catch(_){}
- if(verifiedAt&&Date.now()-verifiedAt<45000){openTranscriptAfterAuthorization();return;}
- showAuthorAccessStatus("Opening Author Studio securely…");await openAuthorAccessForm();
-}catch(error){console.error("I|ONE Author Studio launch failed:",error);ministryAccessOverlay.hidden=false;ministryAccessOverlay.setAttribute("aria-hidden","false");ministryAccessOverlay.style.cssText+=";position:fixed!important;inset:0!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:2147483000!important";showAuthorAccessStatus("Author Studio access check failed: "+String(error?.message||"Please retry."),true);}}window.ioneLaunchAuthorStudio=ioneLaunchAuthorStudio;openTranscript.onclick=ioneLaunchAuthorStudio;
+ // A recent successful verification opens the Studio synchronously on this tap.
+ // The account check is refreshed in the background; network latency never blocks entry.
+ if(verifiedAt&&Date.now()-verifiedAt<30*60*1000){
+  ministryAccessOverlay.style.display="none";ministryAccessOverlay.setAttribute("aria-hidden","true");
+  openTranscriptAfterAuthorization();
+  loadAuthorStatus().then(data=>{
+   if(data.request?.status==="active")return;
+   if(transcriptPanel.getAttribute("aria-hidden")==="false"){
+    transcriptPanel.style.display="none";transcriptPanel.setAttribute("aria-hidden","true");transcriptPanel.style.zIndex="";
+    ioneSetHomeControls(true);
+    openAuthorAccessForm();
+   }
+  }).catch(()=>{});
+  return;
+ }
+ authorStudioLaunchPending=true;
+ try{await openAuthorAccessForm();}
+ catch(error){console.error("I|ONE Author Studio launch failed:",error);showAuthorAccessStatus("Author Studio access check failed: "+String(error?.message||"Please retry."),true);}
+ finally{authorStudioLaunchPending=false;}
+}
+window.ioneLaunchAuthorStudio=ioneLaunchAuthorStudio;openTranscript.onclick=ioneLaunchAuthorStudio;
 document.getElementById("ministryAccessCancel").onclick=ministryAccessClose;
 authorSaved.addEventListener("click",event=>{const trigger=event.target?.closest?.("[data-ione-author-books]");if(!trigger)return;event.preventDefault();ministryAccessClose(false);if(typeof window.openMyPublishedBooksPanel==="function")window.openMyPublishedBooksPanel();else showAuthorAccessStatus("My Books is not ready yet. Close and reopen Author Studio, then try again.",true);});
 ministryAccessOverlay.addEventListener("click",e=>{if(e.target===ministryAccessOverlay)ministryAccessClose();});
@@ -12889,6 +12950,11 @@ window.openHeavensBookstore = openHeavensBookstore;
 .ione-services-toggle{border-color:rgba(81,231,218,.42);background:linear-gradient(135deg,#11585c,#092c37)}
 @media(max-width:340px){.ione-home-quick-toggle{gap:5px;padding:7px 10px}.ione-home-quick-toggle strong{font-size:8px}}
 </style>
+<style id="ione-author-studio-home-controls-final-v1">
+/* Author Studio is an overlay, not a replacement for the homepage navigation. */
+#ioneTopActions{z-index:2147482500!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+body.ione-author-studio-open #ioneTopActions{display:flex!important}
+</style>
 </body>
 
 
@@ -14152,7 +14218,7 @@ window.openHeavensBookstore = openHeavensBookstore;
 <script src="./ione-bookshop-register.js?v=1" defer></script>
 <script src="./ione-register.js?v=5" defer></script>
 <script src="./ione-bookshop-authority.js?v=3" defer></script>
-<script src="./ione-gift-campaign.js?v=4" defer></script>
+<script src="./ione-gift-campaign.js?v=5" defer></script>
 <script src="./ione-feature-showcase.js?v=7" defer></script>
 <script src="./ione-hospitality-showcase.js?v=3" defer></script>
 <script src="./ione-live-class.js?v=3" defer></script>

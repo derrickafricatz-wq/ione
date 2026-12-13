@@ -139,6 +139,9 @@
       const d=await invoke("public_campaign",{source});
       const c=d.campaign;panel.replaceChildren();
       if(!c){panel.hidden=true;panel.dataset.loaded="1";return;}
+      // Reveal the panel before measuring the viewport or starting the animation.
+      // Starting requestAnimationFrame while hidden causes the first frame to exit.
+      panel.hidden=false;panel.dataset.loaded="1";
       const title=document.createElement("strong");title.textContent="SAFIRI, AGIZA NA USHINDE NA I|ONE!";
       const message=document.createElement("p");message.textContent="Kila oda ya Sokoni au Safari inayokubaliwa inakuingiza moja kwa moja kwenye nafasi ya kushinda zawadi! Tumia I|ONE leo—agiza, safiri na uwe sehemu ya bahati nzuri!";
       panel.append(title,message);
@@ -156,10 +159,26 @@
         const reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const speed=urls.length===1?13:Math.max(18,urls.length*7);
         const pause=()=>{paused=true;clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{paused=false;last=0;},4200);};
-        let autoScrollUntil=0;
-        images.addEventListener("scroll",()=>{if(performance.now()>autoScrollUntil)pause();},{passive:true});
-        images.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;drag={x:e.clientX,left:images.scrollLeft};images.classList.add("is-dragging");images.setPointerCapture(e.pointerId);pause();});
-        images.addEventListener("pointermove",e=>{if(!drag)return;images.scrollLeft=drag.left-(e.clientX-drag.x);});
+        // Pause only for real user input. Programmatic scroll events from the
+        // animation itself must never pause the carousel or prevent its loop.
+        images.tabIndex=0;
+        images.addEventListener("pointerdown",e=>{
+          pause();
+          if(e.pointerType==="mouse"){
+            drag={x:e.clientX,left:images.scrollLeft};
+            images.classList.add("is-dragging");
+            try{images.setPointerCapture(e.pointerId);}catch(_){}
+          }
+        });
+        images.addEventListener("pointermove",e=>{
+          if(drag){images.scrollLeft=drag.left-(e.clientX-drag.x);pause();}
+        });
+        images.addEventListener("touchstart",pause,{passive:true});
+        images.addEventListener("touchmove",pause,{passive:true});
+        images.addEventListener("wheel",pause,{passive:true});
+        images.addEventListener("keydown",e=>{
+          if(["ArrowLeft","ArrowRight","Home","End","PageUp","PageDown"," "].includes(e.key))pause();
+        });
         const endDrag=()=>{drag=null;images.classList.remove("is-dragging");pause();};
         images.addEventListener("pointerup",endDrag);images.addEventListener("pointercancel",endDrag);images.addEventListener("lostpointercapture",endDrag);
         const tick=now=>{
@@ -167,17 +186,19 @@
           if(!images.isConnected||document.hidden||panel.hidden)return;
           const half=track.scrollWidth/2;
           if(!paused&&!reduceMotion&&half>0){
-            if(last){autoScrollUntil=performance.now()+100;images.scrollLeft+=((now-last)/1000)*speed;if(images.scrollLeft>=half)images.scrollLeft-=half;}
+            if(last){
+              images.scrollLeft+=((now-last)/1000)*speed;
+              if(images.scrollLeft>=half)images.scrollLeft=images.scrollLeft%half;
+            }
             last=now;
           }else last=0;
           frame=requestAnimationFrame(tick);
         };
-        const start=()=>{if(!frame)frame=requestAnimationFrame(tick);};
+        const start=()=>{if(!frame&&!document.hidden&&!panel.hidden)frame=requestAnimationFrame(tick);};
         const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;last=0;};
         document.addEventListener("visibilitychange",()=>document.hidden?stop():start());
         start();
       }
-      panel.hidden=false;panel.dataset.loaded="1";
     }catch(e){console.warn("Gift campaign display unavailable:",e.message);}
     finally{publicLoading=false;const activeOverlay=$("ioneSokoniOverlay");if(activeOverlay&&activeOverlay.style.display!=="none"){const activeSource=activeOverlay.classList.contains("is-ride-hailing")?"ride_hailing":"sokoni";if(activeSource!==publicSource)setTimeout(refreshPublicCampaign,0);}}
   }
