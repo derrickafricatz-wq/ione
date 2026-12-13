@@ -119,7 +119,7 @@ begin
       substr(v_alphabet, (get_byte(extensions.gen_random_bytes(1), 0) % length(v_alphabet)) + 1, 1),
       '' order by n
     ) into v_code
-    from generate_series(1, 16) as n;
+    from generate_series(1, 16) as seq(n);
 
     v_receipt := 'I1B-' || to_char(now(), 'YYYYMMDD') || '-' ||
       upper(substr(encode(extensions.gen_random_bytes(8), 'hex'), 1, 10));
