@@ -169,7 +169,16 @@ Deno.serve(async (req: Request) => {
         if (accessError) return json({ success: false, error: "Could not restore access. Contact I|ONE Care." }, 500);
       }
       await admin.from("ione_book_recovery_codes").update({ last_used_at: new Date().toISOString(), use_count: Number(recovery.use_count || 0) + 1 }).eq("id", recovery.id);
-      return json({ success: true, message: "Purchase verified. Book access restored.", book_id: bookId });
+      const { data: receipt } = await admin.from("ione_book_receipts")
+        .select("receipt_number,book_id,buyer_name,buyer_phone,amount_tzs,payment_method,paid_at,recovery_code")
+        .eq("order_id", order.id).maybeSingle();
+      const { data: book } = await admin.from("heavens_books").select("title").eq("id", bookId).maybeSingle();
+      return json({
+        success: true,
+        message: "Purchase verified. Book access restored.",
+        book_id: bookId,
+        receipt: receipt ? { ...receipt, book_title: book?.title || "I|ONE Book" } : null
+      });
     }
 
     return json({ success: false, error: "Unknown action." }, 400);
