@@ -9963,7 +9963,7 @@ async function openHeavensBookstore(targetBook){
   document.body.classList.add("ione-books-open");
   const existing=document.getElementById("heavensBookstore"); if(existing) existing.remove();
   const store=document.createElement("div"); store.id="heavensBookstore";
-  let books=JSON.parse(localStorage.getItem("savedBooks")||"[]");
+  let books=JSON.parse(localStorage.getItem("savedBooks")||"[]").map(book=>({...book,isPurchased:false,_serverAccessVerified:false}));
   // Paint previously seen public book cards immediately using display-only metadata.
   const cachedCards=readIoneBookCardCache();
   if(cachedCards.length){
@@ -10879,8 +10879,8 @@ async function startBookPayment(book,store){
 function openBookReader(book,store){
   const existing=document.getElementById("heavensReader");
   if(existing) existing.remove();
-  if(book.pdfPath){openPaidPdfReader(book);return;}
   if(!canReadBook(book)){startBookPayment(book,store);return;}
+  if(book.pdfPath){openPaidPdfReader(book);return;}
 
   const reader=document.createElement("div");
   reader.id="heavensReader";
