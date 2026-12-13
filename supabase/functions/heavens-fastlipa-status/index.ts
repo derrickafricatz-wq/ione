@@ -22,17 +22,51 @@ Deno.serve(async (req: Request) => {
     if (orderError) { console.error("FastLipa order lookup failed:", orderError.message); return json({ success: false, error: "Could not find your FastLipa book order." }, 500); }
     const order = orders?.[0];
     if (!order) return json({ success: false, error: "No FastLipa payment order was found for this book." }, 404);
-    if (["paid", "completed"].includes(String(order.status).toLowerCase())) return json({ success: true, provider: "FastLipa", reference: order.blmpay_reference, tranid: order.blmpay_transaction_id, book_id: bookId, status: "COMPLETED", already_paid: true });
+    if (["paid", "completed"].includes(String(order.status).toLowerCase())) {
+      const { error: accessError } = await admin.from("book_access").upsert(
+        { book_id: order.book_id, customer_id: order.customer_id, order_id: order.id },
+        { onConflict: "book_id,customer_id" }
+      );
+      if (accessError) {
+        console.error("FastLipa already-paid access repair failed:", accessError.message);
+        return json({ success: false, error: "Payment is confirmed, but book access could not be restored. Contact support." }, 500);
+      }
+      return json({ success: true, provider: "FastLipa", reference: order.blmpay_reference, tranid: order.blmpay_transaction_id, book_id: bookId, status: "COMPLETED", already_paid: true, access_granted: true });
+    }
     const tranid = clean(order.blmpay_transaction_id, 120);
     if (!tranid) return json({ success: false, error: "The saved order has no FastLipa transaction ID. Contact support." }, 409);
     const response = await fetch("https://api.fastlipa.com/v1/transaction/status?tranid=" + encodeURIComponent(tranid), { headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" } });
     const raw = await response.text(); let provider: any = {};
     try { provider = raw ? JSON.parse(raw) : {}; } catch { provider = { raw }; }
     if (!response.ok || provider?.status !== true) { console.error("FastLipa status lookup failed:", response.status, provider?.code || provider?.message || "unknown"); return json({ success: false, error: "FastLipa payment status could not be checked. Please try again.", provider_http_status: response.status }, 502); }
-    const payment = provider?.data || {}, paymentStatus = String(payment.payment_status || "").toUpperCase();
-    if (String(payment.reference || "").trim() !== String(order.blmpay_reference) || Number(payment.amount) !== Number(order.amount)) return json({ success: false, error: "FastLipa's status details did not match this book order. Access has not been changed." }, 409);
+    const payment = provider?.data || {};
+    const paymentStatus = String(payment.payment_status || payment.status || payment.transaction_status || "").trim().toUpperCase();
+    // FastLipa status is fetched using this order's saved transaction ID. Some
+    // status responses omit fields that were returned during transaction creation.
+    // Validate every correlation field FastLipa DOES return, but do not reject a
+    // transaction solely because its status response omits reference/amount.
+    const returnedTranid = clean(payment.tranid || payment.tranID || payment.transaction_id, 120);
+    const returnedReference = clean(payment.reference || payment.merchant_reference || payment.order_reference, 100);
+    const returnedAmountValue = payment.amount ?? payment.amount_tzs ?? payment.paid_amount;
+    const hasReturnedAmount = returnedAmountValue !== undefined && returnedAmountValue !== null && String(returnedAmountValue).trim() !== "";
+    const returnedAmount = hasReturnedAmount ? Number(returnedAmountValue) : null;
+    const mismatch = (returnedTranid && returnedTranid !== tranid)
+      || (returnedReference && returnedReference !== String(order.blmpay_reference).trim())
+      || (hasReturnedAmount && (!Number.isFinite(returnedAmount) || returnedAmount !== Number(order.amount)));
+    if (mismatch) {
+      console.error("FastLipa status correlation mismatch:", {
+        tranidReturned: !!returnedTranid,
+        referenceReturned: !!returnedReference,
+        amountReturned: hasReturnedAmount,
+        tranidMatches: !returnedTranid || returnedTranid === tranid,
+        referenceMatches: !returnedReference || returnedReference === String(order.blmpay_reference).trim(),
+        amountMatches: !hasReturnedAmount || (Number.isFinite(returnedAmount) && returnedAmount === Number(order.amount)),
+        paymentStatus
+      });
+      return json({ success: false, error: "FastLipa's transaction details did not match this book order. Access has not been changed." }, 409);
+    }
     if (paymentStatus === "COMPLETED") {
-      const { error: updateError } = await admin.from("book_orders").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", order.id).eq("payment_provider", "FastLipa");
+      const { error: updateError } = await admin.from("book_orders").update({ status: "paid", paid_at: order.paid_at || new Date().toISOString() }).eq("id", order.id).eq("payment_provider", "FastLipa");
       if (updateError) { console.error("FastLipa paid order update failed:", updateError.message); return json({ success: false, error: "Payment is confirmed, but the book order could not be updated. Contact support." }, 500); }
       const { error: accessError } = await admin.from("book_access").upsert({ book_id: order.book_id, customer_id: order.customer_id, order_id: order.id }, { onConflict: "book_id,customer_id" });
       if (accessError) { console.error("FastLipa book access grant failed:", accessError.message); return json({ success: false, error: "Payment is confirmed, but book access could not be saved. Contact support." }, 500); }
