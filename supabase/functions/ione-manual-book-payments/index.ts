@@ -148,6 +148,19 @@ Deno.serve(async (req: Request) => {
       return json({ success: true, orders: data || [], receipts });
     }
 
+    if (action === "my_receipt") {
+      const bookId = clean(body.book_id, 64);
+      if (!validUuid(bookId)) return json({ success: false, error: "Choose a valid book." }, 400);
+      const { data: receipt, error: receiptError } = await admin.from("ione_book_receipts")
+        .select("receipt_number,book_id,buyer_name,buyer_phone,amount_tzs,payment_method,paid_at,recovery_code")
+        .eq("customer_id", userId).eq("book_id", bookId)
+        .order("paid_at", { ascending: false }).limit(1).maybeSingle();
+      if (receiptError) return json({ success: false, error: "Could not load your book receipt." }, 500);
+      if (!receipt) return json({ success: false, error: "No receipt was found for this book on this I|ONE account. Use the recovery code from your saved receipt." }, 404);
+      const { data: book } = await admin.from("heavens_books").select("title").eq("id", bookId).maybeSingle();
+      return json({ success: true, receipt: { ...receipt, book_title: book?.title || "I|ONE Book" } });
+    }
+
     if (action === "recover") {
       const bookId = clean(body.book_id, 64);
       const code = clean(body.recovery_code, 64).replace(/\s+/g, "").toUpperCase();
