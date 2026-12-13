@@ -153,7 +153,8 @@
         const reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const speed=urls.length===1?13:Math.max(18,urls.length*7);
         const pause=()=>{paused=true;clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{paused=false;last=0;},4200);};
-        images.addEventListener("scroll",pause,{passive:true});
+        let autoScrollUntil=0;
+        images.addEventListener("scroll",()=>{if(performance.now()>autoScrollUntil)pause();},{passive:true});
         images.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;drag={x:e.clientX,left:images.scrollLeft};images.classList.add("is-dragging");images.setPointerCapture(e.pointerId);pause();});
         images.addEventListener("pointermove",e=>{if(!drag)return;images.scrollLeft=drag.left-(e.clientX-drag.x);});
         const endDrag=()=>{drag=null;images.classList.remove("is-dragging");pause();};
@@ -163,7 +164,7 @@
           if(!images.isConnected||document.hidden||panel.hidden)return;
           const half=track.scrollWidth/2;
           if(!paused&&!reduceMotion&&half>0){
-            if(last){images.scrollLeft+=((now-last)/1000)*speed;if(images.scrollLeft>=half)images.scrollLeft-=half;}
+            if(last){autoScrollUntil=performance.now()+100;images.scrollLeft+=((now-last)/1000)*speed;if(images.scrollLeft>=half)images.scrollLeft-=half;}
             last=now;
           }else last=0;
           frame=requestAnimationFrame(tick);
