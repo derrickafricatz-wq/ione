@@ -4201,7 +4201,7 @@ settingsBtn.onclick=()=>{ioneSetHomeControls(false);guideOverlay.style.display="
   featureButtons.forEach(function(id){
     const el=document.getElementById(id);
     if(!el)return;
-    el.addEventListener("click",function(){if(id==="openTranscript"){ioneSetHomeControls(true);return;}ioneSetHomeControls(false);},true);
+    el.addEventListener("click",function(){ioneSetHomeControls(false);},true);
   });
   function ioneSyncHomeOnlyControls(){
     const supportOpen=Array.from(document.querySelectorAll('[id*="Support"],[id*="support"],[class*="support"],[class*="Support"]')).some(function(el){
@@ -4209,7 +4209,12 @@ settingsBtn.onclick=()=>{ioneSetHomeControls(false);guideOverlay.style.display="
       const cs=getComputedStyle(el);
       return cs.display!=="none" && cs.visibility!=="hidden" && cs.opacity!=="0" && (cs.position==="fixed" || cs.position==="absolute");
     });
-    if(supportOpen) ioneSetHomeControls(false);
+    const featureOpen=["ioneSokoniOverlay","transcriptPanel","ministryAccessOverlay","authorityPressPanel","authorityPasswordOverlay","heavensReader","heavensBookstore","ioneDocReaderLive"].some(function(id){
+      const el=document.getElementById(id);if(!el)return false;
+      const cs=getComputedStyle(el),rect=el.getBoundingClientRect();
+      return cs.display!=="none"&&cs.visibility!=="hidden"&&Number(cs.opacity)!==0&&rect.width>0&&rect.height>0;
+    });
+    if(supportOpen||featureOpen) ioneSetHomeControls(false);
   }
   document.addEventListener("click",function(e){
     const smart=e.target.closest && e.target.closest("#ioneHomeShell .smart-item");
@@ -4418,7 +4423,7 @@ installBtn.addEventListener("click", async () => {
 
 /* SERVICE WORKER */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js?v=184", { scope: "/", updateViaCache: "none" })
+  navigator.serviceWorker.register("/sw.js?v=185", { scope: "/", updateViaCache: "none" })
     .then(reg => reg.update())
     .then(() => console.log("SW ready"))
     .catch(err => console.log("SW error", err));
@@ -4742,7 +4747,7 @@ function openTranscriptAfterAuthorization(){
   transcriptPanel.setAttribute("aria-hidden","false");
   transcriptPanel.style.display="block";
   transcriptPanel.style.zIndex="2147482000";
-  ioneSetHomeControls(true);
+  ioneSetHomeControls(false);
   let recoveryControl=document.getElementById("ioneAuthorRecoveryControl");
   if(!recoveryControl){recoveryControl=document.createElement("button");recoveryControl.id="ioneAuthorRecoveryControl";recoveryControl.type="button";recoveryControl.textContent="MY RECOVERY CODE";recoveryControl.style.cssText="display:block;grid-column:1/-1;justify-self:center;width:min(100%,360px);min-width:0;box-sizing:border-box;margin:0 0 2px;padding:10px 12px;border:1px solid #00dcca;border-radius:12px;background:linear-gradient(135deg,#113c3a,#0b2229);color:#cffff7;font:900 11px/1.25 Arial,sans-serif;letter-spacing:.65px;white-space:normal;overflow-wrap:anywhere;text-align:center";recoveryControl.onclick=openAuthorRecoveryCodePanel;const controls=document.getElementById("transcriptControls");if(controls)controls.insertBefore(recoveryControl,controls.firstChild);else transcriptPanel.insertBefore(recoveryControl,transcriptPanel.firstChild);}
   transcriptText.scrollTop=0;
@@ -4836,7 +4841,7 @@ let authorStudioLaunchPending=false;
 async function ioneLaunchAuthorStudio(){
  if(authorStudioLaunchPending)return;
  smartPanel.classList.add("show");
- ioneSetHomeControls(true);
+ ioneSetHomeControls(false);
  let verifiedAt=0;try{verifiedAt=Number(sessionStorage.getItem("ioneAuthorVerifiedAt")||0);}catch(_){}
  // A recent successful verification opens the Studio synchronously on this tap.
  // The account check is refreshed in the background; network latency never blocks entry.
@@ -4847,7 +4852,7 @@ async function ioneLaunchAuthorStudio(){
    if(data.request?.status==="active")return;
    if(transcriptPanel.getAttribute("aria-hidden")==="false"){
     transcriptPanel.style.display="none";transcriptPanel.setAttribute("aria-hidden","true");transcriptPanel.style.zIndex="";
-    ioneSetHomeControls(true);
+    ioneSetHomeControls(false);
     openAuthorAccessForm();
    }
   }).catch(()=>{});
@@ -12951,9 +12956,9 @@ window.openHeavensBookstore = openHeavensBookstore;
 @media(max-width:340px){.ione-home-quick-toggle{gap:5px;padding:7px 10px}.ione-home-quick-toggle strong{font-size:8px}}
 </style>
 <style id="ione-author-studio-home-controls-final-v1">
-/* Author Studio is an overlay, not a replacement for the homepage navigation. */
-#ioneTopActions{z-index:2147482500!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
-body.ione-author-studio-open #ioneTopActions{display:flex!important}
+/* These actions are reserved for the homepage, including while Author Studio overlays it. */
+#ioneTopActions{z-index:2147482500!important}
+body.ione-non-home #ioneTopActions{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 </style>
 </body>
 
@@ -14218,7 +14223,7 @@ body.ione-author-studio-open #ioneTopActions{display:flex!important}
 <script src="./ione-bookshop-register.js?v=1" defer></script>
 <script src="./ione-register.js?v=5" defer></script>
 <script src="./ione-bookshop-authority.js?v=3" defer></script>
-<script src="./ione-gift-campaign.js?v=5" defer></script>
+<script src="./ione-gift-campaign.js?v=6" defer></script>
 <script src="./ione-feature-showcase.js?v=7" defer></script>
 <script src="./ione-hospitality-showcase.js?v=3" defer></script>
 <script src="./ione-live-class.js?v=3" defer></script>
