@@ -157,7 +157,7 @@
         while(track.scrollWidth/2<images.clientWidth+8&&guard++<12){appendSet();appendSet();}
         let frame=0,last=0,resumeTimer=0,paused=false,drag=null;
         const reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const speed=urls.length===1?13:Math.max(18,urls.length*7);
+        const speed=Math.min(88,Math.max(58,urls.length*16));
         const pause=()=>{paused=true;clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{paused=false;last=0;},4200);};
         // Pause only for real user input. Programmatic scroll events from the
         // animation itself must never pause the carousel or prevent its loop.
