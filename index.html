@@ -4446,7 +4446,7 @@ installBtn.addEventListener("click", async () => {
 
 /* SERVICE WORKER */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js?v=185", { scope: "/", updateViaCache: "none" })
+  navigator.serviceWorker.register("/sw.js?v=186", { scope: "/", updateViaCache: "none" })
     .then(reg => reg.update())
     .then(() => console.log("SW ready"))
     .catch(err => console.log("SW error", err));
@@ -9890,7 +9890,7 @@ async function loadHeavensServerBooks(){
   ioneBookStorefrontFetch=booksPromise.then(({data,error})=>{
     if(error)throw error;
     const mapped=(data||[]).map(b=>({
-      id:"HB-SERVER-"+b.id,supabaseId:b.id,authorId:b.author_id||"",isAuthor:false,isPurchased:false,
+      id:"HB-SERVER-"+b.id,supabaseId:b.id,authorId:b.author_id||"",isAuthor:false,isPurchased:false,_serverAccessVerified:false,
       _metadataOnly:false,paymentRequired:b.payment_required!==false,title:b.title,authorName:b.author_name||"",
       bookInsight:b.book_insight||"",bookInsight2:b.book_insight_2||"",bookInsight3:b.book_insight_3||"",bookStory:b.book_story||"",
       narrationPath:b.narration_path||"",narrationPublishedAt:b.narration_published_at||"",
@@ -9926,23 +9926,29 @@ function getPaidBooks(){
 function getHeavensBookStableKey(book){
   return String(book?.supabaseId || book?.id || "").trim();
 }
+// A paid-book entitlement is trusted only after the authenticated server lookup
+// has confirmed this exact Supabase book ID for the current customer.
 function isBookPaid(book){
-  if(book?.isPurchased === true) return true;
-  if(book?.paymentRequired === false || Number(book?.price || 0) <= 0) return true;
-  const paid=getPaidBooks();
-  const key=getHeavensBookStableKey(book);
-  if(key && paid[key]) return true;
-  // Compatibility with older local records that were keyed by the local HB id.
-  if(book?.id && paid[book.id]) return true;
-  // Older versions could change the local/server id after publishing.
-  // Preserve access by matching the saved payment record to the book title.
-  const title=String(book?.title||'').trim().toLowerCase();
-  if(title){
-    for(const record of Object.values(paid)){
-      if(record && String(record.title||'').trim().toLowerCase()===title) return true;
-    }
-  }
-  return false;
+  return book?._serverAccessVerified === true && book?.isPurchased === true;
+}
+function isBookFree(book){
+  return book?.paymentRequired === false || Number(book?.price || 0) <= 0;
+}
+function canReadBook(book){
+  return isBookFree(book) || isBookPaid(book);
+}
+async function refreshHeavensBookEntitlement(book){
+  const session=await ensureHeavensAnonymousSession();
+  if(!session?.user?.id)throw new Error("Reconnect to I|ONE to verify this book purchase.");
+  const result=await heavensSupabase.functions.invoke("book-library-manage",{body:{action:"my_access"}});
+  if(result.error||!result.data?.success)throw result.error||new Error(result.data?.error||"Could not verify your book access.");
+  const bookId=String(book?.supabaseId||"").trim();
+  if(!bookId)throw new Error("This book has no verified server ID.");
+  const ids=new Set(Array.isArray(result.data.book_ids)?result.data.book_ids.map(String):[]);
+  book.isPurchased=ids.has(bookId);
+  book._serverAccessVerified=true;
+  book.isAuthor=!!result.data.author_id&&String(book.authorId||"")===String(result.data.author_id);
+  return book.isPurchased;
 }
 function markBookPaid(book){
   const paid=getPaidBooks();
@@ -9957,7 +9963,7 @@ async function openHeavensBookstore(targetBook){
   document.body.classList.add("ione-books-open");
   const existing=document.getElementById("heavensBookstore"); if(existing) existing.remove();
   const store=document.createElement("div"); store.id="heavensBookstore";
-  let books=JSON.parse(localStorage.getItem("savedBooks")||"[]");
+  let books=JSON.parse(localStorage.getItem("savedBooks")||"[]").map(book=>({...book,isPurchased:false,_serverAccessVerified:false}));
   // Paint previously seen public book cards immediately using display-only metadata.
   const cachedCards=readIoneBookCardCache();
   if(cachedCards.length){
@@ -9997,7 +10003,7 @@ async function openHeavensBookstore(targetBook){
     });
     if(!filtered.length){grid.innerHTML=`<div class="hb-empty">No books found.<br><br>Try another search or category.</div>`;return;}
     filtered.forEach(book=>{
-      const paid=isBookPaid(book); const card=document.createElement("div"); card.className="hb-card"; card.dataset.bookId=String(book.id); card.__ioneBook=book; card.__ioneBookStore=store;
+      const paid=isBookPaid(book), free=isBookFree(book); const card=document.createElement("div"); card.className="hb-card"; card.dataset.bookId=String(book.id); card.__ioneBook=book; card.__ioneBookStore=store;
       const cover=book.frontCover?`<img src="${book.frontCover}" alt="">`:`<div class="hb-cover-empty">${escapeBookHtml(book.title||"BOOK")}</div>`;
       const pending=(()=>{
         try{
@@ -10007,7 +10013,7 @@ async function openHeavensBookstore(targetBook){
       })();
       const displayPrice = Number(book.price || 0);
       const priceLabel = (!book.paymentRequired || displayPrice <= 0) ? "" : (Number.isFinite(displayPrice) ? `TZS ${displayPrice.toLocaleString()}` : "PRICE NOT SET");
-      card.innerHTML=`<div class="hb-cover">${cover}</div><div class="hb-card-body"><div class="hb-card-title">${escapeBookHtml(book.title||"Untitled Book")}</div><div class="hb-meta">${escapeBookHtml(book.category||"BOOK")}</div><div class="hb-author"><span class="hb-author-label">AUTHOR SIGNATURE</span><span class="hb-author-name">${escapeBookHtml(book.authorName||"Independent Author")}</span></div><div class="hb-price" ${priceLabel ? "" : "hidden"}>${priceLabel}</div><div class="hb-actions"><button class="hb-btn ${book._metadataOnly?'pay':paid?'read':'pay'}" ${book._metadataOnly?'disabled':''}>${book._metadataOnly?'LOADING…':paid?'READ':'PAY'}</button><button class="hb-btn pay hb-check-payment">CHECK</button><button class="hb-btn hb-manual-payment">MANUAL</button><button class="hb-btn hb-book-recovery">RECOVER</button></div><button type="button" class="hb-hardcopy-btn">REQUEST HARDCOVER</button><div class="hb-lock">${(!book.paymentRequired || Number(book.price||0)<=0)?'':paid?'Purchased • access saved':pending?'Payment sent — checking BLMPay…':'Payment required to read'}</div></div>`;
+      card.innerHTML=`<div class="hb-cover">${cover}</div><div class="hb-card-body"><div class="hb-card-title">${escapeBookHtml(book.title||"Untitled Book")}</div><div class="hb-meta">${escapeBookHtml(book.category||"BOOK")}</div><div class="hb-author"><span class="hb-author-label">AUTHOR SIGNATURE</span><span class="hb-author-name">${escapeBookHtml(book.authorName||"Independent Author")}</span></div><div class="hb-price" ${priceLabel ? "" : "hidden"}>${priceLabel}</div><div class="hb-actions"><button class="hb-btn ${book._metadataOnly?'pay':paid||free?'read':'pay'}" ${book._metadataOnly?'disabled':''}>${book._metadataOnly?'LOADING…':paid?'READ':free?'FREE':'PAY'}</button><button class="hb-btn pay hb-check-payment">CHECK</button><button class="hb-btn hb-manual-payment">MANUAL</button><button class="hb-btn hb-book-recovery">RECOVER</button></div><button type="button" class="hb-hardcopy-btn">REQUEST HARDCOVER</button><div class="hb-lock">${free?'Free to read':paid?'Purchased • access verified':pending?'Payment sent — awaiting confirmation':'Payment required to read'}</div></div>`;
       const coverImg=card.querySelector('.hb-cover img');
       if(coverImg){
         coverImg.onerror=()=>{
@@ -10022,7 +10028,7 @@ async function openHeavensBookstore(targetBook){
           if(book._metadataOnly||primaryBookButton.disabled)return;
           primaryBookButton.disabled=true;
           try{
-            if(isBookPaid(book))await openBookReader(book,store);
+            if(canReadBook(book))await openBookReader(book,store);
             else await startBookPayment(book,store);
           }catch(error){
             console.error("I|ONE book action failed:",error);
@@ -10167,7 +10173,7 @@ async function openHeavensBookstore(targetBook){
     if(targetBook)focusTargetBook();
     ioneBookAccessRefreshPromise.then(access=>{
       if(!store.isConnected||!access)return;
-      if(access.purchased)books=books.map(b=>({...b,isPurchased:access.purchased.has(String(b.supabaseId||"")),isAuthor:!!access.authorId&&String(b.authorId||"")===access.authorId}));
+      if(access.purchased)books=books.map(b=>({...b,isPurchased:access.purchased.has(String(b.supabaseId||"")), _serverAccessVerified:true, isAuthor:!!access.authorId&&String(b.authorId||"")===access.authorId}));
       render();
       if(targetBook)focusTargetBook();
     });
@@ -10584,10 +10590,16 @@ async function watchHeavensPayment(book,store,reference,provider){
       console.log("Heaven's Books payment reference:",ref,"status:",status);
 
       if(["completed","paid"].includes(status)){
-        markBookPaid(book);
+        const accessGranted=await refreshHeavensBookEntitlement(book);
         localStorage.removeItem("heavensPendingPayment");
         stopHeavensPaymentPolling();
-        setCardState(true,"Payment confirmed — book unlocked");
+        if(!accessGranted){
+          setCardState(false,"Payment confirmed; secure access is still syncing. Tap CHECK again shortly.");
+          alert(providerLabel+" confirmed the payment, but I|ONE has not yet confirmed the book access record. Please tap CHECK again shortly; do not pay again.");
+          return;
+        }
+        markBookPaid(book);
+        setCardState(true,"Payment confirmed — server access verified");
         alert("Payment confirmed by "+providerLabel+". The book is now READ.");
         return;
       }
@@ -10867,8 +10879,8 @@ async function startBookPayment(book,store){
 function openBookReader(book,store){
   const existing=document.getElementById("heavensReader");
   if(existing) existing.remove();
+  if(!canReadBook(book)){startBookPayment(book,store);return;}
   if(book.pdfPath){openPaidPdfReader(book);return;}
-  if(!isBookPaid(book)){startBookPayment(book,store);return;}
 
   const reader=document.createElement("div");
   reader.id="heavensReader";
@@ -12671,7 +12683,7 @@ window.openHeavensBookstore = openHeavensBookstore;
     if(button.__ioneActionBusy)return;
     button.__ioneActionBusy=true;button.disabled=true;
     try{
-      var action=isBookPaid(book)?openBookReader(book,store):startBookPayment(book,store);
+      var action=canReadBook(book)?openBookReader(book,store):startBookPayment(book,store);
       if(action&&typeof action.then==="function")action.catch(function(error){
         console.error("I|ONE captured book action failed:",error);
         alert(error&&error.message?error.message:"The book action failed. Please try again.");
