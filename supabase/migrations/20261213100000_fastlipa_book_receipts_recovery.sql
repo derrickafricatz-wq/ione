@@ -116,19 +116,19 @@ begin
       and r.id is null
   loop
     select string_agg(
-      substr(v_alphabet, (get_byte(gen_random_bytes(1), 0) % length(v_alphabet)) + 1, 1),
+      substr(v_alphabet, (get_byte(extensions.gen_random_bytes(1), 0) % length(v_alphabet)) + 1, 1),
       '' order by n
     ) into v_code
     from generate_series(1, 16) as n;
 
     v_receipt := 'I1B-' || to_char(now(), 'YYYYMMDD') || '-' ||
-      upper(substr(encode(gen_random_bytes(8), 'hex'), 1, 10));
+      upper(substr(encode(extensions.gen_random_bytes(8), 'hex'), 1, 10));
 
     perform public.ione_finalize_fastlipa_book_order(
       v_order.id,
       v_receipt,
       v_code,
-      encode(digest(v_code, 'sha256'), 'hex')
+      encode(extensions.digest(v_code, 'sha256'), 'hex')
     );
   end loop;
 end;
