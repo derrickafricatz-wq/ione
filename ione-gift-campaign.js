@@ -76,7 +76,7 @@
     try{
       const d=await invoke("authority_get",{},true);currentCampaign=d.campaign||{image_urls:[]};
       $("igId").value=currentCampaign.id||"";$("igTitle").value=currentCampaign.title||"SAFIRI, AGIZA NA USHINDE NA I|ONE!";
-      $("igMessage").value=currentCampaign.message||"Kila oda ya Sokoni au safari ya Ride Hailing inayokubaliwa inakuingiza moja kwa moja kwenye nafasi ya kushinda zawadi! Tumia I|ONE leo—agiza, safiri na uwe sehemu ya bahati nzuri!";
+      $("igMessage").value=currentCampaign.message||"Kila oda ya Sokoni au safari inayokubaliwa inakuingiza moja kwa moja kwenye nafasi ya kushinda zawadi! Tumia I|ONE leo—agiza, safiri na uwe sehemu ya bahati nzuri!";
       $("igSokoni").checked=currentCampaign.show_sokoni!==false;$("igRide").checked=currentCampaign.show_ride_hailing!==false;
       $("igActive").checked=!!currentCampaign.is_active;setLocal("igStarts",currentCampaign.starts_at);setLocal("igEnds",currentCampaign.ends_at);
       renderImages(currentCampaign.image_urls||[]);
@@ -140,7 +140,7 @@
       const c=d.campaign;panel.replaceChildren();
       if(!c){panel.hidden=true;panel.dataset.loaded="1";return;}
       const title=document.createElement("strong");title.textContent="SAFIRI, AGIZA NA USHINDE NA I|ONE!";
-      const message=document.createElement("p");message.textContent="Kila oda ya Sokoni au safari ya Ride Hailing inayokubaliwa inakuingiza moja kwa moja kwenye nafasi ya kushinda zawadi! Tumia I|ONE leo—agiza, safiri na uwe sehemu ya bahati nzuri!";
+      const message=document.createElement("p");message.textContent="Kila oda ya Sokoni au safari inayokubaliwa inakuingiza moja kwa moja kwenye nafasi ya kushinda zawadi! Tumia I|ONE leo—agiza, safiri na uwe sehemu ya bahati nzuri!";
       panel.append(title,message);
       const urls=(c.image_urls||[]).filter(Boolean);
       if(urls.length){
