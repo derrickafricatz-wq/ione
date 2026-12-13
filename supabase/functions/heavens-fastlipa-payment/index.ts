@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
     const { data: order, error: orderError } = await admin.from("book_orders").insert({
       book_id: book.id, customer_id: auth.user.id, customer_email: email || null,
       amount, currency: "TZS", status: "pending", payment_provider: "FastLipa",
-      blmpay_reference: reference, blmpay_transaction_id: tranid,
+      blmpay_reference: reference, blmpay_transaction_id: tranid, payment_phone: phone,
     }).select("id,book_id,customer_id,amount,currency,status,created_at").single();
 
     if (orderError || !order) {

@@ -4446,7 +4446,7 @@ installBtn.addEventListener("click", async () => {
 
 /* SERVICE WORKER */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js?v=186", { scope: "/", updateViaCache: "none" })
+  navigator.serviceWorker.register("/sw.js?v=187", { scope: "/", updateViaCache: "none" })
     .then(reg => reg.update())
     .then(() => console.log("SW ready"))
     .catch(err => console.log("SW error", err));
@@ -10048,7 +10048,7 @@ async function openHeavensBookstore(targetBook){
       if(recoveryBtn){
         recoveryBtn.onclick=()=>{if(!book._metadataOnly)recoverManualBookAccess(book,store);};
         recoveryBtn.disabled=!!book._metadataOnly;
-        recoveryBtn.title="Restore a previously confirmed purchase on this phone";
+        recoveryBtn.title="Restore a previously confirmed purchase and retrieve its receipt on this phone";
       }
       const checkBtn=card.querySelector('.hb-check-payment');
       if(checkBtn){
@@ -10600,7 +10600,10 @@ async function watchHeavensPayment(book,store,reference,provider){
         }
         markBookPaid(book);
         setCardState(true,"Payment confirmed — server access verified");
-        alert("Payment confirmed by "+providerLabel+". The book is now READ.");
+        if(result.receipt&&typeof window.ioneShowBookReceipt==="function"){
+          const r=result.receipt;
+          window.ioneShowBookReceipt({number:r.receipt_number,book:r.book_title||book.title,buyer:r.buyer_name,phone:r.buyer_phone,amount:r.amount_tzs,method:r.payment_method,paid:r.paid_at,code:r.recovery_code});
+        }else alert("Payment confirmed by "+providerLabel+". The book is now READ. Your receipt is being prepared; tap CHECK again shortly.");
         return;
       }
 
@@ -10689,14 +10692,18 @@ async function recoverManualBookAccess(book,store){
     if(!session?.access_token)throw new Error("Please reconnect to your I|ONE session.");
     const bookId=String(book.supabaseId||book.id||"");
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(bookId))throw new Error("This book is not linked to the secure bookstore.");
-    const code=prompt("Enter the 16-character recovery code saved when your manual purchase was submitted:");
-    if(!code)return;
-    const result=await heavensSupabase.functions.invoke("ione-manual-book-payments",{body:{action:"recover",book_id:bookId,recovery_code:code.trim()}});
+    const code=prompt("Enter the 16-character recovery code from your I|ONE receipt. If you are still using the same I|ONE account, leave it blank to retrieve your saved receipt:");
+    if(code===null)return;
+    const result=await heavensSupabase.functions.invoke("ione-manual-book-payments",{body:code.trim()?{action:"recover",book_id:bookId,recovery_code:code.trim()}:{action:"my_receipt",book_id:bookId}});
     if(result.error||!result.data?.success)throw new Error(result.data?.error||"Purchase recovery failed.");
     markBookPaid(book);
+    if(result.data.receipt&&typeof window.ioneShowBookReceipt==="function"){
+      const r=result.data.receipt;
+      window.ioneShowBookReceipt({number:r.receipt_number,book:r.book_title||book.title,buyer:r.buyer_name,phone:r.buyer_phone,amount:r.amount_tzs,method:r.payment_method,paid:r.paid_at,code:r.recovery_code||code.trim().toUpperCase()});
+    }
     const card=store?.querySelector('.hb-card[data-book-id="'+String(book.id).replace(/"/g,'&quot;')+'"]');
     if(card){const b=card.querySelector(".hb-btn:not(.hb-check-payment):not(.hb-manual-payment):not(.hb-book-recovery)");if(b){b.className="hb-btn read";b.textContent="READ";}const lock=card.querySelector(".hb-lock");if(lock)lock.textContent="Purchase verified • access restored";}
-    alert("Purchase confirmed. Your book access has been restored on this phone.");
+    if(!result.data.receipt)alert("Purchase confirmed. Your book access has been restored on this phone, but the receipt could not be loaded. Please contact I|ONE Care.");
   }catch(error){alert(error?.message||"Could not restore the book. Check the code and selected book.");}
 }
 
