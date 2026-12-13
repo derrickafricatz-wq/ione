@@ -146,9 +146,12 @@
       if(urls.length){
         const images=document.createElement("div");images.className="ig-public-images";images.setAttribute("aria-label","Campaign images. Swipe or drag to browse.");
         const track=document.createElement("div");track.className="ig-public-track";
-        // Two identical sets provide a seamless loop while keeping native touch scrolling.
-        [0,1].forEach(()=>urls.forEach((url,index)=>{const img=document.createElement("img");img.src=url;img.alt="I|ONE campaign image "+(index+1);img.loading=index<2?"eager":"lazy";img.draggable=false;track.appendChild(img);}));
-        images.appendChild(track);panel.appendChild(images);
+        // Build two identical cycles. If one cycle is narrower than the viewport,
+        // add matching pairs until the reset point is always reachable.
+        const appendSet=()=>urls.forEach((url,index)=>{const img=document.createElement("img");img.src=url;img.alt="I|ONE campaign image "+(index+1);img.loading=index<2?"eager":"lazy";img.draggable=false;track.appendChild(img);});
+        appendSet();appendSet();images.appendChild(track);panel.appendChild(images);
+        let guard=0;
+        while(track.scrollWidth/2<images.clientWidth+8&&guard++<12){appendSet();appendSet();}
         let frame=0,last=0,resumeTimer=0,paused=false,drag=null;
         const reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const speed=urls.length===1?13:Math.max(18,urls.length*7);
