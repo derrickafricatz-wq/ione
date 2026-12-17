@@ -803,8 +803,8 @@
             setTimeout(() => playControlVoicePage(nextIndex + 1, requestSerial), 250);
             return;
           }
-          if (pageText.length > 4500) {
-            voiceSetStatus("Page " + pageNumber + " is too text-heavy for one narration segment. Please use the reader controls to continue.");
+          if (pageText.length > 2800) {
+            voiceSetStatus("Page " + pageNumber + " is too text-heavy for ElevenLabs v3. Please use the reader controls to continue.");
             stopControlVoice(false);
             return;
           }
