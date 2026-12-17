@@ -893,8 +893,8 @@
       }
       const nextPage = () => turnTo(currentPage + 1, 1);
       const prevPage = () => turnTo(currentPage - 1, -1);
-      reader.querySelector("#hrNext").onclick = event => { event.stopPropagation(); stopControlVoice(false); nextPage(); };
-      reader.querySelector("#hrPrev").onclick = event => { event.stopPropagation(); stopControlVoice(false); prevPage(); };
+      reader.querySelector("#hrNext").onclick = event => { event.stopPropagation(); stopControlVoice(true); nextPage(); };
+      reader.querySelector("#hrPrev").onclick = event => { event.stopPropagation(); stopControlVoice(true); prevPage(); };
 
       const closeReader = () => {
         closed = true;
