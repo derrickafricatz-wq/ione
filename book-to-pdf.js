@@ -611,6 +611,16 @@
           <div class="hr-name"></div>
           <div class="hr-counter" id="hrTopCount">1 / 1</div>
         </div>
+      <div id="hrVoicePanel" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;padding:8px 10px;background:#0b171b;border-bottom:1px solid #29454a;color:#eafff7;font:700 11px Arial,sans-serif;">
+        <button id="hrVoicePlay" type="button" style="border:1px solid #53c9b4;border-radius:9px;background:#123c36;color:#eafff7;padding:9px 12px;font-weight:900;">▶ CONTROL VOICE</button>
+        <button id="hrVoiceBack" type="button" aria-label="Back 15 seconds" style="border:1px solid #45615d;border-radius:8px;background:#142421;color:#fff;padding:8px 10px;">−15s</button>
+        <button id="hrVoiceForward" type="button" aria-label="Forward 15 seconds" style="border:1px solid #45615d;border-radius:8px;background:#142421;color:#fff;padding:8px 10px;">+15s</button>
+        <button id="hrVoiceStop" type="button" style="border:1px solid #45615d;border-radius:8px;background:#142421;color:#fff;padding:8px 10px;">STOP</button>
+        <select id="hrVoiceSpeed" aria-label="Voice playback speed" style="border:1px solid #45615d;border-radius:8px;background:#142421;color:#fff;padding:8px;"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select>
+        <span id="hrVoiceStatus" role="status" aria-live="polite" style="flex:1 1 100%;min-width:0;text-align:center;color:#a9c9c0;font-size:10px;">AI narration is ready when you press play.</span>
+        <div style="display:flex;align-items:center;gap:8px;width:min(520px,100%);"><span id="hrVoiceTime" style="white-space:nowrap;font-variant-numeric:tabular-nums;">0:00 / 0:00</span><input id="hrVoiceSeek" type="range" min="0" max="0" value="0" step="0.1" aria-label="Seek narration" style="flex:1;min-width:60px;accent-color:#4ed8bb;"></div>
+        <audio id="hrVoiceAudio" preload="none" style="display:none;"></audio>
+      </div>
         <div class="hr-stage" id="hrStage">
           <div class="hr-reading-size" role="group" aria-label="Reading size controls"><button type="button" id="hrTextSmaller">A−</button><span id="hrTextSizeLabel">100%</span><button type="button" id="hrTextLarger">A+</button><button type="button" id="hrTextReset">RESET</button></div>
           <div class="hr-book" id="hrBook"></div>
@@ -730,6 +740,149 @@
         }
       }
 
+      // Control Voice: generate one PDF page at a time, cache it privately, and
+      // advance the visible reader in sync with the narration.
+      const voicePanel = reader.querySelector("#hrVoicePanel");
+      const voicePlayButton = reader.querySelector("#hrVoicePlay");
+      const voiceStatus = reader.querySelector("#hrVoiceStatus");
+      const voiceAudio = reader.querySelector("#hrVoiceAudio");
+      const voiceSeek = reader.querySelector("#hrVoiceSeek");
+      const voiceTime = reader.querySelector("#hrVoiceTime");
+      let voiceSessionActive = false;
+      let voicePageIndex = -1;
+      let voiceLoading = false;
+      let voiceRequestSerial = 0;
+      const voiceFormatTime = value => {
+        const seconds = Math.max(0, Math.floor(Number(value) || 0));
+        return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+      };
+      const voiceSetStatus = value => { if (voiceStatus) voiceStatus.textContent = value; };
+      const voiceUpdateSeek = () => {
+        if (!voiceAudio || !voiceSeek) return;
+        const duration = Number.isFinite(voiceAudio.duration) ? voiceAudio.duration : 0;
+        voiceSeek.max = String(duration);
+        voiceSeek.value = String(Math.min(duration, voiceAudio.currentTime || 0));
+        if (voiceTime) voiceTime.textContent = voiceFormatTime(voiceAudio.currentTime) + " / " + voiceFormatTime(duration);
+      };
+      function stopControlVoice(resetAudio) {
+        voiceSessionActive = false;
+        voiceLoading = false;
+        voiceRequestSerial++;
+        if (voiceAudio) {
+          voiceAudio.pause();
+          if (resetAudio) { voiceAudio.removeAttribute("src"); voiceAudio.load(); }
+        }
+        if (voicePlayButton) voicePlayButton.textContent = "▶ CONTROL VOICE";
+        if (resetAudio) voiceSetStatus("Narration stopped.");
+      }
+      function findNextVoicePage(fromIndex) {
+        for (let i = Math.max(0, fromIndex); i < pages.length; i++) if (pages[i] && pages[i].kind === "pdf") return i;
+        return -1;
+      }
+      async function playControlVoicePage(pageIndex, requestSerial) {
+        if (!voiceSessionActive || requestSerial !== voiceRequestSerial || closed) return;
+        const nextIndex = findNextVoicePage(pageIndex);
+        if (nextIndex < 0) {
+          stopControlVoice(false);
+          voiceSetStatus("You have reached the end of this book.");
+          return;
+        }
+        voicePageIndex = nextIndex;
+        currentPage = nextIndex;
+        updateReader();
+        const pageNumber = pages[nextIndex].pdfPage;
+        voiceLoading = true;
+        voiceSetStatus("Preparing narration for page " + pageNumber + "…");
+        try {
+          const pdfPage = await pdfDocument.getPage(pageNumber);
+          const content = await pdfPage.getTextContent();
+          const pageText = (content.items || []).map(item => String(item.str || "")).filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+          if (pageText.length < 20) {
+            voiceSetStatus("Page " + pageNumber + " has no selectable text. Skipping to the next page…");
+            voiceLoading = false;
+            setTimeout(() => playControlVoicePage(nextIndex + 1, requestSerial), 250);
+            return;
+          }
+          if (pageText.length > 4500) {
+            voiceSetStatus("Page " + pageNumber + " is too text-heavy for one narration segment. Please use the reader controls to continue.");
+            stopControlVoice(false);
+            return;
+          }
+          let result;
+          for (let attempt = 0; attempt < 12; attempt++) {
+            if (!voiceSessionActive || requestSerial !== voiceRequestSerial || closed) return;
+            result = await heavensSupabase.functions.invoke("book-control-voice", {
+              body: { book_id: bookId, page_number: pageNumber, text: pageText }
+            });
+            if (result.error || !result.data) throw new Error((result.data && result.data.error) || (result.error && result.error.message) || "Could not prepare Control Voice.");
+            if (!result.data.pending) break;
+            voiceSetStatus("Preparing the first narration for page " + pageNumber + "…");
+            await new Promise(resolve => setTimeout(resolve, 1200));
+          }
+          if (!result || !result.data || result.data.pending || !result.data.url) throw new Error("Narration is taking longer than expected. Press play to try again.");
+          if (!voiceSessionActive || requestSerial !== voiceRequestSerial || closed) return;
+          voiceAudio.pause();
+          voiceAudio.src = result.data.url;
+          voiceAudio.playbackRate = Number(reader.querySelector("#hrVoiceSpeed").value || 1);
+          voiceAudio.load();
+          await voiceAudio.play();
+          voiceLoading = false;
+          voicePlayButton.textContent = "Ⅱ PAUSE";
+          voiceSetStatus((result.data.cached ? "Saved narration" : "Narration ready") + " • " + (result.data.language === "sw" ? "Kiswahili" : "English") + " • Page " + pageNumber);
+        } catch (error) {
+          voiceLoading = false;
+          stopControlVoice(false);
+          voiceSetStatus(error && error.message ? error.message : "Control Voice could not play this page.");
+        }
+      }
+      async function startControlVoice() {
+        if (!pdfDocument || !pages.length) { voiceSetStatus("The book is still opening. Please wait."); return; }
+        if (voiceAudio && voiceAudio.src && voiceAudio.paused && !voiceAudio.ended && !voiceLoading) {
+          voiceSessionActive = true;
+          try { await voiceAudio.play(); voicePlayButton.textContent = "Ⅱ PAUSE"; }
+          catch (_) { voiceSetStatus("Tap play again to resume narration."); }
+          return;
+        }
+        stopControlVoice(false);
+        voiceSessionActive = true;
+        const serial = ++voiceRequestSerial;
+        const startIndex = findNextVoicePage(currentPage);
+        if (startIndex < 0) { voiceSetStatus("No readable PDF text was found in this book."); voiceSessionActive = false; return; }
+        playControlVoicePage(startIndex, serial);
+      }
+      voicePlayButton.onclick = () => {
+        if (voiceSessionActive && voiceLoading) { stopControlVoice(false); voiceSetStatus("Narration request cancelled."); return; }
+        if (voiceAudio && !voiceAudio.paused) {
+          voiceAudio.pause();
+          voicePlayButton.textContent = "▶ RESUME";
+          voiceSetStatus("Narration paused.");
+          return;
+        }
+        if (voiceSessionActive && voiceLoading) return;
+        startControlVoice();
+      };
+      reader.querySelector("#hrVoiceBack").onclick = () => { if (voiceAudio && voiceAudio.src) voiceAudio.currentTime = Math.max(0, voiceAudio.currentTime - 15); };
+      reader.querySelector("#hrVoiceForward").onclick = () => { if (voiceAudio && voiceAudio.src && Number.isFinite(voiceAudio.duration)) voiceAudio.currentTime = Math.min(voiceAudio.duration, voiceAudio.currentTime + 15); };
+      reader.querySelector("#hrVoiceStop").onclick = () => stopControlVoice(true);
+      reader.querySelector("#hrVoiceSpeed").onchange = event => { if (voiceAudio) voiceAudio.playbackRate = Number(event.target.value || 1); };
+      voiceSeek.oninput = () => { if (voiceAudio && Number.isFinite(voiceAudio.duration)) voiceAudio.currentTime = Number(voiceSeek.value); };
+      voiceAudio.ontimeupdate = voiceUpdateSeek;
+      voiceAudio.onloadedmetadata = voiceUpdateSeek;
+      voiceAudio.onended = () => {
+        if (!voiceSessionActive) return;
+        voicePlayButton.textContent = "Ⅱ PLAYING";
+        voiceSetStatus("Moving to the next page…");
+        setTimeout(() => playControlVoicePage(voicePageIndex + 1, voiceRequestSerial), 180);
+      };
+      voiceAudio.onerror = () => {
+        if (voiceSessionActive) { stopControlVoice(false); voiceSetStatus("Audio could not be loaded. Check your connection and press play to retry."); }
+      };
+      if (book.offlineSaved || !navigator.onLine) {
+        voicePlayButton.disabled = true;
+        voicePlayButton.style.opacity = ".45";
+        voiceSetStatus("Connect to the internet to use Control Voice.");
+      }
+
       function turnTo(nextPage, direction) {
         if (turning || nextPage < 0 || nextPage >= pages.length || nextPage === currentPage) return;
         turning = true;
@@ -741,11 +894,12 @@
       }
       const nextPage = () => turnTo(currentPage + 1, 1);
       const prevPage = () => turnTo(currentPage - 1, -1);
-      reader.querySelector("#hrNext").onclick = event => { event.stopPropagation(); nextPage(); };
-      reader.querySelector("#hrPrev").onclick = event => { event.stopPropagation(); prevPage(); };
+      reader.querySelector("#hrNext").onclick = event => { event.stopPropagation(); stopControlVoice(true); nextPage(); };
+      reader.querySelector("#hrPrev").onclick = event => { event.stopPropagation(); stopControlVoice(true); prevPage(); };
 
       const closeReader = () => {
         closed = true;
+        stopControlVoice(true);
         clearTimeout(turnTimer);
         if (resizeHandler) window.removeEventListener("resize", resizeHandler);
         if (resizeHandler && window.visualViewport) window.visualViewport.removeEventListener("resize", resizeHandler);
