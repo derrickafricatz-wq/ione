@@ -50,9 +50,9 @@ assert.match(sw, /SUPABASE_JS_URL/);
 assert.match(sw, /"\.\/index\.html"/);
 assert.match(sw, /new URL\(url\.pathname, self\.location\.origin\)/);
 assert.match(html, /ioneOfflineCommunications/);
-assert.match(html, /sw\\.js\\?v=\\d+/);
-assert.match(version.version, /^1\\.0\\.\\d+$/);
-assert.match(sw, /ione-app-v\\d+/);
+assert.match(html, /sw\.js\?v=\d+/);
+assert.match(version.version, /^1\.0\.\d+$/);
+assert.match(sw, /ione-app-v\d+/);
 
 assert.match(offline, /ioneOfflineBookDot/);
 assert.match(offline, /openSavedBooksPanel/);
