@@ -851,6 +851,7 @@
         playControlVoicePage(startIndex, serial);
       }
       voicePlayButton.onclick = () => {
+        if (voiceSessionActive && voiceLoading) { stopControlVoice(false); voiceSetStatus("Narration request cancelled."); return; }
         if (voiceAudio && !voiceAudio.paused) {
           voiceAudio.pause();
           voicePlayButton.textContent = "▶ RESUME";
