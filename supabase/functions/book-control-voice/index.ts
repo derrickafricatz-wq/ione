@@ -9,9 +9,11 @@ const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 const MODEL_ID = "eleven_v3";
+// Use the verified George voice for both supported language outputs. A dedicated
+// native Swahili voice can be configured later after one is added to the account.
 const VOICES: Record<string, string> = {
-  en: "JBFqnCBsd6RMkjVDRZzb", // George — warm storyteller
-  sw: "cBgZvFNeeZal4bEmtANr", // Kijiweni — Swahili narration
+  en: "JBFqnCBsd6RMkjVDRZzb",
+  sw: "JBFqnCBsd6RMkjVDRZzb",
 };
 
 function detectLanguage(text: string): "en" | "sw" {
@@ -52,7 +54,7 @@ Deno.serve(async (req: Request) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(bookId)) return json({ success: false, error: "Invalid book." }, 400);
     if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > 10000) return json({ success: false, error: "Invalid book page." }, 400);
     if (text.length < 20) return json({ success: false, error: "There is not enough selectable text on this page to narrate." }, 422);
-    if (text.length > 4500) return json({ success: false, error: "This page contains too much text for one narration segment." }, 413);
+    if (text.length > 2800) return json({ success: false, error: "This page contains too much text for one narration segment (Eleven v3 limit)." }, 413);
 
     const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: book, error: bookError } = await admin.from("heavens_books")
@@ -60,7 +62,7 @@ Deno.serve(async (req: Request) => {
       .eq("id", bookId).eq("active", true).maybeSingle();
     if (bookError || !book || !book.pdf_path) return json({ success: false, error: "Book not found or its PDF is unavailable." }, 404);
 
-    let allowed = String(book.author_id || "") === String(user.id) || book.payment_required === false;
+    let allowed = book.payment_required === false;
     if (!allowed) {
       const { data: access, error: accessError } = await admin.from("book_access")
         .select("book_id").eq("book_id", bookId).eq("customer_id", user.id).limit(1).maybeSingle();
