@@ -796,7 +796,7 @@
         try {
           const pdfPage = await pdfDocument.getPage(pageNumber);
           const content = await pdfPage.getTextContent();
-          const pageText = (content.items || []).map(item => String(item.str || "")).filter(Boolean).join(" ").replace(/\\s+/g, " ").trim();
+          const pageText = (content.items || []).map(item => String(item.str || "")).filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
           if (pageText.length < 20) {
             voiceSetStatus("Page " + pageNumber + " has no selectable text. Skipping to the next page…");
             voiceLoading = false;
