@@ -1,5 +1,5 @@
 {
-  "version": "1.0.433",
-  "message": "Deploy Control Voice ElevenLabs v3 page limit and verified voice",
+  "version": "1.0.434",
+  "message": "Control Voice supports long pages by narrating safe sequential chunks",
   "force": true
 }
