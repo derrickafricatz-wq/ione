@@ -779,6 +779,52 @@
         for (let i = Math.max(0, fromIndex); i < pages.length; i++) if (pages[i] && pages[i].kind === "pdf") return i;
         return -1;
       }
+      let voicePageChunks = [];
+      let voiceChunkIndex = 0;
+      function splitVoiceText(text, maxLength) {
+        const words = String(text || "").trim().split(/\\s+/);
+        const chunks = [];
+        let current = "";
+        for (const word of words) {
+          if (!word) continue;
+          if (word.length > maxLength) {
+            if (current) { chunks.push(current); current = ""; }
+            for (let offset = 0; offset < word.length; offset += maxLength) chunks.push(word.slice(offset, offset + maxLength));
+          } else if (!current) current = word;
+          else if ((current + " " + word).length <= maxLength) current += " " + word;
+          else { chunks.push(current); current = word; }
+        }
+        if (current) chunks.push(current);
+        return chunks;
+      }
+      async function playControlVoiceChunk(requestSerial) {
+        if (!voiceSessionActive || requestSerial !== voiceRequestSerial || closed) return;
+        const pageNumber = pages[voicePageIndex].pdfPage;
+        const chunkText = voicePageChunks[voiceChunkIndex];
+        voiceLoading = true;
+        voiceSetStatus("Preparing narration for page " + pageNumber + " • part " + (voiceChunkIndex + 1) + " of " + voicePageChunks.length + "…");
+        let result;
+        for (let attempt = 0; attempt < 12; attempt++) {
+          if (!voiceSessionActive || requestSerial !== voiceRequestSerial || closed) return;
+          result = await heavensSupabase.functions.invoke("book-control-voice", {
+            body: { book_id: bookId, page_number: pageNumber, text: chunkText }
+          });
+          if (result.error || !result.data) throw new Error((result.data && result.data.error) || (result.error && result.error.message) || "Could not prepare Control Voice.");
+          if (!result.data.pending) break;
+          voiceSetStatus("Preparing narration for page " + pageNumber + " • part " + (voiceChunkIndex + 1) + "…");
+          await new Promise(resolve => setTimeout(resolve, 1200));
+        }
+        if (!result || !result.data || result.data.pending || !result.data.url) throw new Error("Narration is taking longer than expected. Press play to try again.");
+        if (!voiceSessionActive || requestSerial !== voiceRequestSerial || closed) return;
+        voiceAudio.pause();
+        voiceAudio.src = result.data.url;
+        voiceAudio.playbackRate = Number(reader.querySelector("#hrVoiceSpeed").value || 1);
+        voiceAudio.load();
+        await voiceAudio.play();
+        voiceLoading = false;
+        voicePlayButton.textContent = "Ⅱ PAUSE";
+        voiceSetStatus((result.data.cached ? "Saved narration" : "Narration ready") + " • " + (result.data.language === "sw" ? "Kiswahili" : "English") + " • Page " + pageNumber + (voicePageChunks.length > 1 ? " • Part " + (voiceChunkIndex + 1) + "/" + voicePageChunks.length : ""));
+      }
       async function playControlVoicePage(pageIndex, requestSerial) {
         if (!voiceSessionActive || requestSerial !== voiceRequestSerial || closed) return;
         const nextIndex = findNextVoicePage(pageIndex);
@@ -796,39 +842,16 @@
         try {
           const pdfPage = await pdfDocument.getPage(pageNumber);
           const content = await pdfPage.getTextContent();
-          const pageText = (content.items || []).map(item => String(item.str || "")).filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+          const pageText = (content.items || []).map(item => String(item.str || "")).filter(Boolean).join(" ").replace(/\\s+/g, " ").trim();
           if (pageText.length < 20) {
             voiceSetStatus("Page " + pageNumber + " has no selectable text. Skipping to the next page…");
             voiceLoading = false;
             setTimeout(() => playControlVoicePage(nextIndex + 1, requestSerial), 250);
             return;
           }
-          if (pageText.length > 2800) {
-            voiceSetStatus("Page " + pageNumber + " is too text-heavy for ElevenLabs v3. Please use the reader controls to continue.");
-            stopControlVoice(false);
-            return;
-          }
-          let result;
-          for (let attempt = 0; attempt < 12; attempt++) {
-            if (!voiceSessionActive || requestSerial !== voiceRequestSerial || closed) return;
-            result = await heavensSupabase.functions.invoke("book-control-voice", {
-              body: { book_id: bookId, page_number: pageNumber, text: pageText }
-            });
-            if (result.error || !result.data) throw new Error((result.data && result.data.error) || (result.error && result.error.message) || "Could not prepare Control Voice.");
-            if (!result.data.pending) break;
-            voiceSetStatus("Preparing the first narration for page " + pageNumber + "…");
-            await new Promise(resolve => setTimeout(resolve, 1200));
-          }
-          if (!result || !result.data || result.data.pending || !result.data.url) throw new Error("Narration is taking longer than expected. Press play to try again.");
-          if (!voiceSessionActive || requestSerial !== voiceRequestSerial || closed) return;
-          voiceAudio.pause();
-          voiceAudio.src = result.data.url;
-          voiceAudio.playbackRate = Number(reader.querySelector("#hrVoiceSpeed").value || 1);
-          voiceAudio.load();
-          await voiceAudio.play();
-          voiceLoading = false;
-          voicePlayButton.textContent = "Ⅱ PAUSE";
-          voiceSetStatus((result.data.cached ? "Saved narration" : "Narration ready") + " • " + (result.data.language === "sw" ? "Kiswahili" : "English") + " • Page " + pageNumber);
+          voicePageChunks = splitVoiceText(pageText, 2600);
+          voiceChunkIndex = 0;
+          await playControlVoiceChunk(requestSerial);
         } catch (error) {
           voiceLoading = false;
           stopControlVoice(false);
@@ -870,6 +893,15 @@
       voiceAudio.onloadedmetadata = voiceUpdateSeek;
       voiceAudio.onended = () => {
         if (!voiceSessionActive) return;
+        if (voiceChunkIndex + 1 < voicePageChunks.length) {
+          voiceChunkIndex++;
+          playControlVoiceChunk(voiceRequestSerial).catch(error => {
+            voiceLoading = false;
+            stopControlVoice(false);
+            voiceSetStatus(error && error.message ? error.message : "Control Voice could not continue this page.");
+          });
+          return;
+        }
         voicePlayButton.textContent = "Ⅱ PLAYING";
         voiceSetStatus("Moving to the next page…");
         setTimeout(() => playControlVoicePage(voicePageIndex + 1, voiceRequestSerial), 180);
