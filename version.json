@@ -1,5 +1,5 @@
 {
-  "version": "1.0.436",
-  "message": "Printer Network button is available directly inside approved Author Studio",
+  "version": "1.0.437",
+  "message": "Fixes Printing Companies registration form opening",
   "force": true
 }
