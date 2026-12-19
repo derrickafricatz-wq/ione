@@ -1,5 +1,5 @@
 {
-  "version": "1.0.435",
-  "message": "Adds Authority-verified I|ONE Printer Network for authors",
+  "version": "1.0.436",
+  "message": "Printer Network button is available directly inside approved Author Studio",
   "force": true
 }
