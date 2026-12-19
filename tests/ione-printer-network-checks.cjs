@@ -7,6 +7,7 @@ const html = read("index.html");
 const register = read("ione-register.js");
 const network = read("ione-printer-network.js");
 const authority = read("ione-printer-authority.js");
+const registerAuthority = read("ione-bookshop-authority.js");
 const registry = read("supabase/functions/ione-printer-registry/index.ts");
 const migration = read("supabase/migrations/20261219095100_ione_printer_network.sql");
 const sw = read("sw.js");
