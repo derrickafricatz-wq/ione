@@ -7,6 +7,7 @@ on:
       - "ione-register.js"
       - "ione-printer-*.js"
       - "supabase/functions/ione-printer-registry/**"
+      - "supabase/functions/ione-app-banners/**"
       - "supabase/migrations/*ione_printer_network*"
       - "sw.js"
       - "version.json"
