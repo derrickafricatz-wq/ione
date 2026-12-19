@@ -1,0 +1,35 @@
+name: I|ONE Printer Network Checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "ione-register.js"
+      - "ione-printer-*.js"
+      - "supabase/functions/ione-printer-registry/**"
+      - "supabase/migrations/*ione_printer_network*"
+      - "sw.js"
+      - "version.json"
+      - "tests/ione-printer-network-checks.cjs"
+      - ".github/workflows/ione-printer-network-checks.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "ione-register.js"
+      - "ione-printer-*.js"
+      - "supabase/functions/ione-printer-registry/**"
+      - "supabase/migrations/*ione_printer_network*"
+      - "sw.js"
+      - "version.json"
+      - "tests/ione-printer-network-checks.cjs"
+  workflow_dispatch:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tests/ione-printer-network-checks.cjs

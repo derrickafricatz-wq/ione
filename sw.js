@@ -1,4 +1,4 @@
-const CACHE_NAME = "ione-app-v489";
+const CACHE_NAME = "ione-app-v490";
 const PDFJS_CACHE_NAME = "ione-pdfjs-v3.11.174";
 const SUPABASE_JS_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 const SUPABASE_JS_CACHE_NAME = "ione-supabase-js-v2";
@@ -17,6 +17,8 @@ const APP_FILES = [
   "./special-ads.js",
   "./book-to-pdf.js",
   "./ione-bookshops.js",
+  "./ione-printer-network.js",
+  "./ione-printer-authority.js",
   "./ione-offline-books.js",
   "./hints.js",
   "./ione-gift-support.js",

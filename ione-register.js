@@ -36,6 +36,7 @@
       <button class="ir-item" type="button" data-register="mini-market"><span class="ir-icon">🛒</span><span class="ir-copy"><strong>Mini Market</strong><small>Register your shop</small></span></button>
       <button class="ir-item" type="button" data-register="transport"><span class="ir-icon">🚕</span><span class="ir-copy"><strong>i1 Transport</strong><small>Apply as a verified driver</small></span></button>
       <button class="ir-item" type="button" data-register="bookshops"><span class="ir-icon">📚</span><span class="ir-copy"><strong>Bookshops</strong><small>Register your physical bookshop</small></span></button>
+      <button class="ir-item" type="button" data-register="printers"><span class="ir-icon">🖨️</span><span class="ir-copy"><strong>Printing Companies</strong><small>Register your book printing business</small></span></button>
     </div><div class="ir-status" id="ioneRegisterStatus" role="status" aria-live="polite"></div>
   </main>`;
   document.body.appendChild(overlay);
@@ -65,7 +66,8 @@
     "mama-food":()=>window.IoneMamaChakula?.openRegistration(),
     "mini-market":()=>window.IoneMiniMarket?.openRegistration(),
     transport:()=>window.IoneTransport?.openRegistration(),
-    bookshops:()=>window.IoneBookshopRegister?.openRegistration()
+    bookshops:()=>window.IoneBookshopRegister?.openRegistration(),
+    printers:()=>window.IonePrinterNetwork?.showRegistration()
   };
   const defaultItems=["expert","sokoni-vendor","sokoni-rider","mama-food","mini-market","transport"];
   overlay.querySelectorAll("[data-register]").forEach(button=>button.style.display="none");
