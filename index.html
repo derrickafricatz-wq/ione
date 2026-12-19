@@ -4773,6 +4773,13 @@ function openTranscriptAfterAuthorization(){
   ioneSetHomeControls(false);
   let recoveryControl=document.getElementById("ioneAuthorRecoveryControl");
   if(!recoveryControl){recoveryControl=document.createElement("button");recoveryControl.id="ioneAuthorRecoveryControl";recoveryControl.type="button";recoveryControl.textContent="MY RECOVERY CODE";recoveryControl.style.cssText="display:block;grid-column:1/-1;justify-self:center;width:min(100%,360px);min-width:0;box-sizing:border-box;margin:0 0 2px;padding:10px 12px;border:1px solid #00dcca;border-radius:12px;background:linear-gradient(135deg,#113c3a,#0b2229);color:#cffff7;font:900 11px/1.25 Arial,sans-serif;letter-spacing:.65px;white-space:normal;overflow-wrap:anywhere;text-align:center";recoveryControl.onclick=openAuthorRecoveryCodePanel;const controls=document.getElementById("transcriptControls");if(controls)controls.insertBefore(recoveryControl,controls.firstChild);else transcriptPanel.insertBefore(recoveryControl,transcriptPanel.firstChild);}
+  let printerControl=document.getElementById("ioneAuthorPrinterNetworkControl");
+  if(!printerControl){
+   printerControl=document.createElement("button");printerControl.id="ioneAuthorPrinterNetworkControl";printerControl.type="button";printerControl.dataset.ionePrinterNetwork="true";printerControl.textContent="PRINTING COMPANIES";
+   printerControl.style.cssText="display:block;grid-column:1/-1;justify-self:center;width:min(100%,360px);min-width:0;box-sizing:border-box;margin:0 0 10px;padding:11px 12px;border:1px solid #45d9d0;border-radius:12px;background:linear-gradient(135deg,#103234,#0b2229);color:#dffff5;font:900 11px/1.25 Arial,sans-serif;letter-spacing:.65px;white-space:normal;overflow-wrap:anywhere;text-align:center";
+   const controls=document.getElementById("transcriptControls");
+   if(controls)controls.insertBefore(printerControl,recoveryControl.nextSibling);else transcriptPanel.insertBefore(printerControl,transcriptPanel.firstChild);
+  }
   transcriptText.scrollTop=0;
 }
 const ministryAccessOverlay=document.getElementById("ministryAccessOverlay");
@@ -4788,7 +4795,7 @@ function renderAuthorSavedProfile(){
  const ver=String(authorAccessRequest.verification_status||authorAccessRequest.status||"pending_verification").replace(/_/g," ").toUpperCase();
  authorSaved.style.display="block";
  authorSaved.innerHTML="<strong>SAVED AUTHOR REGISTRATION</strong><br>"+safe(authorAccessRequest.real_name)+" • "+safe(authorAccessRequest.known_author_name)+"<br>"+safe(authorAccessRequest.phone)+" • "+safe(authorAccessRequest.email)+"<br>Authority verification: <strong>"+safe(ver)+"</strong>"+
- (authorAccessRequest.status==="active"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" data-ione-author-books style="padding:8px 11px;border:1px solid #48d7a0;border-radius:9px;background:#103a2b;color:#dffff5;font-size:11px;font-weight:900">MY BOOKS &amp; SALES</button><button type="button" data-ione-printer-network style="padding:8px 11px;border:1px solid #45d9d0;border-radius:9px;background:#103234;color:#dffff5;font-size:11px;font-weight:900">PRINTING COMPANIES</button></div>':"");
+ (authorAccessRequest.status==="active"?'<div style="margin-top:10px"><button type="button" data-ione-author-books style="padding:8px 11px;border:1px solid #48d7a0;border-radius:9px;background:#103a2b;color:#dffff5;font-size:11px;font-weight:900">MY BOOKS &amp; SALES</button></div>':"");
 }
 const ministryAccessClose=(restoreHome=true)=>{ministryAccessOverlay.style.display="none";ministryAccessOverlay.setAttribute("aria-hidden","true");if(restoreHome)window.ioneRestoreHome?.();heavensNormalizeViewport();setTimeout(heavensNormalizeViewport,120);};
 function showAuthorAccessStatus(message,bad=false){ministryAccessStatus.textContent=message||"";ministryAccessStatus.style.color=bad?"#ff9f9f":"#8ffcff";}
