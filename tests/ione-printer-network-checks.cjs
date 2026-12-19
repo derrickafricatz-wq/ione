@@ -31,7 +31,7 @@ assert.match(authority, /authority_update/);
 assert.match(registry, /validAuthoritySession/);
 assert.match(registry, /ione_author_access/);
 assert.match(registry, /status!=="active"/);
-assert.match(registry, /status === "approved"/);
+assert.match(registry, /\\.eq\\("status","approved"\\)/);
 assert.match(migration, /ione_printer_registry/);
 assert.match(migration, /enable row level security/i);
 assert.match(migration, /revoke all on public\\.ione_printer_registry from anon, authenticated/i);
