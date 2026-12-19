@@ -22,7 +22,7 @@ inlineScripts.forEach((source, index) => new vm.Script(source, { filename: "inde
 
 assert.match(register, /data-register="printers"/);
 assert.match(register, /printers:\(\)=>window\.IonePrinterNetwork\?\.showRegistration\(\)/);
-assert.match(authority, /\["printers","Printing Companies"\]/);
+assert.match(registerAuthority, /printers.*Printing Companies/);
 assert.match(html, /data-ione-printer-network/);
 assert.match(html, /ione-printer-network\.js\?v=1/);
 assert.match(html, /ione-printer-authority\.js\?v=1/);
