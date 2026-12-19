@@ -57,6 +57,9 @@ Deno.serve(async (req: Request) => {
     if(action==="verified_list"){
       const user=await getUser(req,url,anonKey);
       if(!user) return json({success:false,error:"Please refresh I|ONE and try again."},401);
+      const {data:author,error:authorError}=await admin.from("ione_author_access").select("status,verification_status").eq("user_id",user.id).maybeSingle();
+      if(authorError||!author||author.status!=="active"||author.verification_status!=="verified")
+        return json({success:false,error:"The Printer Network is available to Authority-verified I|ONE authors. Open Author Studio after your author profile is approved."},403);
       const {data,error}=await admin.from("ione_printer_registry")
         .select("id,company_name,contact_name,phone_number,whatsapp_number,email,region,city,address,services,minimum_quantity,delivery_available,description")
         .eq("status","approved").order("company_name",{ascending:true});
