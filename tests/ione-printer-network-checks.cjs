@@ -9,6 +9,7 @@ const network = read("ione-printer-network.js");
 const authority = read("ione-printer-authority.js");
 const registerAuthority = read("ione-bookshop-authority.js");
 const registry = read("supabase/functions/ione-printer-registry/index.ts");
+const appBanners = read("supabase/functions/ione-app-banners/index.ts");
 const migration = read("supabase/migrations/20261219095100_ione_printer_network.sql");
 const sw = read("sw.js");
 const version = JSON.parse(read("version.json"));
@@ -23,6 +24,7 @@ inlineScripts.forEach((source, index) => new vm.Script(source, { filename: "inde
 assert.match(register, /data-register="printers"/);
 assert.match(register, /printers:\(\)=>window\.IonePrinterNetwork\?\.showRegistration\(\)/);
 assert.match(registerAuthority, /printers.*Printing Companies/);
+assert.match(appBanners, /"bookshops","printers"/);
 assert.match(html, /data-ione-printer-network/);
 assert.match(html, /ione-printer-network\.js\?v=1/);
 assert.match(html, /ione-printer-authority\.js\?v=1/);
