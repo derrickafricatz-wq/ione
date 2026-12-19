@@ -43,6 +43,10 @@
     wrap.append(input);form.append(wrap);return input;
   }
   function showRegistration(){
+    overlay.style.display="block";
+    overlay.setAttribute("aria-hidden","false");
+    document.body.style.overflow="hidden";
+    status.textContent="";
     content.replaceChildren();
     const intro=document.createElement("p");intro.className="ip-note";intro.textContent="Register your printing company with I|ONE. Your application remains private until Authority Press approves it.";content.append(intro);
     const form=document.createElement("form");form.className="ip-form";
