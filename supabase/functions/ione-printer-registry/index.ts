@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if(action==="authority_list"||action==="authority_update"){
-      if(!(await validAuthoritySession(admin,body?.authority_session||req.headers.get("x-ione-authority-session")))
+      if(!(await validAuthoritySession(admin,body?.authority_session||req.headers.get("x-ione-authority-session"))))
         return json({success:false,error:"Authority Press session expired. Unlock Authority Press again."},401);
       if(action==="authority_list"){
         const {data,error}=await admin.from("ione_printer_registry")
