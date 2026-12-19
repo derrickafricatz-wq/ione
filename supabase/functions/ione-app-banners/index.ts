@@ -99,7 +99,7 @@ Deno.serve(async (req: Request) => {
 
     if(action==="register_items_save"){
       if(!(await validAuthoritySession(admin,body?.authority_session || req.headers.get("x-ione-authority-session")))) return json({success:false,error:"Authority Press session expired. Unlock again."},401);
-      const allowed=new Set(["expert","sokoni-vendor","sokoni-rider","mama-food","mini-market","transport","bookshops"]);
+      const allowed=new Set(["expert","sokoni-vendor","sokoni-rider","mama-food","mini-market","transport","bookshops","printers"]);
       const incoming=Array.isArray(body?.items)?body.items:[];
       if(incoming.length>allowed.size)return json({success:false,error:"Too many registration categories were selected."},400);
       const items:string[]=[];const seen=new Set<string>();
