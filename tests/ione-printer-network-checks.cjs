@@ -26,7 +26,7 @@ assert.match(register, /printers:\(\)=>window\.IonePrinterNetwork\?\.showRegistr
 assert.match(registerAuthority, /printers.*Printing Companies/);
 assert.match(appBanners, /"bookshops","printers"/);
 assert.match(html, /ioneAuthorPrinterNetworkControl/);
-assert.match(html, /data-ione-printer-network/);
+assert.match(network, /data-ione-printer-network/);
 assert.ok(html.includes("ioneAuthorPrinterNetworkControl"));
 assert.ok(html.includes("sw.js?v=192"));
 assert.match(html, /ione-printer-network\.js\?v=1/);
