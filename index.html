@@ -3859,6 +3859,16 @@ function getMedia(id){
       <h2>AUTHORITY PRESS</h2>
       <button type="button" id="authorityPressClose">CLOSE</button>
     </div>
+    <section class="authority-panel-section" id="ioneSermonRecorderAuthoritySection" style="border:1px solid rgba(0,215,197,.28);background:linear-gradient(145deg,#0c2528,#071316)">
+      <div class="authority-section-kicker">AUTHOR STUDIO • FEATURE ACCESS</div>
+      <h3>MY SERMONS ACCESS CONTROL</h3>
+      <p class="authority-section-note">Lock or unlock the sermon recorder for all authors. This setting is stored centrally and checked before Author Studio opens the recorder.</p>
+      <div style="display:flex;gap:9px;flex-wrap:wrap">
+        <button type="button" id="ioneAuthorityLockSermons" class="authority-save-button" style="flex:1;min-width:130px;background:linear-gradient(135deg,#9e3939,#612020);border-color:#d77a7a;color:#fff">LOCK MY SERMONS</button>
+        <button type="button" id="ioneAuthorityUnlockSermons" class="authority-save-button" style="flex:1;min-width:130px">UNLOCK MY SERMONS</button>
+      </div>
+      <div id="ioneAuthoritySermonsStatus" role="status" aria-live="polite" style="min-height:18px;color:#bfe8d7;font:700 11px/1.5 Arial,sans-serif">Loading sermon access setting…</div>
+    </section>
     <section class="authority-panel-section" id="ioneOpportunitiesAuthoritySection"><div class="authority-section-kicker">PUBLIC NOTICEBOARD</div><h3>I|ONE OPPORTUNITIES</h3><p class="authority-section-note">Create and publish verified jobs, scholarships, training, tenders and business opportunities for I|ONE visitors.</p><button type="button" id="ioneAuthorityOpenOpportunities" class="authority-save-button">MANAGE I|ONE OPPORTUNITIES</button></section>
     <section class="authority-panel-section" id="ioneDocumentaryCommentModerationSection">
       <div class="authority-section-kicker">COMMUNITY SAFETY</div>
@@ -4782,7 +4792,17 @@ async function authorAccessCall(payload){
   if(result.error||!result.data?.success) throw new Error(result.data?.error||result.error?.message||"Author Studio request failed.");
   return result.data;
 }
-function openTranscriptAfterAuthorization(){
+async function openTranscriptAfterAuthorization(){
+  // Check the centrally controlled Authority Press setting before opening sermon tools.
+  try{
+    await ensureHeavensAnonymousSession();
+    const access=await heavensSupabase.functions.invoke("ione-app-banners",{body:{action:"get"}});
+    if(access.error||!access.data?.success)throw new Error(access.data?.error||access.error?.message||"Could not verify MY SERMONS access.");
+    if(access.data.sermon_recorder_enabled===false){
+      alert("MY SERMONS is temporarily locked by Authority Press. Please contact Authority Press.");
+      return;
+    }
+  }catch(error){alert(error?.message||"Could not verify MY SERMONS access. Please try again.");return;}
   // Bring the approved Author Studio to the foreground after homepage clicks.
   transcriptPanel.hidden=false;
   transcriptPanel.setAttribute("aria-hidden","false");
