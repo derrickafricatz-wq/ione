@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
     if(action==="author_message"){
       const user=await getUser(req,url,anonKey);
       if(!user) return json({success:false,error:"Please refresh I|ONE and try again."},401);
-      const {data:author,error:authorError}=await admin.from("ione_author_access").select("status,verification_status,public_author_name").eq("user_id",user.id).maybeSingle();
+      const {data:author,error:authorError}=await admin.from("ione_author_access").select("status,verification_status,known_author_name").eq("user_id",user.id).maybeSingle();
       if(authorError||!author||author.status!=="active"||author.verification_status!=="verified")
         return json({success:false,error:"Only Authority-verified authors can message printing companies."},403);
       const printerId=clean(body?.printer_id,64),message=clean(body?.message,500);
@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
       const apiKey=Deno.env.get("DARSMS_API_KEY")?.trim()||"";
       if(!apiKey){await admin.from("ione_printer_messages").update({status:"failed",error_message:"DARSMS_API_KEY is not configured"}).eq("id",log.id);return json({success:false,error:"DarSMS is not configured. No SMS was sent."},503);}
       try{
-        const smsText="I|ONE AUTHOR MESSAGE • "+clean(author.public_author_name||"Verified author",90)+": "+message;
+        const smsText="I|ONE AUTHOR MESSAGE • "+clean(author.known_author_name||"Verified author",90)+": "+message;
         const response=await fetch("https://dev.darsms.co.tz/api/v1/integrations/sms/send",{
           method:"POST",headers:{"Content-Type":"application/json","X-API-Key":apiKey},
           body:JSON.stringify({senderId:Deno.env.get("DARSMS_SENDER_ID")||"DARSMS",to:[phone],message:smsText.slice(0,650)}),
