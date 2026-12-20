@@ -4005,14 +4005,32 @@ function getMedia(id){
 </div>
 
 <div id="transcriptControls">
-  <button id="startTranscript">START</button>
-  <button id="stopTranscript">STOP</button>
-  <button id="saveTranscript">SAVE</button>
-  <button id="savedSermons">SAVED SERMONS</button>
-  <button id="clearTranscript">NEW</button>
+  <button id="ioneMySermonsToggle" type="button" aria-expanded="false" aria-controls="ioneSermonRecorderControls" style="display:block;width:min(100%,420px);margin:0 auto 10px;padding:13px 16px;border:1px solid #00d7c5;border-radius:12px;background:linear-gradient(135deg,#123b3b,#10252d);color:#eaffff;font:900 12px Arial,sans-serif;letter-spacing:1px;">MY SERMONS ▾</button>
+  <div id="ioneSermonRecorderControls" hidden style="display:none;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;width:min(100%,520px);margin:0 auto 10px;">
+    <button id="startTranscript" type="button">START</button>
+    <button id="stopTranscript" type="button">STOP</button>
+    <button id="saveTranscript" type="button">SAVE</button>
+    <button id="savedSermons" type="button">SAVED SERMONS</button>
+    <button id="clearTranscript" type="button">NEW</button>
+  </div>
   <button id="bookToPdfButton" type="button" onclick="openBookToPdfPanel()" style="border:1px solid #00d7a8;background:#102b25;color:#eafff8;border-radius:9px;padding:8px 11px;font-weight:700;">BOOK TO PDF</button>
   <button id="myPublishedBooksButton" type="button" onclick="openMyPublishedBooksPanel()" style="border:1px solid #31594c;background:#122820;color:#eafff8;border-radius:9px;padding:8px 11px;font-weight:700;">MY PUBLISHED BOOKS</button>
 </div>
+<script>
+(function(){
+  const toggle=document.getElementById("ioneMySermonsToggle");
+  const controls=document.getElementById("ioneSermonRecorderControls");
+  if(!toggle||!controls||toggle.dataset.bound)return;
+  toggle.dataset.bound="1";
+  toggle.addEventListener("click",function(){
+    const open=controls.hidden;
+    controls.hidden=!open;
+    controls.style.display=open?"grid":"none";
+    toggle.setAttribute("aria-expanded",String(open));
+    toggle.textContent=open?"MY SERMONS ▴":"MY SERMONS ▾";
+  });
+})();
+</script>
 
 <div id="transcriptText" contenteditable="true">
   Transcript will appear here...
