@@ -1492,7 +1492,7 @@
     var b=root&&root.querySelector("#ioneOpenAuthorPayouts");
     if(b)b.addEventListener("click",renderAuthorPayouts);
   }
-  async function authorPayoutCall(body){
+  async async function authorPayoutCall(body){
     var authoritySession="";
     try{authoritySession=sessionStorage.getItem("ioneAuthoritySession")||"";}catch(_){}
     var r=await heavensSupabase.functions.invoke("ione-author-payouts",{
