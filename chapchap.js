@@ -1554,7 +1554,7 @@
             var send=document.createElement("button");send.type="button";send.textContent="CONFIRM & SEND PAYOUT";send.style.cssText="margin:8px 0 0 8px;border:0;border-radius:9px;padding:10px 12px;background:#70d6b3;color:#082019;font-weight:900";
             result.appendChild(send);
             send.addEventListener("click",async function(){
-              if(!confirm("Send "+ccMoney(q.amount_tzs)+" to "+q.recipient_name+" ("+q.recipient_phone+") on "+q.recipient_network+"?\nProvider fee: "+ccMoney(q.provider_fee_tzs)+"\nTotal merchant debit: "+ccMoney(q.total_debit_tzs)))return;
+              if(!confirm("Confirm FastLipa payout to "+q.recipient_name+" ("+q.recipient_phone+") on "+q.recipient_network+"?\nGross merchant debit: "+ccMoney(q.total_debit_tzs)+"\nEstimated author receives: "+ccMoney(q.amount_tzs)+"\nEstimated payout fee: "+ccMoney(q.provider_fee_tzs)+"\nFastLipa final response must be reconciled before marking paid."))return;
               send.disabled=true;result.appendChild(document.createTextNode(" Submitting securely to FastLipa…"));
               try{
                 var sent=await authorPayoutCall({action:"send",author_id:q.author_id,recipient_phone:q.recipient_phone,recipient_network:q.recipient_network,payout_reason:q.payout_reason,reason_details:q.reason_details,amount_tzs:q.amount_tzs});
