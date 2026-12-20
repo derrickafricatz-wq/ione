@@ -10617,8 +10617,8 @@ async function watchHeavensPayment(book,store,reference,provider){
       if(["failed","voided","cancelled","expired","reversed"].includes(status)){
         localStorage.removeItem("heavensPendingPayment");
         stopHeavensPaymentPolling();
-        setCardState(false,"Payment was not completed");
-        alert("BLMPay payment was not completed. The book is still locked.");
+        setCardState(false, status==="cancelled" ? "Payment cancelled • no payment was confirmed. You can try again whenever you are ready." : "Payment was not completed • you can try again whenever you are ready.");
+        // Keep cancellation quiet: do not interrupt the reader with a repeated payment alert.
         return;
       }
 
