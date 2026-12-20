@@ -84,7 +84,53 @@ Deno.serve(async (req: Request) => {
       return json({ success: false, error: "FastLipa created a payment request, but I|ONE could not save its order. Do not initiate another payment. Contact I|ONE Care with your reference.", reference, tranid }, 500);
     }
 
-    return json({ success: true, provider: "FastLipa", book_id: book.id, book_title: book.title, amount, currency: "TZS", reference, tranid, order_id: order.id, payment_status: provider?.data?.payment_status || "PENDING", payment: provider.data });
+    // Send one gentle DarSMS reminder after the payment prompt is created.
+    // SMS failure must never block checkout or change payment status.
+    let reminderSmsStatus = "skipped";
+    const { data: smsClaim, error: smsClaimError } = await admin.from("book_orders")
+      .update({ payment_reminder_sms_status: "sending", payment_reminder_sms_error: null })
+      .eq("id", order.id).is("payment_reminder_sms_status", null)
+      .select("id").maybeSingle();
+    if (smsClaimError) {
+      console.warn("Book payment reminder SMS claim failed:", smsClaimError.message);
+      reminderSmsStatus = "not_sent";
+    } else if (smsClaim?.id) {
+      const smsKey = Deno.env.get("DARSMS_API_KEY")?.trim() || "";
+      if (!smsKey) {
+        reminderSmsStatus = "not_sent";
+        await admin.from("book_orders").update({ payment_reminder_sms_status: "failed", payment_reminder_sms_error: "DARSMS_API_KEY is not configured" }).eq("id", order.id);
+      } else {
+        const smsMessage = "Habari! Umeanzisha malipo ya kitabu \"" + String(book.title || "I|ONE") + "\" cha I|ONE, TZS " + amount.toLocaleString("en-US") + ". Tafadhali kamilisha ombi kwenye simu yako kwa kuweka PIN yako. Usimpe mtu PIN yako. Ukighairi, hakuna malipo yatakayochukuliwa; unaweza kujaribu tena ukiwa tayari. Kitabu kitafunguliwa baada ya malipo kuthibitishwa. Asante.";
+        try {
+          const smsResponse = await fetch("https://dev.darsms.co.tz/api/v1/integrations/sms/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-API-Key": smsKey },
+            body: JSON.stringify({ senderId: Deno.env.get("DARSMS_SENDER_ID") || "DARSMS", to: [phone], message: smsMessage.slice(0, 450) }),
+            signal: AbortSignal.timeout(12000)
+          });
+          let smsResult: any = {};
+          try { smsResult = await smsResponse.json(); } catch (_) {}
+          const smsOk = smsResponse.ok && smsResult?.success === true;
+          reminderSmsStatus = smsOk ? "sent" : "failed";
+          await admin.from("book_orders").update({
+            payment_reminder_sms_status: reminderSmsStatus,
+            payment_reminder_sms_sent_at: smsOk ? new Date().toISOString() : null,
+            payment_reminder_sms_error: smsOk ? null : String(smsResult?.message || ("DARSMS HTTP " + smsResponse.status)).slice(0, 240)
+          }).eq("id", order.id);
+        } catch (smsError) {
+          reminderSmsStatus = "failed";
+          await admin.from("book_orders").update({
+            payment_reminder_sms_status: "failed",
+            payment_reminder_sms_error: String(smsError instanceof Error ? smsError.message : "DARSMS request failed").slice(0, 240)
+          }).eq("id", order.id);
+          console.warn("Book payment reminder SMS failed:", smsError instanceof Error ? smsError.message : "unknown");
+        }
+      }
+    } else {
+      reminderSmsStatus = "already_attempted";
+    }
+
+    return json({ success: true, provider: "FastLipa", book_id: book.id, book_title: book.title, amount, currency: "TZS", reference, tranid, order_id: order.id, payment_status: provider?.data?.payment_status || "PENDING", reminder_sms_status: reminderSmsStatus, payment: provider.data });
   } catch (error) {
     console.error("heavens-fastlipa-payment error:", error instanceof Error ? error.message : "unknown");
     return json({ success: false, error: "FastLipa payment request could not be processed." }, 500);
