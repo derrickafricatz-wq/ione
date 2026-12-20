@@ -67,6 +67,55 @@ Deno.serve(async (req: Request) => {
       return json({success:true,printers:data||[]});
     }
 
+    if(action==="author_message"){
+      const user=await getUser(req,url,anonKey);
+      if(!user) return json({success:false,error:"Please refresh I|ONE and try again."},401);
+      const {data:author,error:authorError}=await admin.from("ione_author_access").select("status,verification_status,public_author_name").eq("user_id",user.id).maybeSingle();
+      if(authorError||!author||author.status!=="active"||author.verification_status!=="verified")
+        return json({success:false,error:"Only Authority-verified authors can message printing companies."},403);
+      const printerId=clean(body?.printer_id,64),message=clean(body?.message,500);
+      if(!/^[0-9a-f-]{36}$/i.test(printerId)||message.length<15)
+        return json({success:false,error:"Choose a printer and write a message of at least 15 characters."},400);
+      const {data:printer,error:printerError}=await admin.from("ione_printer_registry")
+        .select("id,company_name,phone_number,status").eq("id",printerId).eq("status","approved").maybeSingle();
+      if(printerError||!printer)return json({success:false,error:"This printing company is no longer available in the approved directory."},404);
+      const digits=String(printer.phone_number||"").replace(/\\D/g,"");
+      const phone=digits.startsWith("0")?"255"+digits.slice(1):digits.startsWith("255")?digits:"";
+      if(!/^255[67]\\d{8}$/.test(phone))return json({success:false,error:"This printer has no valid Tanzanian mobile number for SMS."},400);
+      const since=new Date(Date.now()-24*60*60*1000).toISOString();
+      const {count,error:rateError}=await admin.from("ione_printer_messages").select("id",{count:"exact",head:true})
+        .eq("author_user_id",user.id).gte("created_at",since);
+      if(rateError)return json({success:false,error:"Could not verify your messaging limit. Please try again later."},500);
+      if((count||0)>=5)return json({success:false,error:"Daily limit reached. You can send up to 5 printer messages in 24 hours."},429);
+      const {data:log,error:logError}=await admin.from("ione_printer_messages").insert({
+        author_user_id:user.id,printer_id:printer.id,recipient_phone:phone,message,status:"pending"
+      }).select("id").single();
+      if(logError||!log)return json({success:false,error:"Could not create the secure message record. No SMS was sent."},500);
+      const apiKey=Deno.env.get("DARSMS_API_KEY")?.trim()||"";
+      if(!apiKey){await admin.from("ione_printer_messages").update({status:"failed",error_message:"DARSMS_API_KEY is not configured"}).eq("id",log.id);return json({success:false,error:"DarSMS is not configured. No SMS was sent."},503);}
+      try{
+        const smsText="I|ONE AUTHOR MESSAGE • "+clean(author.public_author_name||"Verified author",90)+": "+message;
+        const response=await fetch("https://dev.darsms.co.tz/api/v1/integrations/sms/send",{
+          method:"POST",headers:{"Content-Type":"application/json","X-API-Key":apiKey},
+          body:JSON.stringify({senderId:Deno.env.get("DARSMS_SENDER_ID")||"DARSMS",to:[phone],message:smsText.slice(0,650)}),
+          signal:AbortSignal.timeout(12000)
+        });
+        let result:any={};try{result=await response.json();}catch(_){}
+        const ok=response.ok&&result?.success===true,ids=result?.data?.messageIds;
+        const providerId=Array.isArray(ids)?String(ids[0]||""):String(ids||"");
+        await admin.from("ione_printer_messages").update({
+          status:ok?"sent":"failed",provider_message_id:providerId||null,
+          error_message:ok?null:String(result?.message||("DARSMS HTTP "+response.status)).slice(0,240),
+          sent_at:ok?new Date().toISOString():null
+        }).eq("id",log.id);
+        if(!ok)return json({success:false,error:"DarSMS could not deliver the message. Please try again later."},502);
+        return json({success:true,message:"Your message has been sent to "+printer.company_name+" by SMS."});
+      }catch(sendError){
+        await admin.from("ione_printer_messages").update({status:"failed",error_message:String(sendError instanceof Error?sendError.message:"DarSMS request failed").slice(0,240)}).eq("id",log.id);
+        return json({success:false,error:"The SMS service could not be reached. Please try again later."},502);
+      }
+    }
+
     if(action==="authority_list"||action==="authority_update"){
       if(!(await validAuthoritySession(admin,body?.authority_session||req.headers.get("x-ione-authority-session"))))
         return json({success:false,error:"Authority Press session expired. Unlock Authority Press again."},401);
