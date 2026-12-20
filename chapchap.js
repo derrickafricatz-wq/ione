@@ -1514,11 +1514,11 @@
   }
   function authorPayoutCard(a){
     return '<div class="authority-chapchap-order" data-author-payout="'+ccEsc(a.author_id)+'" style="border:1px solid #31545a;border-radius:14px;padding:13px;margin:9px 0;background:#071719;color:#fff">'+
-      '<strong>'+ccEsc(a.author_name||"AUTHOR")+'</strong><div class="cc-mini">Sales: '+Number(a.sale_count||0)+' • Gross: '+ccMoney(a.sales_tzs)+' • Author share (95%): '+ccMoney(a.author_earnings_tzs)+'</div>'+
+      '<strong>'+ccEsc(a.author_name||"AUTHOR")+'</strong><div class="cc-mini">Sales: '+Number(a.sale_count||0)+' • Gross: '+ccMoney(a.sales_tzs)+' • Author share (FastLipa 92.5% / manual 95%): '+ccMoney(a.author_earnings_tzs)+'</div>'+
       '<div class="cc-mini">Eligible now: <b>'+ccMoney(a.eligible_tzs)+'</b> • Pending monthly: '+ccMoney(a.pending_tzs)+' • Processing: '+ccMoney(a.processing_tzs)+' • Paid: '+ccMoney(a.paid_tzs)+'</div>'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:10px">'+
       '<input class="iap-phone" inputmode="tel" placeholder="Author mobile number" style="min-width:0;padding:10px;border-radius:8px;border:1px solid #38535a;background:#0b1418;color:#fff">'+
-      '<select class="iap-network" style="min-width:0;padding:10px;border-radius:8px;border:1px solid #38535a;background:#0b1418;color:#fff"><option value="AIRTEL">Airtel Money</option><option value="MPESA">M-Pesa</option><option value="TIGO">Mixx by Yas</option><option value="HALOTEL">HaloPesa</option></select>'+
+      '<select class="iap-network" style="min-width:0;padding:10px;border-radius:8px;border:1px solid #38535a;background:#0b1418;color:#fff"><option value="AirtelMoney">Airtel Money</option><option value="M-PESA">M-Pesa</option><option value="TigoPesa">Mixx by Yas</option><option value="Halopesa">HaloPesa</option></select>'+
       '<select class="iap-reason" style="min-width:0;padding:10px;border-radius:8px;border:1px solid #38535a;background:#0b1418;color:#fff"><option value="monthly">Monthly payout</option><option value="urgent_exception">Urgent exception</option></select>'+
       '</div><textarea class="iap-details" placeholder="Required explanation for urgent exception" rows="2" style="box-sizing:border-box;width:100%;margin-top:8px;padding:10px;border-radius:8px;border:1px solid #38535a;background:#0b1418;color:#fff"></textarea>'+
       '<div class="iap-result cc-mini" style="margin-top:8px"></div><button class="iap-quote" type="button" style="margin-top:8px;border:0;border-radius:9px;padding:10px 12px;background:#b8f36a;color:#14220b;font-weight:900">CALCULATE PAYOUT</button></div>';
@@ -1530,17 +1530,24 @@
     list.innerHTML='<div class="authority-chapchap-order"><strong>LOADING AUTHOR EARNINGS…</strong></div>';
     try{
       var d=await authorPayoutCall({action:"list"});
-      var html='<div class="authority-chapchap-order"><button type="button" id="ioneBackSellerPayouts" style="border:1px solid #496168;border-radius:9px;padding:8px 11px;background:#101c24;color:#fff;font-weight:800">← SELLER PAYOUTS</button><strong style="display:block;margin-top:10px">AUTHOR EARNINGS & PAYOUTS</strong><div class="cc-mini">Merchant: DERRICK KIPAJI OF AFRIKA & CO • <span class="ione-halopesa-provider"><span class="ione-halopesa-mark" aria-hidden="true">HP</span>HaloPesa</span> • 23544652</div><div class="cc-mini">Allocation per paid book sale: author 95%, provider fee share 3%, I|ONE 2%. Standard payouts are monthly; urgent payouts require a documented serious reason.</div></div>'+
+      var html='<div class="authority-chapchap-order"><button type="button" id="ioneBackSellerPayouts" style="border:1px solid #496168;border-radius:9px;padding:8px 11px;background:#101c24;color:#fff;font-weight:800">← SELLER PAYOUTS</button><strong style="display:block;margin-top:10px">AUTHOR EARNINGS & PAYOUTS</strong><div class="cc-mini">Merchant: DERRICK KIPAJI OF AFRIKA & CO • <span class="ione-halopesa-provider"><span class="ione-halopesa-mark" aria-hidden="true">HP</span>HaloPesa</span> • 23544652</div><div class="cc-mini">Book-sale allocation: FastLipa collections — author 92.5%, FastLipa 2.5%, I|ONE 5%; manual collections — author 95%, I|ONE 5%. FastLipa mobile payout fee is deducted from the author payout. Standard payouts are monthly.</div></div>'+
         (d.authors||[]).map(authorPayoutCard).join("")+
         '<div class="authority-chapchap-order"><strong>RECENT AUTHOR PAYOUTS</strong>'+
-        (d.recent_payouts||[]).slice(0,20).map(function(p){return '<div class="cc-list-item"><strong>'+ccEsc(p.author_name)+' • '+ccEsc(String(p.status||"").toUpperCase())+'</strong><span>RECEIVES: '+ccMoney(p.amount_tzs)+' • FEE: '+ccMoney(p.provider_fee_tzs)+' • DEBIT: '+ccMoney(p.total_debit_tzs)+'<br>NUMBER: '+ccEsc(p.recipient_phone)+' • '+ccEsc(p.recipient_network)+'<br>REFERENCE: '+ccEsc(p.payout_reference||"PROCESSING")+' • '+ccEsc(p.payout_reason)+'</span></div>';}).join("")+'</div>';
+        (d.recent_payouts||[]).slice(0,20).map(function(p){var pending=["pending","processing"].includes(String(p.status||"").toLowerCase());return '<div class="cc-list-item"><strong>'+ccEsc(p.author_name)+' • '+ccEsc(String(p.status||"").toUpperCase())+'</strong><span>AUTHOR RECEIVES: '+ccMoney(p.amount_tzs)+' • FASTLIPA FEE: '+ccMoney(p.provider_fee_tzs)+' • GROSS DEBIT: '+ccMoney(p.total_debit_tzs)+'<br>NUMBER: '+ccEsc(p.recipient_phone)+' • '+ccEsc(p.recipient_network)+'<br>REFERENCE: '+ccEsc(p.payout_reference||"PROCESSING")+' • '+ccEsc(p.payout_reason)+'</span>'+(pending?'<button type="button" class="iap-reconcile" data-payout-id="'+ccEsc(p.id)+'" style="margin-top:8px;border:1px solid #00ffff;border-radius:8px;padding:8px 10px;background:#092126;color:#00ffff;font-weight:900">CHECK FASTLIPA STATUS</button>':'')+'</div>';}).join("")+'</div>';
       list.innerHTML=html;
       document.getElementById("ioneBackSellerPayouts")?.addEventListener("click",renderSellerPayouts);
+      list.querySelectorAll(".iap-reconcile").forEach(function(btn){
+        btn.addEventListener("click",async function(){
+          btn.disabled=true;btn.textContent="CHECKING…";
+          try{var result=await authorPayoutCall({action:"reconcile",payout_id:btn.getAttribute("data-payout-id")});ccStatus(result.message||"Payout status checked.");await renderAuthorPayouts();}
+          catch(e){btn.disabled=false;btn.textContent="CHECK FASTLIPA STATUS";ccStatus(e.message||"Status check failed.");}
+        });
+      });
       list.querySelectorAll("[data-author-payout]").forEach(function(card){
         var btn=card.querySelector(".iap-quote");
         btn?.addEventListener("click",async function(){
           var result=card.querySelector(".iap-result"), phone=card.querySelector(".iap-phone").value.trim(), network=card.querySelector(".iap-network").value, reason=card.querySelector(".iap-reason").value, details=card.querySelector(".iap-details").value.trim();
-          btn.disabled=true;result.textContent="Calculating verified BLMPay fee…";
+          btn.disabled=true;result.textContent="Calculating available author balance and FastLipa payout fee…";
           try{
             var q=await authorPayoutCall({action:"quote",author_id:card.getAttribute("data-author-payout"),recipient_phone:phone,recipient_network:network,payout_reason:reason,reason_details:details});
             result.innerHTML='Verified recipient: <b>'+ccEsc(q.recipient_name||"Name verified")+'</b> ('+ccEsc(q.recipient_phone)+') • Balance: <b>'+ccMoney(q.balance_tzs)+'</b> • Payout: <b>'+ccMoney(q.amount_tzs)+'</b> • Provider fee: '+ccMoney(q.provider_fee_tzs)+' • Total debit: '+ccMoney(q.total_debit_tzs);
@@ -1548,7 +1555,7 @@
             result.appendChild(send);
             send.addEventListener("click",async function(){
               if(!confirm("Send "+ccMoney(q.amount_tzs)+" to "+q.recipient_name+" ("+q.recipient_phone+") on "+q.recipient_network+"?\nProvider fee: "+ccMoney(q.provider_fee_tzs)+"\nTotal merchant debit: "+ccMoney(q.total_debit_tzs)))return;
-              send.disabled=true;result.appendChild(document.createTextNode(" Submitting to BLMPay…"));
+              send.disabled=true;result.appendChild(document.createTextNode(" Submitting securely to FastLipa…"));
               try{
                 var sent=await authorPayoutCall({action:"send",author_id:q.author_id,recipient_phone:q.recipient_phone,recipient_network:q.recipient_network,payout_reason:q.payout_reason,reason_details:q.reason_details,amount_tzs:q.amount_tzs});
                 result.appendChild(document.createTextNode(" "+(sent.message||"Payout submitted.")+" Reference: "+(sent.payout_reference||"pending verification")));
