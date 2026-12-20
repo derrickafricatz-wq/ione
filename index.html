@@ -13049,6 +13049,47 @@ body.ione-non-home #ionePushEnableButton{
   display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;
 }
 </style>
+
+<script id="ione-authority-sermon-lock-controller">
+(function(){
+  if(window.__ioneAuthoritySermonLockBound)return;
+  window.__ioneAuthoritySermonLockBound=true;
+  const $=id=>document.getElementById(id);
+  async function request(action,extra={}){
+    if(typeof ensureHeavensAnonymousSession==="function")await ensureHeavensAnonymousSession();
+    const token=sessionStorage.getItem("ioneAuthoritySession")||"";
+    if(!token)throw new Error("Authority Press session expired. Unlock Authority Press again.");
+    const r=await heavensSupabase.functions.invoke("ione-app-banners",{body:{action,...extra,authority_session:token}});
+    if(r.error||!r.data?.success)throw new Error(r.data?.error||r.error?.message||"Could not update MY SERMONS access.");
+    return r.data;
+  }
+  function render(enabled,message){
+    const status=$("ioneAuthoritySermonsStatus"),lock=$("ioneAuthorityLockSermons"),unlock=$("ioneAuthorityUnlockSermons");
+    if(status)status.textContent=(enabled?"UNLOCKED • Authors can open MY SERMONS.":"LOCKED • The sermon recorder is unavailable to authors.")+(message?" "+message:"");
+    if(lock){lock.disabled=!enabled;lock.style.opacity=enabled?"1":".55";}
+    if(unlock){unlock.disabled=enabled;unlock.style.opacity=enabled?".55":"1";}
+  }
+  async function load(){
+    try{const d=await request("get");render(d.sermon_recorder_enabled!==false);}
+    catch(e){const status=$("ioneAuthoritySermonsStatus");if(status)status.textContent=e.message||"Could not load sermon access setting.";}
+  }
+  async function setEnabled(enabled){
+    const lock=$("ioneAuthorityLockSermons"),unlock=$("ioneAuthorityUnlockSermons");
+    if(lock)lock.disabled=true;if(unlock)unlock.disabled=true;
+    const status=$("ioneAuthoritySermonsStatus");if(status)status.textContent=enabled?"Unlocking MY SERMONS…":"Locking MY SERMONS…";
+    try{const d=await request("sermon_recorder_visibility",{enabled});render(d.sermon_recorder_enabled!==false,"Saved successfully.");}
+    catch(e){if(status)status.textContent=e.message||"Could not save sermon access setting.";await load();}
+  }
+  function bind(){
+    const lock=$("ioneAuthorityLockSermons"),unlock=$("ioneAuthorityUnlockSermons");
+    if(lock&&!lock.dataset.bound){lock.dataset.bound="1";lock.addEventListener("click",()=>setEnabled(false));}
+    if(unlock&&!unlock.dataset.bound){unlock.dataset.bound="1";unlock.addEventListener("click",()=>setEnabled(true));}
+  }
+  const observer=new MutationObserver(()=>{bind();const panel=$("authorityPressPanel");if(panel?.getAttribute("aria-hidden")==="false"&&!panel.dataset.sermonSettingLoaded){panel.dataset.sermonSettingLoaded="1";load();}});
+  function boot(){bind();observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-hidden"]});}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
+})();
+</script>
 </body>
 
 
