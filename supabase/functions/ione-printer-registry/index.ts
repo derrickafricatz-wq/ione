@@ -79,9 +79,9 @@ Deno.serve(async (req: Request) => {
       const {data:printer,error:printerError}=await admin.from("ione_printer_registry")
         .select("id,company_name,phone_number,status").eq("id",printerId).eq("status","approved").maybeSingle();
       if(printerError||!printer)return json({success:false,error:"This printing company is no longer available in the approved directory."},404);
-      const digits=String(printer.phone_number||"").replace(/\\D/g,"");
+      const digits=String(printer.phone_number||"").replace(/\D/g,"");
       const phone=digits.startsWith("0")?"255"+digits.slice(1):digits.startsWith("255")?digits:"";
-      if(!/^255[67]\\d{8}$/.test(phone))return json({success:false,error:"This printer has no valid Tanzanian mobile number for SMS."},400);
+      if(!/^255[67]\d{8}$/.test(phone))return json({success:false,error:"This printer has no valid Tanzanian mobile number for SMS."},400);
       const since=new Date(Date.now()-24*60*60*1000).toISOString();
       const {count,error:rateError}=await admin.from("ione_printer_messages").select("id",{count:"exact",head:true})
         .eq("author_user_id",user.id).gte("created_at",since);
