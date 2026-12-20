@@ -74,8 +74,11 @@ Deno.serve(async(req:Request)=>{
    if(!accepted){const reject=result.response.status>=400&&result.response.status<500&&result.response.status!==429;if(reject){await admin.from("ione_author_earnings").update({status:"available",payout_id:null,updated_at:new Date().toISOString()}).eq("payout_id",payoutId);await admin.from("ione_author_payouts").update({status:"failed",provider_response:result.data,updated_at:new Date().toISOString()}).eq("id",payoutId);return json({success:false,error:result.data?.message||"FastLipa rejected the payout. Earnings were released.",provider_code:result.data?.code||null},422);}
     await admin.from("ione_author_payouts").update({provider_response:{state:"unknown_provider_response",response:result.data},updated_at:new Date().toISOString()}).eq("id",payoutId);return json({success:true,payout_status:"pending",payout_id:payoutId,payout_reference:reference,message:"Outcome uncertain. Earnings remain reserved; reconcile before retrying."},202);}
    const tranid=clean(p?.tranID||p?.tranid||p?.transaction_id||p?.id,120);
-   await admin.from("ione_author_payouts").update({provider_response:{state:"accepted_processing",tranid:tranid||null,response:result.data},updated_at:new Date().toISOString()}).eq("id",payoutId);
-   return json({success:true,payout_status:"pending",payout_id:payoutId,payout_reference:reference,tranid:tranid||null,amount_tzs:gross-2000,provider_fee_tzs:2000,total_debit_tzs:gross,message:"FastLipa accepted the payout. It is processing, not yet confirmed paid."},202);
+   const reportedFee=Number(p?.fee),reportedDeposit=Number(p?.deposit);
+   const actualFee=Number.isFinite(reportedFee)&&reportedFee>=0?Math.round(reportedFee):2000;
+   const actualReceive=Number.isFinite(reportedDeposit)&&reportedDeposit>=0?Math.round(reportedDeposit):Math.max(0,gross-actualFee);
+   await admin.from("ione_author_payouts").update({amount_tzs:actualReceive,provider_fee_tzs:actualFee,total_debit_tzs:gross,provider_response:{state:"accepted_processing",tranid:tranid||null,response:result.data},updated_at:new Date().toISOString()}).eq("id",payoutId);
+   return json({success:true,payout_status:"pending",payout_id:payoutId,payout_reference:reference,tranid:tranid||null,amount_tzs:actualReceive,provider_fee_tzs:actualFee,total_debit_tzs:gross,message:"FastLipa accepted the payout. The recorded fee and deposit reflect its response. It is processing, not yet confirmed paid."},202);
   }
   if(action==="reconcile"){
    if(!apiKey)return json({success:false,error:"FASTLIPA_API_KEY is not configured."},500);
