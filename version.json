@@ -1,5 +1,5 @@
 {
-  "version": "1.0.437",
-  "message": "Fixes Printing Companies registration form opening",
+  "version": "1.0.438",
+  "message": "Adds Authority Press FastLipa author payout workflow",
   "force": true
 }
