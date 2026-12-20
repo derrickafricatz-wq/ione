@@ -110,6 +110,25 @@
     if(whatsapp){const wa=document.createElement("a");wa.className="ip-action";wa.style.cssText="display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;border:0;outline:0;box-shadow:none;min-width:0;";wa.href="https://wa.me/"+whatsapp;wa.target="_blank";wa.rel="noopener noreferrer";wa.textContent="WHATSAPP";actions.append(wa);}
     if(printer.email){const mail=document.createElement("a");mail.className="ip-action";mail.style.cssText="display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;border:0;outline:0;box-shadow:none;min-width:0;";mail.href="mailto:"+printer.email;mail.textContent="EMAIL";actions.append(mail);}
     content.append(actions);
+    const messagePanel=document.createElement("div");
+    messagePanel.style.cssText="margin-top:16px;padding-top:13px;border-top:0;display:grid;gap:8px";
+    const messageTitle=document.createElement("strong");messageTitle.textContent="MESSAGE THIS PRINTER BY SMS";messageTitle.style.cssText="font-size:11px;color:#8fffee;letter-spacing:.5px";
+    const messageInput=document.createElement("textarea");messageInput.maxLength=500;messageInput.placeholder="Write your printing enquiry (15–500 characters)…";messageInput.style.cssText="width:100%;min-height:86px;box-sizing:border-box;padding:11px;border:1px solid #315b55;border-radius:10px;background:#0b1b1a;color:#fff;font:13px/1.45 Arial";
+    const sendMessage=document.createElement("button");sendMessage.type="button";sendMessage.className="ip-action";sendMessage.textContent="SEND MESSAGE";sendMessage.style.cssText="width:100%;border:0;outline:0;box-shadow:none";
+    const messageStatus=document.createElement("div");messageStatus.className="ip-note";messageStatus.setAttribute("role","status");messageStatus.setAttribute("aria-live","polite");
+    sendMessage.onclick=async()=>{
+      const message=clean(messageInput.value,500);
+      if(message.length<15){messageStatus.textContent="Please write at least 15 characters.";messageInput.focus();return;}
+      sendMessage.disabled=true;sendMessage.textContent="SENDING…";messageStatus.textContent="Sending your message securely by SMS…";
+      try{
+        const session=await window.ensureHeavensAnonymousSession?.();if(!session?.access_token)throw new Error("Refresh I|ONE and try again.");
+        const result=await heavensSupabase.functions.invoke("ione-printer-registry",{body:{action:"author_message",printer_id:printer.id,message}});
+        if(result.error||!result.data?.success)throw new Error(result.data?.error||result.error?.message||"Message could not be sent.");
+        messageInput.value="";messageStatus.textContent=result.data.message||"Message sent.";
+        sendMessage.textContent="MESSAGE SENT";
+      }catch(error){messageStatus.textContent=error?.message||"Message could not be sent.";sendMessage.disabled=false;sendMessage.textContent="SEND MESSAGE";}
+    };
+    messagePanel.append(messageTitle,messageInput,sendMessage,messageStatus);content.append(messagePanel);
   }
   overlay.querySelector(".ip-close").onclick=close;
   overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
