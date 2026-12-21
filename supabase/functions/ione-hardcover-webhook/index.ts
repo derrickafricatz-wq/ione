@@ -22,6 +22,7 @@ Deno.serve(async(req:Request)=>{
   if(!match||!equal(match[1].toLowerCase(),await sign(secret,raw)))return json({success:false,error:"Invalid FastLipa signature."},401);
   const payload=JSON.parse(raw),event=String(payload?.event||""),data=payload?.data||{},tranid=String(data.tranid||"").trim(),reference=String(data.reference||"").trim(),status=String(data.payment_status||"").toUpperCase(),amount=Number(data.amount);
   if(!["payment.completed","payment.cancelled"].includes(event)||!tranid||!reference||!Number.isFinite(amount))return json({success:false,error:"Unsupported payment event."},400);
+  if((event==="payment.completed"&&status!=="COMPLETED")||(event==="payment.cancelled"&&status!=="CANCELLED"))return json({success:false,error:"Webhook event and payment status disagree."},400);
   const admin=createClient(url,service,{auth:{autoRefreshToken:false,persistSession:false}});
   const {data:order,error}=await admin.from("ione_hardcover_orders").select("*").eq("payment_reference",reference).maybeSingle();
   if(error||!order)return json({success:false,error:"Hardcover order not found."},404);
@@ -31,10 +32,12 @@ Deno.serve(async(req:Request)=>{
   const confirmed=provider?.data||{};
   if(!check.ok||provider?.status!==true||String(confirmed.tranid||"")!==tranid||String(confirmed.reference||"")!==reference||Number(confirmed.amount)!==amount||String(confirmed.payment_status||"").toUpperCase()!==status)return json({success:false,error:"FastLipa status reconciliation failed."},409);
   if(status==="COMPLETED"){
-   if(order.payment_status==="paid")return json({success:true,already_processed:true,reference});
-   const {data:updated,error:ue}=await admin.from("ione_hardcover_orders").update({payment_status:"paid",fulfillment_status:"paid",paid_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",order.id).eq("payment_status","pending").select("id").maybeSingle();
-   if(ue)return json({success:false,error:"Could not confirm the paid order."},500);
-   if(updated){
+   if(!["pending","paid"].includes(String(order.payment_status)))return json({success:false,error:"This order is no longer eligible for payment confirmation."},409);
+   if(order.payment_status==="pending"){
+    const {error:ue}=await admin.from("ione_hardcover_orders").update({payment_status:"paid",payment_transaction_id:tranid,fulfillment_status:"paid",paid_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",order.id).eq("payment_status","pending");
+    if(ue)return json({success:false,error:"Could not confirm the paid order."},500);
+   }
+   {
     const earnings=[
      {order_id:order.id,book_id:order.book_id,recipient_type:"author",recipient_id:order.author_id,gross_share_tzs:order.author_share_tzs,status:"held"},
      {order_id:order.id,book_id:order.book_id,recipient_type:"bookshop",recipient_id:order.registry_id,gross_share_tzs:order.bookshop_share_tzs,status:"held"},
