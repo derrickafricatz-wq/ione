@@ -283,9 +283,14 @@
         const row=document.createElement("div");row.className="ione-bsh-shop";
         const name=document.createElement("strong");name.textContent=shop.shop_name+(shop.is_active?" • ACTIVE":" • HIDDEN");
         const detail=document.createElement("span");detail.textContent=shop.phone_number+" • "+[shop.address,shop.city,shop.region].filter(Boolean).join(", ")+" • Stock "+Number(shop.available_stock||0)+"/"+Number(shop.stock_quantity||0)+(shop.accepts_delivery?" • Delivery TZS "+Number(shop.delivery_fee_tzs||0).toLocaleString("en-US"):" • Collection only");
+        const stockRow=document.createElement("div");stockRow.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px";
+        const stockInput=document.createElement("input");stockInput.type="number";stockInput.min="1";stockInput.max="10000";stockInput.step="1";stockInput.placeholder="Additional copies to add";
+        const addStock=document.createElement("button");addStock.type="button";addStock.textContent="ADD STOCK";addStock.style.cssText="padding:8px 10px;border:1px solid #426d5c;border-radius:8px;background:#102b22;color:#eafff3;font-size:10px;font-weight:900";
+        addStock.onclick=async()=>{const quantity=Number(stockInput.value||0);if(!Number.isInteger(quantity)||quantity<1||quantity>10000){status.textContent="Enter the number of additional physical copies.";return;}addStock.disabled=true;try{const result=await heavensSupabase.functions.invoke("book-library-manage",{body:{action:"add_hardcover_stock",book_id:bookId,bookshop_id:shop.id,quantity}});if(result.error||!result.data?.success)throw new Error(result.data?.error||result.error?.message||"Could not add stock.");status.textContent=result.data.message;await refresh();window.ioneBookshopsRefresh?.();}catch(error){status.textContent=error?.message||"Could not add stock.";addStock.disabled=false;}};
+        stockRow.append(stockInput,addStock);
         const toggle=document.createElement("button");toggle.type="button";toggle.textContent=shop.is_active?"HIDE FROM READERS":"PUBLISH AGAIN";
         toggle.onclick=async()=>{toggle.disabled=true;const result=await heavensSupabase.from("ione_bookshops").update({is_active:!shop.is_active,updated_at:new Date().toISOString()}).eq("id",shop.id).eq("book_id",bookId);if(result.error){status.textContent="Could not update this shop.";toggle.disabled=false;return;}await refresh();window.ioneBookshopsRefresh?.();};
-        row.append(name,detail,toggle);list.append(row);
+        row.append(name,detail,stockRow,toggle);list.append(row);
       });
     }
     await refresh();
