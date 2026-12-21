@@ -842,7 +842,10 @@
       function updateVoiceWordHighlight() {
         if (!voiceAudio || !voiceWordMarkers.length || !Number.isFinite(voiceAudio.duration) || voiceAudio.duration <= 0) return;
         const progress = Math.max(0,Math.min(0.9999,voiceAudio.currentTime / voiceAudio.duration));
-        const index = Math.min(voiceWordMarkers.length-1,Math.floor(progress * voiceWordMarkers.length));
+        const countWords = value => (String(value || "").match(/\\S+/g) || []).length;
+        const start = voicePageChunks.slice(0,voiceChunkIndex).reduce((sum,chunk)=>sum+countWords(chunk),0);
+        const chunkCount = Math.max(1,countWords(voicePageChunks[voiceChunkIndex] || ""));
+        const index = Math.min(voiceWordMarkers.length-1,start+Math.floor(progress*chunkCount));
         if (index === voiceActiveWord) return;
         voiceActiveWord = index;
         voiceWordMarkers.forEach((marker,i) => {
