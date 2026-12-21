@@ -26,7 +26,7 @@ Deno.serve(async(req:Request)=>{
    const authors=new Map<string,any>(),shops=new Map<string,any>();
    const authorIds=[...new Set((earnings||[]).filter((x:any)=>x.recipient_type==="author").map((x:any)=>String(x.recipient_id)))];
    const shopIds=[...new Set((earnings||[]).filter((x:any)=>x.recipient_type==="bookshop"&&x.recipient_id).map((x:any)=>String(x.recipient_id)))];
-   if(authorIds.length){const {data}=await admin.from("ione_author_access").select("user_id,author_name,phone").in("user_id",authorIds);(data||[]).forEach((x:any)=>authors.set(String(x.user_id),x));}
+   if(authorIds.length){const {data}=await admin.from("ione_author_access").select("user_id,known_author_name,real_name,phone").in("user_id",authorIds);(data||[]).forEach((x:any)=>authors.set(String(x.user_id),x));}
    if(shopIds.length){const {data}=await admin.from("ione_bookshop_registry").select("id,shop_name,owner_name,phone_number,region,city").in("id",shopIds);(data||[]).forEach((x:any)=>shops.set(String(x.id),x));}
    const groups=new Map<string,any>();
    for(const e of earnings||[]){if(e.recipient_type==="platform")continue;const key=e.recipient_type+":"+e.recipient_id;if(!groups.has(key))groups.set(key,{recipient_type:e.recipient_type,recipient_id:e.recipient_id,gross_available_tzs:0,held_tzs:0,processing_tzs:0,paid_tzs:0,recipient_name:"",recipient_phone:""});const g=groups.get(key);const amount=Number(e.gross_share_tzs||0);if(e.status==="available")g.gross_available_tzs+=amount;else if(e.status==="held")g.held_tzs+=amount;else if(e.status==="processing")g.processing_tzs+=amount;else if(e.status==="paid")g.paid_tzs+=amount;}
