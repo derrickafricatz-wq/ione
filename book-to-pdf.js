@@ -813,7 +813,7 @@
         const items = (textContent.items || []).filter(item => item && typeof item.str === "string" && item.str.trim());
         items.forEach(item => {
           const raw = item.str || "";
-          const words = raw.match(/\\S+/g) || [];
+          const words = raw.match(/\S+/g) || [];
           if (!words.length) return;
           const tx = item.transform || [];
           const point = viewport.convertToViewportPoint(Number(tx[4] || 0), Number(tx[5] || 0));
@@ -842,7 +842,7 @@
       function updateVoiceWordHighlight() {
         if (!voiceAudio || !voiceWordMarkers.length || !Number.isFinite(voiceAudio.duration) || voiceAudio.duration <= 0) return;
         const progress = Math.max(0,Math.min(0.9999,voiceAudio.currentTime / voiceAudio.duration));
-        const countWords = value => (String(value || "").match(/\\S+/g) || []).length;
+        const countWords = value => (String(value || "").match(/\S+/g) || []).length;
         const start = voicePageChunks.slice(0,voiceChunkIndex).reduce((sum,chunk)=>sum+countWords(chunk),0);
         const chunkCount = Math.max(1,countWords(voicePageChunks[voiceChunkIndex] || ""));
         const index = Math.min(voiceWordMarkers.length-1,start+Math.floor(progress*chunkCount));
@@ -854,7 +854,7 @@
         });
       }
       function splitVoiceText(text, maxLength) {
-        const words = String(text || "").trim().split(/\\s+/);
+        const words = String(text || "").trim().split(/\s+/);
         const chunks = [];
         let current = "";
         for (const word of words) {
@@ -915,7 +915,7 @@
         try {
           const pdfPage = await pdfDocument.getPage(pageNumber);
           const content = await pdfPage.getTextContent();
-          const pageText = (content.items || []).map(item => String(item.str || "")).filter(Boolean).join(" ").replace(/\\s+/g, " ").trim();
+          const pageText = (content.items || []).map(item => String(item.str || "")).filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
           const pageCanvas = pages[nextIndex].element.querySelector("canvas");
           // Canvas has a default intrinsic width before PDF.js finishes rendering.
           // Wait for the actual render record and visible CSS dimensions, not canvas.width alone.
