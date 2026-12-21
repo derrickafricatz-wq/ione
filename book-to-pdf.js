@@ -460,7 +460,9 @@
         const publishResult = await heavensSupabase.functions.invoke("book-library-manage", { body: {
           action: "publish", title, category, price, author_name: authorName,
           book_story: bookStory, front_cover: frontCover, pdf_path: path, pdf_cover_page: pdfCoverPage,
-          bookshop_ids: Array.isArray(window.__ioneSelectedBookshopIds) ? window.__ioneSelectedBookshopIds : []
+          bookshop_ids: Array.isArray(window.__ioneSelectedBookshopIds) ? window.__ioneSelectedBookshopIds : [],
+          hardcover_price_tzs: Number(window.__ioneHardcoverConfig?.price || 0),
+          hardcover_shops: window.__ioneHardcoverConfig?.shops || {}
         }});
         if (publishResult.error || !publishResult.data || !publishResult.data.success || !publishResult.data.book) {
           throw new Error((publishResult.data && publishResult.data.error) || (publishResult.error && publishResult.error.message) || "The PDF uploaded, but the book listing could not be saved. Please retry Publish Book.");
