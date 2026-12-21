@@ -53,8 +53,8 @@ Deno.serve(async(req:Request)=>{
     const title=String(book?.title||"I|ONE book"),customer=order.customer_name+" ("+order.customer_phone+")";
     const where=[order.delivery_region,order.delivery_city,order.delivery_area,order.delivery_address].filter(Boolean).join(", ");
     const orderInfo="Order "+order.reference+" • "+title+" • Qty "+order.quantity+" • Paid TZS "+Number(order.total_amount_tzs).toLocaleString("en-US");
-    const shopMsg="I|ONE PAID HARDCOVER ORDER: "+orderInfo+". Customer: "+customer+". Fulfilment: "+order.delivery_method+". Location: "+(where||"Bookshop collection")+". Your bookshop share (25%, including delivery proceeds): TZS "+Number(order.bookshop_share_tzs).toLocaleString("en-US")+". Please accept and arrange fulfilment.";
-    const authorMsg="I|ONE HARDCOVER SALE PAID: "+orderInfo+". Customer: "+customer+". Bookshop: "+String(shop?.shop_name||"Selected shop")+". Your author share (70%): TZS "+Number(order.author_share_tzs).toLocaleString("en-US")+". Earnings are held until order fulfilment.";
+    const shopMsg="I|ONE PAID HARDCOVER ORDER: "+orderInfo+". Customer: "+customer+". Fulfilment: "+order.delivery_method+". Location: "+(where||"Bookshop collection")+". Your bookshop share (25%, including delivery proceeds): TZS "+Number(order.bookshop_share_tzs).toLocaleString("en-US")+" before your TZS 2,000 payout fee. Please accept and arrange fulfilment.";
+    const authorMsg="I|ONE HARDCOVER SALE PAID: "+orderInfo+". Customer: "+customer+". Bookshop: "+String(shop?.shop_name||"Selected shop")+". Your author share (70%): TZS "+Number(order.author_share_tzs).toLocaleString("en-US")+" before your TZS 2,000 payout fee. Earnings are held until order fulfilment.";
     const customerMsg="I|ONE: Payment confirmed for "+title+". Order "+order.reference+". Bookshop: "+String(shop?.shop_name||"Selected shop")+". We will update you when the hardcover is ready.";
     const results=await Promise.all([
      sms(admin,order.id,"hardcover_shop_paid",shop?.phone_number,shopMsg),
