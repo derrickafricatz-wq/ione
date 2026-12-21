@@ -268,3 +268,8 @@ assert.match(hardcover, /ione_bookshop_registry/);
 assert.match(hardcoverPayment, /This bookshop is no longer Authority-approved/);
 assert.match(hardcoverWebhook, /ione_bookshop_registry/);
 console.log("PASS: checkout revalidates shop approval and SMS uses the current registered bookshop number");
+
+assert.match(hardcover, /ione_bookshop_registry/);
+assert.match(hardcoverPayment, /no longer Authority-approved/);
+assert.match(hardcoverWebhook, /ione_bookshop_registry/);
+console.log("PASS: current shop approval and registered SMS recipient checks");
