@@ -27,7 +27,10 @@ Deno.serve(async(req:Request)=>{
    admin.from("ione_bookshops").select("id,book_id,author_id,registry_id,shop_name,phone_number,region,city,address,directions,is_active,available_stock,delivery_fee_tzs,accepts_delivery").eq("id",shop).eq("book_id",bookId).eq("is_active",true).maybeSingle()
   ]);
   if(be||!book)return json({success:false,error:"Hardcover ordering is not enabled for this book."},404);
-  if(se||!shopRow||String(shopRow.author_id)!==String(book.author_id))return json({success:false,error:"This bookshop is not approved for this title."},404);
+  if(se||!shopRow||String(shopRow.author_id)!==String(book.author_id)||!shopRow.registry_id)return json({success:false,error:"This bookshop is not approved for this title."},404);
+  const {data:registry,error:registryError}=await admin.from("ione_bookshop_registry").select("id,shop_name,phone_number,status").eq("id",shopRow.registry_id).eq("status","approved").maybeSingle();
+  if(registryError||!registry)return json({success:false,error:"This bookshop is no longer Authority-approved. Please choose another approved shop."},409);
+  shopRow.shop_name=registry.shop_name||shopRow.shop_name;shopRow.phone_number=registry.phone_number||shopRow.phone_number;
   if(method==="delivery"&&!shopRow.accepts_delivery)return json({success:false,error:"This bookshop currently offers collection only."},400);
   const unit=Math.round(Number(book.hardcover_price_tzs||0));
   const deliveryFee=method==="delivery"?Math.round(Number(shopRow.delivery_fee_tzs||0)):0;
