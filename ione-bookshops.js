@@ -176,10 +176,9 @@
           heavensSupabase.from("heavens_books").select("id,hardcover_enabled,hardcover_price_tzs").eq("hardcover_enabled", true).in("id", [...new Set(ids)])
         ]);
         if (error || booksError) throw error || booksError;
-        const registryIds=[...new Set((data||[]).map(shop=>String(shop.registry_id||"")).filter(Boolean))];
-        const {data:approvedShops,error:registryError}=registryIds.length?await heavensSupabase.from("ione_bookshop_registry").select("id").eq("status","approved").in("id",registryIds):{data:[],error:null};
-        if(registryError)throw registryError;
-        const approvedIds=new Set((approvedShops||[]).map(shop=>String(shop.id)));
+        const approvedResult=await heavensSupabase.functions.invoke("ione-bookshop-registry",{body:{action:"verified_list"}});
+        if(approvedResult.error||!approvedResult.data?.success)throw new Error(approvedResult.data?.error||approvedResult.error?.message||"Could not verify approved bookshops.");
+        const approvedIds=new Set((approvedResult.data.bookshops||[]).map(shop=>String(shop.id)));
         const verifiedRows=(data||[]).filter(shop=>approvedIds.has(String(shop.registry_id)));
         cachedShops = new Map();
         cachedPrices = new Map((books || []).map(book => [String(book.id), Number(book.hardcover_price_tzs || 0)]));
