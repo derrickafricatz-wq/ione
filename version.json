@@ -1,5 +1,5 @@
 {
-  "version": "1.0.454",
-  "message": "Complete I|ONE hardcover checkout, SMS and payout controls",
+  "version": "1.0.455",
+  "message": "Harden hardcover stock, price editing and payout workflow",
   "force": true
 }
