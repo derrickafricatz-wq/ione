@@ -1,5 +1,5 @@
 {
-  "version": "1.0.456",
-  "message": "Verify approved bookshops and registered SMS recipients for hardcover orders",
+  "version": "1.0.457",
+  "message": "Use secure approved-bookshop lookup in hardcover storefront",
   "force": true
 }
