@@ -1,5 +1,5 @@
 {
-  "version": "1.0.455",
-  "message": "Harden hardcover stock, price editing and payout workflow",
+  "version": "1.0.456",
+  "message": "Verify approved bookshops and registered SMS recipients for hardcover orders",
   "force": true
 }
