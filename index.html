@@ -3862,7 +3862,7 @@ function getMedia(id){
     <section class="authority-panel-section" id="ioneSermonRecorderAuthoritySection" style="border:1px solid rgba(0,215,197,.28);background:linear-gradient(145deg,#0c2528,#071316)">
       <div class="authority-section-kicker">AUTHOR STUDIO • FEATURE ACCESS</div>
       <h3>MY SERMONS ACCESS CONTROL</h3>
-      <p class="authority-section-note">Lock or unlock the sermon recorder for all authors. This setting is stored centrally and checked before Author Studio opens the recorder.</p>
+      <p class="authority-section-note">Lock or unlock the sermon recorder for all authors. This setting is stored centrally and checked only when an author opens MY SERMONS.</p>
       <div style="display:flex;gap:9px;flex-wrap:wrap">
         <button type="button" id="ioneAuthorityLockSermons" class="authority-save-button" style="flex:1;min-width:130px;background:linear-gradient(135deg,#9e3939,#612020);border-color:#d77a7a;color:#fff">LOCK MY SERMONS</button>
         <button type="button" id="ioneAuthorityUnlockSermons" class="authority-save-button" style="flex:1;min-width:130px">UNLOCK MY SERMONS</button>
@@ -4032,12 +4032,45 @@ function getMedia(id){
   const controls=document.getElementById("ioneSermonRecorderControls");
   if(!toggle||!controls||toggle.dataset.bound)return;
   toggle.dataset.bound="1";
-  toggle.addEventListener("click",function(){
-    const open=controls.hidden;
-    controls.hidden=!open;
-    controls.style.display=open?"grid":"none";
-    toggle.setAttribute("aria-expanded",String(open));
-    toggle.textContent=open?"MY SERMONS ▴":"MY SERMONS ▾";
+  let accessChecked=false, accessEnabled=true, checking=null;
+  async function checkAccess(){
+    if(checking)return checking;
+    checking=(async()=>{
+      await ensureHeavensAnonymousSession();
+      const result=await heavensSupabase.functions.invoke("ione-app-banners",{body:{action:"get"}});
+      if(result.error||!result.data?.success)throw new Error(result.data?.error||result.error?.message||"Could not verify MY SERMONS access.");
+      accessEnabled=result.data.sermon_recorder_enabled!==false;
+      accessChecked=true;
+      return accessEnabled;
+    })().finally(()=>{checking=null;});
+    return checking;
+  }
+  toggle.addEventListener("click",async function(){
+    if(controls.hidden){
+      toggle.disabled=true;
+      toggle.textContent="CHECKING MY SERMONS ACCESS…";
+      try{
+        const enabled=await checkAccess();
+        if(!enabled){
+          toggle.textContent="MY SERMONS • LOCKED";
+          toggle.setAttribute("aria-expanded","false");
+          alert("MY SERMONS is temporarily locked by Authority Press. Author Studio and all other features remain available.");
+          return;
+        }
+        controls.hidden=false;
+        controls.style.display="grid";
+        toggle.setAttribute("aria-expanded","true");
+        toggle.textContent="MY SERMONS ▴";
+      }catch(error){
+        toggle.textContent="MY SERMONS ▾";
+        alert(error?.message||"Could not verify MY SERMONS access. Please try again.");
+      }finally{toggle.disabled=false;}
+    }else{
+      controls.hidden=true;
+      controls.style.display="none";
+      toggle.setAttribute("aria-expanded","false");
+      toggle.textContent="MY SERMONS ▾";
+    }
   });
 })();
 </script>
@@ -4793,16 +4826,8 @@ async function authorAccessCall(payload){
   return result.data;
 }
 async function openTranscriptAfterAuthorization(){
-  // Check the centrally controlled Authority Press setting before opening sermon tools.
-  try{
-    await ensureHeavensAnonymousSession();
-    const access=await heavensSupabase.functions.invoke("ione-app-banners",{body:{action:"get"}});
-    if(access.error||!access.data?.success)throw new Error(access.data?.error||access.error?.message||"Could not verify MY SERMONS access.");
-    if(access.data.sermon_recorder_enabled===false){
-      alert("MY SERMONS is temporarily locked by Authority Press. Please contact Authority Press.");
-      return;
-    }
-  }catch(error){alert(error?.message||"Could not verify MY SERMONS access. Please try again.");return;}
+  // Author Studio always opens for an approved author. MY SERMONS has its own
+  // independent access check on its single toggle button below.
   // Bring the approved Author Studio to the foreground after homepage clicks.
   transcriptPanel.hidden=false;
   transcriptPanel.setAttribute("aria-hidden","false");
