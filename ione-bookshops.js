@@ -258,19 +258,27 @@
     card.dataset.bookshopsEnhanced="1";
     const bookId=card.dataset.bookId;
     const section=document.createElement("section");section.className="ione-bsh-admin";
-    const heading=document.createElement("strong");heading.textContent="BOOKSHOP AVAILABILITY • HARD COPIES";
+    const heading=document.createElement("strong");heading.textContent="HARDCOVER PRICE & DISTRIBUTION";
     const status=document.createElement("div");status.style.cssText="font-size:11px;color:#b9d7cc";
+    const priceRow=document.createElement("div");priceRow.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px";
+    const priceInput=document.createElement("input");priceInput.type="number";priceInput.min="0";priceInput.max="5000000";priceInput.step="1";priceInput.placeholder="Hardcover price (TZS)";
+    const savePrice=document.createElement("button");savePrice.type="button";savePrice.textContent="PUBLISH PRICE";
+    savePrice.style.cssText="padding:8px 10px;border:1px solid #426d5c;border-radius:8px;background:#102b22;color:#eafff3;font-size:10px;font-weight:900";
+    priceRow.append(priceInput,savePrice);
+    const priceNote=document.createElement("div");priceNote.style.cssText="font-size:10px;color:#9dbdaf;line-height:1.4";priceNote.textContent="Set 0 to turn off hardcover sales. New prices apply only to future orders.";
     const list=document.createElement("div");list.style.cssText="display:grid;gap:7px";
-    section.append(heading,status,list);card.appendChild(section);
+    section.append(heading,status,priceRow,priceNote,list);card.appendChild(section);
+    (async()=>{const {data,error}=await heavensSupabase.from("heavens_books").select("hardcover_enabled,hardcover_price_tzs").eq("id",bookId).maybeSingle();if(!error&&data)priceInput.value=String(data.hardcover_price_tzs||"");})();
+    savePrice.onclick=async()=>{const value=Number(priceInput.value||0);if(value!==0&&(!Number.isSafeInteger(value)||value<100||value>5000000)){status.textContent="Enter a price between TZS 100 and TZS 5,000,000, or 0 to disable.";return;}savePrice.disabled=true;try{const result=await heavensSupabase.functions.invoke("book-library-manage",{body:{action:"update",book_id:bookId,hardcover_price_tzs:value}});if(result.error||!result.data?.success)throw new Error(result.data?.error||result.error?.message||"Could not publish hardcover price.");status.textContent=value?"Hardcover price published: TZS "+value.toLocaleString("en-US")+".":"Hardcover sales are disabled.";window.ioneBookshopsRefresh?.();}catch(error){status.textContent=error?.message||"Could not save hardcover price.";}finally{savePrice.disabled=false;}};
     async function refresh(){
-      const {data,error}=await heavensSupabase.from("ione_bookshops").select("id,shop_name,phone_number,region,city,address,directions,is_active,registry_id").eq("book_id",bookId).order("created_at",{ascending:true});
+      const {data,error}=await heavensSupabase.from("ione_bookshops").select("id,shop_name,phone_number,region,city,address,directions,is_active,registry_id,stock_quantity,available_stock,accepts_delivery,delivery_fee_tzs").eq("book_id",bookId).order("created_at",{ascending:true});
       if(error){status.textContent="Could not load bookshops.";return;}
       list.replaceChildren();
       status.textContent=data.length?data.length+" linked bookshop(s). Only active shops appear to readers.":"No bookshops selected for this book.";
       data.forEach(shop=>{
         const row=document.createElement("div");row.className="ione-bsh-shop";
         const name=document.createElement("strong");name.textContent=shop.shop_name+(shop.is_active?" • ACTIVE":" • HIDDEN");
-        const detail=document.createElement("span");detail.textContent=shop.phone_number+" • "+[shop.address,shop.city,shop.region].filter(Boolean).join(", ");
+        const detail=document.createElement("span");detail.textContent=shop.phone_number+" • "+[shop.address,shop.city,shop.region].filter(Boolean).join(", ")+" • Stock "+Number(shop.available_stock||0)+"/"+Number(shop.stock_quantity||0)+(shop.accepts_delivery?" • Delivery TZS "+Number(shop.delivery_fee_tzs||0).toLocaleString("en-US"):" • Collection only");
         const toggle=document.createElement("button");toggle.type="button";toggle.textContent=shop.is_active?"HIDE FROM READERS":"PUBLISH AGAIN";
         toggle.onclick=async()=>{toggle.disabled=true;const result=await heavensSupabase.from("ione_bookshops").update({is_active:!shop.is_active,updated_at:new Date().toISOString()}).eq("id",shop.id).eq("book_id",bookId);if(result.error){status.textContent="Could not update this shop.";toggle.disabled=false;return;}await refresh();window.ioneBookshopsRefresh?.();};
         row.append(name,detail,toggle);list.append(row);
