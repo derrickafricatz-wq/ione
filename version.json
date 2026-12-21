@@ -1,5 +1,5 @@
 {
-  "version": "1.0.450",
-  "message": "Fix Control Voice word highlight activation after PDF rendering",
+  "version": "1.0.451",
+  "message": "Fix Control Voice word matching so highlights can appear",
   "force": true
 }
