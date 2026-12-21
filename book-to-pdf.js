@@ -917,8 +917,19 @@
           const content = await pdfPage.getTextContent();
           const pageText = (content.items || []).map(item => String(item.str || "")).filter(Boolean).join(" ").replace(/\\s+/g, " ").trim();
           const pageCanvas = pages[nextIndex].element.querySelector("canvas");
-          for (let wait = 0; pageCanvas && !pageCanvas.width && wait < 40; wait++) await new Promise(resolve => setTimeout(resolve, 50));
-          buildVoiceWordHighlight(pdfPage, content, pages[nextIndex].element);
+          // Canvas has a default intrinsic width before PDF.js finishes rendering.
+          // Wait for the actual render record and visible CSS dimensions, not canvas.width alone.
+          for (let wait = 0; pageCanvas && (!rendered.has(pageNumber) || !pageCanvas.clientWidth || !pageCanvas.clientHeight) && wait < 100; wait++) {
+            if (!rendered.has(pageNumber)) renderCurrentPdfPage();
+            await new Promise(resolve => setTimeout(resolve, 50));
+          }
+          if (pageCanvas && rendered.has(pageNumber) && pageCanvas.clientWidth && pageCanvas.clientHeight) {
+            buildVoiceWordHighlight(pdfPage, content, pages[nextIndex].element);
+          } else {
+            voiceSetStatus("The page is still rendering. Please wait a moment and press play again.");
+            voiceLoading = false;
+            return;
+          }
           if (pageText.length < 20) {
             voiceSetStatus("Page " + pageNumber + " has no selectable text. Skipping to the next page…");
             voiceLoading = false;
