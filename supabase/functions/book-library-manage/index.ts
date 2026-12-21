@@ -149,9 +149,10 @@ serve(async (req) => {
         if(selectedShops.length!==shopIds.length)return json({success:false,error:"A selected bookshop is no longer verified. Refresh the shop list and publish again."},409);
       }
       const attachBookshops=async(bookId:string)=>{
-        const {error:hideError}=await admin.from("ione_bookshops").update({is_active:false,updated_at:new Date().toISOString()}).eq("book_id",bookId);
-        if(hideError)return hideError;
-        if(!selectedShops.length)return null;
+        if(!selectedShops.length){
+          const {error}=await admin.from("ione_bookshops").update({is_active:false,updated_at:new Date().toISOString()}).eq("book_id",bookId);
+          return error||null;
+        }
         const rows=selectedShops.map(shop=>{
           const config=hardcoverShops[String(shop.id)]||{};
           const stock=hardcoverEnabled?Number(config.stock_quantity||0):0;
@@ -166,6 +167,9 @@ serve(async (req) => {
         });
         const {error}=await admin.from("ione_bookshops").upsert(rows,{onConflict:"book_id,registry_id"});
         if(error){console.error("Selected bookshop mapping failed:",error);return error;}
+        const {error:hideError}=await admin.from("ione_bookshops").update({is_active:false,updated_at:new Date().toISOString()})
+          .eq("book_id",bookId).not("registry_id","in","("+shopIds.join(",")+")");
+        if(hideError)return hideError;
         return null;
       };
 
