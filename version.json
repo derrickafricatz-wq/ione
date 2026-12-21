@@ -1,5 +1,5 @@
 {
-  "version": "1.0.451",
-  "message": "Fix Control Voice word matching so highlights can appear",
+  "version": "1.0.452",
+  "message": "Synchronize Control Voice word highlighting with speech timing",
   "force": true
 }
