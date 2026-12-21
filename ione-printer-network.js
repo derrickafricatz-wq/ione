@@ -103,9 +103,11 @@
       "Printing services: "+printer.services,printer.minimum_quantity?"Minimum order: "+printer.minimum_quantity:"",
       printer.delivery_available?"Delivery: Available":"Delivery: Ask the company",printer.description||""
     ].filter(Boolean).join("\n\n");content.append(details);
-    const actions=document.createElement("div");actions.style.cssText="display:grid;grid-template-columns:repeat("+([phone,whatsapp,printer.email].filter(Boolean).length||1)+",minmax(0,1fr));gap:8px;margin-top:16px;border:0;";
     const phone=String(printer.phone_number||"").replace(/[^+\d]/g,"");
     const whatsapp=String(printer.whatsapp_number||printer.phone_number||"").replace(/\D/g,"");
+    const actionCount=[phone,whatsapp,printer.email].filter(Boolean).length;
+    const actions=document.createElement("div");
+    actions.style.cssText="display:grid;grid-template-columns:repeat("+Math.max(1,actionCount)+",minmax(0,1fr));gap:8px;margin-top:16px;border:0;";
     if(phone){const call=document.createElement("a");call.className="ip-action";call.style.cssText="display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;border:0;outline:0;box-shadow:none;min-width:0;";call.href="tel:"+phone;call.textContent="CALL";actions.append(call);}
     if(whatsapp){const wa=document.createElement("a");wa.className="ip-action";wa.style.cssText="display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;border:0;outline:0;box-shadow:none;min-width:0;";wa.href="https://wa.me/"+whatsapp;wa.target="_blank";wa.rel="noopener noreferrer";wa.textContent="WHATSAPP";actions.append(wa);}
     if(printer.email){const mail=document.createElement("a");mail.className="ip-action";mail.style.cssText="display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;border:0;outline:0;box-shadow:none;min-width:0;";mail.href="mailto:"+printer.email;mail.textContent="EMAIL";actions.append(mail);}
