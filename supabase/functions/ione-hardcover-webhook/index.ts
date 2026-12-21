@@ -47,7 +47,7 @@ Deno.serve(async(req:Request)=>{
     if(ee)return json({success:false,error:"Payment was confirmed but earnings could not be recorded."},500);
     const [{data:book},{data:shop},{data:author}]=await Promise.all([
      admin.from("heavens_books").select("title").eq("id",order.book_id).maybeSingle(),
-     admin.from("ione_bookshops").select("shop_name,phone_number").eq("id",order.bookshop_id).maybeSingle(),
+     admin.from("ione_bookshop_registry").select("shop_name,phone_number").eq("id",order.registry_id).maybeSingle(),
      admin.from("ione_author_access").select("phone").eq("user_id",order.author_id).eq("verification_status","verified").maybeSingle()
     ]);
     const title=String(book?.title||"I|ONE book"),customer=order.customer_name+" ("+order.customer_phone+")";
