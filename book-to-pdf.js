@@ -785,15 +785,17 @@
       // Word-level reading guide. PDF text geometry is mapped over the rendered
       // page; playback progress advances the current word and preserves read words.
       let voiceWordMarkers = [];
+      let voiceWordAlignment = null;
       let voiceActiveWord = -1;
       let voiceHighlightOverlay = null;
       function clearVoiceWordHighlight() {
         voiceWordMarkers = [];
+        voiceWordAlignment = null;
         voiceActiveWord = -1;
         if (voiceHighlightOverlay) voiceHighlightOverlay.remove();
         voiceHighlightOverlay = null;
       }
-      function buildVoiceWordHighlight(pdfPage, textContent, pageEl) {
+      function buildVoiceWordHighlight(pdfPage, textContent, pageEl, pageText) {
         clearVoiceWordHighlight();
         const canvas = pageEl && pageEl.querySelector("canvas");
         const inner = pageEl && pageEl.querySelector(".hr-page-inner");
@@ -811,6 +813,7 @@
         overlay.style.cssText = "position:absolute;pointer-events:none;z-index:4;left:" + canvas.offsetLeft + "px;top:" + canvas.offsetTop + "px;width:" + canvas.clientWidth + "px;height:" + canvas.clientHeight + "px;overflow:hidden;";
         inner.style.position = "relative";
         const items = (textContent.items || []).filter(item => item && typeof item.str === "string" && item.str.trim());
+        let pageSearchFrom = 0;
         items.forEach(item => {
           const raw = item.str || "";
           const words = raw.match(/\S+/g) || [];
@@ -828,6 +831,9 @@
             const rightFraction = cursor / Math.max(1,totalChars);
             const marker = document.createElement("span");
             marker.textContent = word;
+            let pageWordStart = String(pageText || "").indexOf(word, pageSearchFrom);
+            if (pageWordStart < 0) pageWordStart = String(pageText || "").indexOf(word);
+            if (pageWordStart >= 0) { marker.dataset.pageStart = String(pageWordStart); marker.dataset.pageEnd = String(pageWordStart + word.length); pageSearchFrom = pageWordStart + word.length; }
             marker.style.cssText = "position:absolute;display:block;box-sizing:border-box;white-space:nowrap;overflow:hidden;border-radius:2px;background:transparent;color:transparent;left:" + (point[0]*cssScaleX + totalWidth*leftFraction) + "px;top:" + (point[1]*cssScaleY-fontHeight*0.88) + "px;width:" + Math.max(2,totalWidth*(rightFraction-leftFraction)) + "px;height:" + Math.max(8,fontHeight*1.12) + "px;";
             overlay.appendChild(marker);
             voiceWordMarkers.push(marker);
@@ -840,17 +846,45 @@
         }
       }
       function updateVoiceWordHighlight() {
-        if (!voiceAudio || !voiceWordMarkers.length || !Number.isFinite(voiceAudio.duration) || voiceAudio.duration <= 0) return;
-        const progress = Math.max(0,Math.min(0.9999,voiceAudio.currentTime / voiceAudio.duration));
-        const countWords = value => (String(value || "").match(/\S+/g) || []).length;
-        const start = voicePageChunks.slice(0,voiceChunkIndex).reduce((sum,chunk)=>sum+countWords(chunk),0);
-        const chunkCount = Math.max(1,countWords(voicePageChunks[voiceChunkIndex] || ""));
-        const index = Math.min(voiceWordMarkers.length-1,start+Math.floor(progress*chunkCount));
-        if (index === voiceActiveWord) return;
-        voiceActiveWord = index;
-        voiceWordMarkers.forEach((marker,i) => {
-          marker.style.background = i < index ? "rgba(43,205,143,.48)" : i === index ? "rgba(255,211,64,.88)" : "transparent";
-          marker.style.outline = i === index ? "1px solid rgba(255,235,140,.95)" : "none";
+        if (!voiceAudio || !voiceWordMarkers.length || !voiceWordAlignment || !Number.isFinite(voiceAudio.currentTime)) return;
+        const chunkOffset = voicePageChunks.slice(0, voiceChunkIndex).reduce((sum, chunk) => sum + chunk.length + 1, 0);
+        const chars = Array.isArray(voiceWordAlignment.characters) ? voiceWordAlignment.characters : [];
+        const starts = Array.isArray(voiceWordAlignment.character_start_times_seconds) ? voiceWordAlignment.character_start_times_seconds : [];
+        const ends = Array.isArray(voiceWordAlignment.character_end_times_seconds) ? voiceWordAlignment.character_end_times_seconds : [];
+        if (!chars.length || starts.length !== chars.length || ends.length !== chars.length) return;
+        const timedWords = voiceWordMarkers.map(marker => {
+          const pageStart = Number(marker.dataset.pageStart);
+          const pageEnd = Number(marker.dataset.pageEnd);
+          if (!Number.isFinite(pageStart) || !Number.isFinite(pageEnd)) return null;
+          const localStart = pageStart - chunkOffset;
+          const localEnd = pageEnd - chunkOffset;
+          if (localEnd <= 0 || localStart >= chars.length) return null;
+          let first = -1, last = -1;
+          for (let i = Math.max(0, localStart); i < Math.min(chars.length, localEnd); i++) {
+            if (!/\\s/.test(chars[i])) { if (first < 0) first = i; last = i; }
+          }
+          return first < 0 ? null : { start: Number(starts[first]), end: Number(ends[last]) };
+        });
+        let active = -1;
+        for (let i = 0; i < timedWords.length; i++) {
+          const timing = timedWords[i];
+          if (timing && voiceAudio.currentTime >= timing.start && voiceAudio.currentTime <= timing.end + 0.04) { active = i; break; }
+        }
+        if (active < 0) {
+          for (let i = timedWords.length - 1; i >= 0; i--) {
+            if (timedWords[i] && voiceAudio.currentTime > timedWords[i].end) { active = i; break; }
+          }
+        }
+        if (active === voiceActiveWord) return;
+        voiceActiveWord = active;
+        voiceWordMarkers.forEach((marker, i) => {
+          const timing = timedWords[i];
+          const inThisChunk = !!timing;
+          const completedEarlierChunk = Number(marker.dataset.pageEnd) <= chunkOffset;
+          const isRead = completedEarlierChunk || (inThisChunk && active >= 0 && i < active);
+          const isCurrent = inThisChunk && i === active;
+          marker.style.background = isRead ? "rgba(43,205,143,.48)" : isCurrent ? "rgba(255,211,64,.88)" : "transparent";
+          marker.style.outline = isCurrent ? "1px solid rgba(255,235,140,.95)" : "none";
         });
       }
       function splitVoiceText(text, maxLength) {
@@ -890,6 +924,7 @@
         if (!voiceSessionActive || requestSerial !== voiceRequestSerial || closed) return;
         voiceAudio.pause();
         voiceAudio.src = result.data.url;
+        voiceWordAlignment = result.data.alignment || null;
         voiceActiveWord = -1;
         voiceAudio.playbackRate = Number(reader.querySelector("#hrVoiceSpeed").value || 1);
         voiceAudio.load();
@@ -923,7 +958,7 @@
             await new Promise(resolve => setTimeout(resolve, 50));
           }
           if (pageCanvas && rendered.has(pageNumber) && pageCanvas.clientWidth && pageCanvas.clientHeight) {
-            buildVoiceWordHighlight(pdfPage, content, pages[nextIndex].element);
+            buildVoiceWordHighlight(pdfPage, content, pages[nextIndex].element, pageText);
           } else {
             voiceSetStatus("The page is still rendering. Please wait a moment and press play again.");
             voiceLoading = false;
