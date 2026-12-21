@@ -916,6 +916,8 @@
           const pdfPage = await pdfDocument.getPage(pageNumber);
           const content = await pdfPage.getTextContent();
           const pageText = (content.items || []).map(item => String(item.str || "")).filter(Boolean).join(" ").replace(/\\s+/g, " ").trim();
+          const pageCanvas = pages[nextIndex].element.querySelector("canvas");
+          for (let wait = 0; pageCanvas && !pageCanvas.width && wait < 40; wait++) await new Promise(resolve => setTimeout(resolve, 50));
           buildVoiceWordHighlight(pdfPage, content, pages[nextIndex].element);
           if (pageText.length < 20) {
             voiceSetStatus("Page " + pageNumber + " has no selectable text. Skipping to the next page…");
