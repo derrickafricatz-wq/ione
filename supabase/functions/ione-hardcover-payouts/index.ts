@@ -54,10 +54,10 @@ Deno.serve(async(req:Request)=>{
    if(gross<3000)return json({success:false,error:"Available balance must be at least TZS 3,000 before a payout."},400);
    if(gross>5000000)return json({success:false,error:"FastLipa's single-payout maximum is TZS 5,000,000. Split the payout."},400);
    const recipient=type==="author"
-    ? await admin.from("ione_author_access").select("author_name,phone").eq("user_id",id).maybeSingle()
+    ? await admin.from("ione_author_access").select("known_author_name,real_name,phone").eq("user_id",id).maybeSingle()
     : await admin.from("ione_bookshop_registry").select("shop_name,phone_number").eq("id",id).maybeSingle();
    if(recipient.error||!recipient.data)return json({success:false,error:"Recipient contact record not found."},404);
-   const name=String(recipient.data.author_name||recipient.data.shop_name||"I|ONE recipient");
+   const name=String(recipient.data.known_author_name||recipient.data.real_name||recipient.data.shop_name||"I|ONE recipient");
    if(action==="quote")return json({success:true,recipient_type:type,recipient_id:id,recipient_name:name,recipient_phone:phone,recipient_network:network,gross_amount_tzs:gross,payout_fee_tzs:2000,estimated_net_tzs:Math.max(0,gross-2000),minimum_gross_tzs:3000,note:"The TZS 2,000 fee is charged to this recipient's payout. FastLipa's final fee and deposit are reconciled from its response."});
    if(!api)return json({success:false,error:"FASTLIPA_API_KEY is not configured."},500);
    const payoutId=crypto.randomUUID(),reference="IONE-HC-PAYOUT-"+crypto.randomUUID().replace(/-/g,"").toUpperCase();
