@@ -853,15 +853,13 @@
         const ends = Array.isArray(voiceWordAlignment.character_end_times_seconds) ? voiceWordAlignment.character_end_times_seconds : [];
         if (!chars.length || starts.length !== chars.length || ends.length !== chars.length) return;
         const timedWords = voiceWordMarkers.map(marker => {
-          const pageStart = Number(marker.dataset.pageStart);
-          const pageEnd = Number(marker.dataset.pageEnd);
+          const pageStart = Number(marker.dataset.pageStart), pageEnd = Number(marker.dataset.pageEnd);
           if (!Number.isFinite(pageStart) || !Number.isFinite(pageEnd)) return null;
-          const localStart = pageStart - chunkOffset;
-          const localEnd = pageEnd - chunkOffset;
+          const localStart = pageStart - chunkOffset, localEnd = pageEnd - chunkOffset;
           if (localEnd <= 0 || localStart >= chars.length) return null;
           let first = -1, last = -1;
           for (let i = Math.max(0, localStart); i < Math.min(chars.length, localEnd); i++) {
-            if (!/\\s/.test(chars[i])) { if (first < 0) first = i; last = i; }
+            if (!/\s/.test(chars[i])) { if (first < 0) first = i; last = i; }
           }
           return first < 0 ? null : { start: Number(starts[first]), end: Number(ends[last]) };
         });
@@ -870,19 +868,16 @@
           const timing = timedWords[i];
           if (timing && voiceAudio.currentTime >= timing.start && voiceAudio.currentTime <= timing.end + 0.04) { active = i; break; }
         }
-        if (active < 0) {
-          for (let i = timedWords.length - 1; i >= 0; i--) {
-            if (timedWords[i] && voiceAudio.currentTime > timedWords[i].end) { active = i; break; }
-          }
+        if (active < 0) for (let i = timedWords.length - 1; i >= 0; i--) {
+          if (timedWords[i] && voiceAudio.currentTime > timedWords[i].end) { active = i; break; }
         }
         if (active === voiceActiveWord) return;
         voiceActiveWord = active;
         voiceWordMarkers.forEach((marker, i) => {
           const timing = timedWords[i];
-          const inThisChunk = !!timing;
           const completedEarlierChunk = Number(marker.dataset.pageEnd) <= chunkOffset;
-          const isRead = completedEarlierChunk || (inThisChunk && active >= 0 && i < active);
-          const isCurrent = inThisChunk && i === active;
+          const isRead = completedEarlierChunk || (!!timing && active >= 0 && i < active);
+          const isCurrent = !!timing && i === active;
           marker.style.background = isRead ? "rgba(43,205,143,.48)" : isCurrent ? "rgba(255,211,64,.88)" : "transparent";
           marker.style.outline = isCurrent ? "1px solid rgba(255,235,140,.95)" : "none";
         });
