@@ -263,3 +263,8 @@ assert.match(hardcover, /ADD STOCK/);
 assert.match(hardcover, /add_hardcover_stock/);
 assert.match(manage, /ione_add_hardcover_stock/);
 console.log("PASS: author stock replenishment preserves already reserved and sold copies");
+
+assert.match(hardcover, /ione_bookshop_registry/);
+assert.match(hardcoverPayment, /This bookshop is no longer Authority-approved/);
+assert.match(hardcoverWebhook, /ione_bookshop_registry/);
+console.log("PASS: checkout revalidates shop approval and SMS uses the current registered bookshop number");
