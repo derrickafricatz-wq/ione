@@ -192,7 +192,9 @@
       const button = card.querySelector(".hb-hardcopy-btn");
       if (!button) return;
       button.textContent = "REQUEST HARDCOVER";
-      button.disabled = !!book?._metadataOnly || !id || !(cachedPrices.get(id) >= 100);
+      const availableShops = cachedShops.get(id) || [];
+      button.hidden = !!book?._metadataOnly || !id || !(cachedPrices.get(id) >= 100) || !availableShops.length;
+      button.disabled = button.hidden;
       button.onclick = event => {
         event.preventDefault(); event.stopPropagation();
         if (button.disabled) return;
@@ -266,8 +268,10 @@
     savePrice.style.cssText="padding:8px 10px;border:1px solid #426d5c;border-radius:8px;background:#102b22;color:#eafff3;font-size:10px;font-weight:900";
     priceRow.append(priceInput,savePrice);
     const priceNote=document.createElement("div");priceNote.style.cssText="font-size:10px;color:#9dbdaf;line-height:1.4";priceNote.textContent="Set 0 to turn off hardcover sales. New prices apply only to future orders.";
+    const earnings=document.createElement("div");earnings.style.cssText="font-size:11px;line-height:1.5;color:#bfffe0;padding:8px;border:1px solid #284c3e;border-radius:8px;background:#081b14";earnings.textContent="Loading hardcover sales and your earnings…";
     const list=document.createElement("div");list.style.cssText="display:grid;gap:7px";
-    section.append(heading,status,priceRow,priceNote,list);card.appendChild(section);
+    section.append(heading,status,priceRow,priceNote,earnings,list);card.appendChild(section);
+    heavensSupabase.functions.invoke("book-library-manage",{body:{action:"my_books"}}).then(result=>{if(result.error||!result.data?.success)throw new Error("summary unavailable");const book=(result.data.books||[]).find(x=>String(x.id)===bookId);earnings.textContent=book?"Hardcover copies sold: "+Number(book.hardcover_sales_count||0)+" • Sales value: TZS "+Number(book.hardcover_sales_gross_tzs||0).toLocaleString("en-US")+" • Your earnings: TZS "+Number(book.hardcover_author_earnings_tzs||0).toLocaleString("en-US"):"No hardcover sales recorded yet.";}).catch(()=>{earnings.textContent="Hardcover sales and earnings will appear here after a verified purchase.";});
     (async()=>{const {data,error}=await heavensSupabase.from("heavens_books").select("hardcover_enabled,hardcover_price_tzs").eq("id",bookId).maybeSingle();if(!error&&data)priceInput.value=String(data.hardcover_price_tzs||"");})();
     savePrice.onclick=async()=>{const value=Number(priceInput.value||0);if(value!==0&&(!Number.isSafeInteger(value)||value<100||value>5000000)){status.textContent="Enter a price between TZS 100 and TZS 5,000,000, or 0 to disable.";return;}savePrice.disabled=true;try{const result=await heavensSupabase.functions.invoke("book-library-manage",{body:{action:"update",book_id:bookId,hardcover_price_tzs:value}});if(result.error||!result.data?.success)throw new Error(result.data?.error||result.error?.message||"Could not publish hardcover price.");status.textContent=value?"Hardcover price published: TZS "+value.toLocaleString("en-US")+".":"Hardcover sales are disabled.";window.ioneBookshopsRefresh?.();}catch(error){status.textContent=error?.message||"Could not save hardcover price.";}finally{savePrice.disabled=false;}};
     async function refresh(){
