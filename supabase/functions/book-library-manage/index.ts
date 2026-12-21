@@ -35,7 +35,7 @@ serve(async (req) => {
 
     if (action === "my_books") {
       const { data: books, error: booksError } = await admin.from("heavens_books")
-        .select("id,title,category,price,currency,front_cover,pdf_path,payment_required,active,created_at")
+        .select("id,title,category,price,currency,front_cover,pdf_path,payment_required,active,hardcover_enabled,hardcover_price_tzs,created_at")
         .eq("author_id", user.id).order("created_at", { ascending: false });
       if (booksError) return json({ success: false, error: "Could not load your published books." }, 500);
 
@@ -50,6 +50,18 @@ serve(async (req) => {
         if (page.length < 1000) break;
       }
 
+      const [{ data: hardcoverOrders, error: hardcoverOrdersError }, { data: hardcoverEarnings, error: hardcoverEarningsError }] = await Promise.all([
+        admin.from("ione_hardcover_orders").select("id,book_id,books_total_tzs,quantity,payment_status").eq("author_id", user.id).eq("payment_status", "paid"),
+        admin.from("ione_hardcover_earnings").select("order_id,book_id,gross_share_tzs,status").eq("recipient_type", "author").eq("recipient_id", user.id)
+      ]);
+      if (hardcoverOrdersError || hardcoverEarningsError) return json({ success: false, error: "Could not load hardcover sales and earnings." }, 500);
+      const hardcoverEarningsByBook = new Map<string, number>();
+      (hardcoverEarnings || []).forEach((row: any) => hardcoverEarningsByBook.set(String(row.book_id), (hardcoverEarningsByBook.get(String(row.book_id)) || 0) + Number(row.gross_share_tzs || 0)));
+      const hardcoverByBook = new Map<string, { copies: number; gross: number }>();
+      (hardcoverOrders || []).forEach((row: any) => {
+        const key = String(row.book_id), current = hardcoverByBook.get(key) || { copies: 0, gross: 0 };
+        current.copies += Number(row.quantity || 0); current.gross += Number(row.books_total_tzs || 0); hardcoverByBook.set(key, current);
+      });
       const byBook = new Map<string, { sales_count: number; sales_gross_tzs: number; author_earnings_tzs: number }>();
       const totals = { sales_count: 0, sales_gross_tzs: 0, author_earnings_tzs: 0 };
       for (const earning of earnings) {
@@ -77,7 +89,10 @@ serve(async (req) => {
         ...book,
         sales_count: byBook.get(String(book.id))?.sales_count || 0,
         sales_gross_tzs: byBook.get(String(book.id))?.sales_gross_tzs || 0,
-        author_earnings_tzs: byBook.get(String(book.id))?.author_earnings_tzs || 0
+        author_earnings_tzs: byBook.get(String(book.id))?.author_earnings_tzs || 0,
+        hardcover_sales_count: hardcoverByBook.get(String(book.id))?.copies || 0,
+        hardcover_sales_gross_tzs: hardcoverByBook.get(String(book.id))?.gross || 0,
+        hardcover_author_earnings_tzs: hardcoverEarningsByBook.get(String(book.id)) || 0
       }));
       return json({ success: true, books: enrichedBooks, lifetime_books_published: lifetimeBooksPublished, sales_summary: totals });
     }
@@ -112,6 +127,18 @@ serve(async (req) => {
       const rawShopIds = Array.isArray(body?.bookshop_ids) ? body.bookshop_ids.slice(0,50).map((x:unknown)=>String(x||"").trim()) : [];
       const shopIds = Array.from(new Set(rawShopIds.filter((x:string)=>validId(x))));
       if (rawShopIds.length !== shopIds.length) return json({ success:false,error:"One or more selected bookshops are invalid. Refresh the list and try again." },400);
+      const hardcoverPrice = Number(body?.hardcover_price_tzs || 0);
+      const hardcoverShops = body?.hardcover_shops && typeof body.hardcover_shops === "object" ? body.hardcover_shops : {};
+      const hardcoverEnabled = Number.isSafeInteger(hardcoverPrice) && hardcoverPrice >= 100 && shopIds.length > 0;
+      if (hardcoverPrice && (!Number.isSafeInteger(hardcoverPrice) || hardcoverPrice < 100 || hardcoverPrice > 5000000)) return json({success:false,error:"Enter a valid hardcover price between TZS 100 and TZS 5,000,000."},400);
+      if (hardcoverEnabled) {
+        for (const id of shopIds) {
+          const config = hardcoverShops[id] || {};
+          const stock = Number(config.stock_quantity || 0);
+          const deliveryFee = Number(config.delivery_fee_tzs || 0);
+          if (!Number.isInteger(stock) || stock < 1 || stock > 10000 || !Number.isSafeInteger(deliveryFee) || deliveryFee < 0 || deliveryFee > 1000000) return json({success:false,error:"For hardcover sales, enter at least one available copy for every selected shop and a valid delivery fee."},400);
+        }
+      }
       let selectedShops:any[] = [];
       if (shopIds.length) {
         const {data,error}=await admin.from("ione_bookshop_registry")
@@ -122,12 +149,21 @@ serve(async (req) => {
         if(selectedShops.length!==shopIds.length)return json({success:false,error:"A selected bookshop is no longer verified. Refresh the shop list and publish again."},409);
       }
       const attachBookshops=async(bookId:string)=>{
+        const {error:hideError}=await admin.from("ione_bookshops").update({is_active:false,updated_at:new Date().toISOString()}).eq("book_id",bookId);
+        if(hideError)return hideError;
         if(!selectedShops.length)return null;
-        const rows=selectedShops.map(shop=>({
-          book_id:bookId,author_id:user.id,registry_id:shop.id,shop_name:shop.shop_name,
-          phone_number:shop.phone_number,region:shop.region,city:shop.city,address:shop.address,
-          directions:shop.directions||"",is_active:true
-        }));
+        const rows=selectedShops.map(shop=>{
+          const config=hardcoverShops[String(shop.id)]||{};
+          const stock=hardcoverEnabled?Number(config.stock_quantity||0):0;
+          return {
+            book_id:bookId,author_id:user.id,registry_id:shop.id,shop_name:shop.shop_name,
+            phone_number:shop.phone_number,region:shop.region,city:shop.city,address:shop.address,
+            directions:shop.directions||"",is_active:true,stock_quantity:stock,available_stock:stock,
+            accepts_delivery:hardcoverEnabled&&config.accepts_delivery===true,
+            delivery_fee_tzs:hardcoverEnabled&&config.accepts_delivery===true?Number(config.delivery_fee_tzs||0):0,
+            updated_by_author_at:new Date().toISOString()
+          };
+        });
         const {error}=await admin.from("ione_bookshops").upsert(rows,{onConflict:"book_id,registry_id"});
         if(error){console.error("Selected bookshop mapping failed:",error);return error;}
         return null;
@@ -138,9 +174,13 @@ serve(async (req) => {
         .eq("author_id", user.id).eq("pdf_path", pdfPath).maybeSingle();
       if (existingError) return json({ success: false, error: "Could not check whether this book was already published." }, 500);
       if (existingBook) {
+        const {error:hardcoverUpdateError}=await admin.from("heavens_books").update({
+          hardcover_enabled:hardcoverEnabled,hardcover_price_tzs:hardcoverEnabled?hardcoverPrice:null,hardcover_updated_at:new Date().toISOString()
+        }).eq("id",existingBook.id).eq("author_id",user.id);
+        if(hardcoverUpdateError)return json({success:false,error:"The existing book was found, but its hardcover settings could not be updated."},500);
         const mappingError=await attachBookshops(String(existingBook.id));
         if(mappingError)return json({success:false,error:"This book was already published, but the selected bookshops could not be linked. Retry publishing with the same PDF to finish linking."},500);
-        return json({ success: true, book: existingBook, already_published: true });
+        return json({ success: true, book: {...existingBook,hardcover_enabled:hardcoverEnabled,hardcover_price_tzs:hardcoverEnabled?hardcoverPrice:null}, already_published: true });
       }
 
       const fileName = pdfPath.slice(user.id.length + 1);
@@ -159,8 +199,9 @@ serve(async (req) => {
         contents: "", chapters: [], author_id: user.id, author_name: authorName,
         book_insight: "", book_insight_2: "", book_insight_3: "",
         book_story: story, active: true, payment_required: true, pdf_path: pdfPath,
-        pdf_cover_page: body?.pdf_cover_page === true
-      }).select("id,title,category,price,currency,front_cover,pdf_path,payment_required,pdf_cover_page,author_name,book_insight,book_insight_2,book_insight_3,book_story,created_at").single();
+        pdf_cover_page: body?.pdf_cover_page === true,
+        hardcover_enabled:hardcoverEnabled,hardcover_price_tzs:hardcoverEnabled?hardcoverPrice:null,hardcover_updated_at:new Date().toISOString()
+      }).select("id,title,category,price,currency,front_cover,pdf_path,payment_required,pdf_cover_page,author_name,book_insight,book_insight_2,book_insight_3,book_story,hardcover_enabled,hardcover_price_tzs,created_at").single();
       if (insertError) {
         console.error("Book publish database insert failed:", insertError);
         return json({ success: false, error: "The PDF is safely uploaded, but the book listing could not be saved. Please retry Publish Book; the upload will not need to start again." }, 500);
@@ -188,16 +229,23 @@ serve(async (req) => {
         if (body.front_cover !== null && (typeof body.front_cover !== "string" || body.front_cover.length > 1200000)) return json({ success: false, error: "Cover image is too large." }, 400);
         patch.front_cover = body.front_cover;
       }
+      if (body.hardcover_price_tzs !== undefined) {
+        const hardcoverPrice=Number(body.hardcover_price_tzs);
+        if (hardcoverPrice!==0&&(!Number.isSafeInteger(hardcoverPrice)||hardcoverPrice<100||hardcoverPrice>5000000)) return json({success:false,error:"Enter a hardcover price between TZS 100 and TZS 5,000,000, or 0 to disable hardcover sales."},400);
+        patch.hardcover_enabled=hardcoverPrice>=100;
+        patch.hardcover_price_tzs=hardcoverPrice>=100?hardcoverPrice:null;
+        patch.hardcover_updated_at=new Date().toISOString();
+      }
       if (!Object.keys(patch).length) return json({ success: false, error: "No book changes were supplied." }, 400);
       const { data: existingBook, error: existingError } = await admin.from("heavens_books")
-        .select("price,payment_required").eq("id", bookId).eq("author_id", user.id).maybeSingle();
+        .select("price,payment_required,hardcover_enabled,hardcover_price_tzs").eq("id", bookId).eq("author_id", user.id).maybeSingle();
       if (existingError) return json({ success: false, error: "Could not verify the current book settings." }, 500);
       if (!existingBook) return json({ success: false, error: "This book is not owned by your current author account." }, 404);
       const finalPrice = patch.price === undefined ? Number(existingBook.price) : Number(patch.price);
       const finalPaymentRequired = patch.payment_required === undefined ? existingBook.payment_required !== false : patch.payment_required === true;
       if (finalPaymentRequired && finalPrice <= 0) return json({ success: false, error: "Set a price above 0 TZS before turning payment on." }, 400);
       const { data, error } = await admin.from("heavens_books").update(patch).eq("id", bookId).eq("author_id", user.id)
-        .select("id,title,category,price,currency,front_cover,pdf_path,payment_required,active,created_at").maybeSingle();
+        .select("id,title,category,price,currency,front_cover,pdf_path,payment_required,active,hardcover_enabled,hardcover_price_tzs,created_at").maybeSingle();
       if (error) return json({ success: false, error: "Could not save the book settings." }, 500);
       if (!data) return json({ success: false, error: "This book is not owned by your current author account." }, 404);
       return json({ success: true, book: data });
