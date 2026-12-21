@@ -1,5 +1,5 @@
 {
-  "version": "1.0.449",
-  "message": "Control Voice word-by-word reading highlights",
+  "version": "1.0.450",
+  "message": "Fix Control Voice word highlight activation after PDF rendering",
   "force": true
 }
