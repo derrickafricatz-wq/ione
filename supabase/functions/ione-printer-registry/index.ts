@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
       const apiKey=Deno.env.get("DARSMS_API_KEY")?.trim()||"";
       if(!apiKey){await admin.from("ione_printer_messages").update({status:"failed",error_message:"DARSMS_API_KEY is not configured"}).eq("id",log.id);return json({success:false,error:"DarSMS is not configured. No SMS was sent."},503);}
       try{
-        const smsText="I WANT AUTHOR MESSAGE\n\n"+message+"\n\nThanks";
+        const smsText="From Ione Author\n\n"+message+"\n\nThanks";
         const response=await fetch("https://dev.darsms.co.tz/api/v1/integrations/sms/send",{
           method:"POST",headers:{"Content-Type":"application/json","X-API-Key":apiKey},
           body:JSON.stringify({senderId:Deno.env.get("DARSMS_SENDER_ID")||"DARSMS",to:[phone],message:smsText.slice(0,650)}),
