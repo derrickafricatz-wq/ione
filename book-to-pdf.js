@@ -920,7 +920,6 @@
           // Canvas has a default intrinsic width before PDF.js finishes rendering.
           // Wait for the actual render record and visible CSS dimensions, not canvas.width alone.
           for (let wait = 0; pageCanvas && (!rendered.has(pageNumber) || !pageCanvas.clientWidth || !pageCanvas.clientHeight) && wait < 100; wait++) {
-            if (!rendered.has(pageNumber)) renderCurrentPdfPage();
             await new Promise(resolve => setTimeout(resolve, 50));
           }
           if (pageCanvas && rendered.has(pageNumber) && pageCanvas.clientWidth && pageCanvas.clientHeight) {
