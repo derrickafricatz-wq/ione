@@ -171,15 +171,20 @@
         await ensureHeavensAnonymousSession();
         const [{ data, error }, { data: books, error: booksError }] = await Promise.all([
           heavensSupabase.from("ione_bookshops")
-            .select("id,book_id,shop_name,phone_number,region,city,address,directions,available_stock,delivery_fee_tzs,accepts_delivery")
+            .select("id,book_id,registry_id,shop_name,phone_number,region,city,address,directions,available_stock,delivery_fee_tzs,accepts_delivery")
             .eq("is_active", true).gt("available_stock", 0).in("book_id", [...new Set(ids)]),
           heavensSupabase.from("heavens_books").select("id,hardcover_enabled,hardcover_price_tzs").eq("hardcover_enabled", true).in("id", [...new Set(ids)])
         ]);
         if (error || booksError) throw error || booksError;
+        const registryIds=[...new Set((data||[]).map(shop=>String(shop.registry_id||"")).filter(Boolean))];
+        const {data:approvedShops,error:registryError}=registryIds.length?await heavensSupabase.from("ione_bookshop_registry").select("id").eq("status","approved").in("id",registryIds):{data:[],error:null};
+        if(registryError)throw registryError;
+        const approvedIds=new Set((approvedShops||[]).map(shop=>String(shop.id)));
+        const verifiedRows=(data||[]).filter(shop=>approvedIds.has(String(shop.registry_id)));
         cachedShops = new Map();
         cachedPrices = new Map((books || []).map(book => [String(book.id), Number(book.hardcover_price_tzs || 0)]));
         shopLoadError = "";
-        (data || []).forEach(shop => { const list = cachedShops.get(String(shop.book_id)) || []; list.push(shop); cachedShops.set(String(shop.book_id), list); });
+        verifiedRows.forEach(shop => { const list = cachedShops.get(String(shop.book_id)) || []; list.push(shop); cachedShops.set(String(shop.book_id), list); });
       } catch (error) {
         console.warn("I|ONE bookshop listings could not be loaded:", error);
         cachedShops = new Map();
