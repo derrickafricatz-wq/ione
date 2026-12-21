@@ -75,7 +75,11 @@ Deno.serve(async(req:Request)=>{
   return json({success:true,order_id:order.id,reference,tranid,amount_tzs:total,books_total_tzs:booksTotal,delivery_fee_tzs:deliveryFee,payment_status:"pending",message:"Payment request sent to your phone. Complete it using your mobile-money PIN. The order is confirmed only after FastLipa verifies payment."});
  }catch(error){
   console.error("ione-hardcover-payment:",error instanceof Error?error.message:"unknown");
-  if(reserved&&shopId&&qty){try{const admin=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);await admin.rpc("ione_release_hardcover_stock",{p_bookshop_id:shopId,p_quantity:qty});}catch{}}
+  try{
+   const admin=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+   if(orderId)await admin.from("ione_hardcover_orders").update({payment_status:"failed",fulfillment_status:"cancelled",updated_at:new Date().toISOString()}).eq("id",orderId).eq("payment_status","pending");
+   if(reserved&&shopId&&qty)await admin.rpc("ione_release_hardcover_stock",{p_bookshop_id:shopId,p_quantity:qty});
+  }catch{}
   return json({success:false,error:"Could not start the hardcover checkout. Please try again."},500);
  }
 });
