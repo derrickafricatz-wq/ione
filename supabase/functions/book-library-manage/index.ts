@@ -136,7 +136,7 @@ serve(async (req) => {
           const config = hardcoverShops[id] || {};
           const stock = Number(config.stock_quantity || 0);
           const deliveryFee = Number(config.delivery_fee_tzs || 0);
-          if (!Number.isInteger(stock) || stock < 1 || stock > 10000 || !Number.isSafeInteger(deliveryFee) || deliveryFee < 0 || deliveryFee > 1000000) return json({success:false,error:"For hardcover sales, enter at least one available copy for every selected shop and a valid delivery fee."},400);
+          if (!Number.isInteger(stock) || stock < 0 || stock > 10000 || !Number.isSafeInteger(deliveryFee) || deliveryFee < 0 || deliveryFee > 1000000) return json({success:false,error:"Enter a valid stock count (0 if already registered) and delivery fee for every selected shop."},400);
         }
       }
       let selectedShops:any[] = [];
@@ -226,6 +226,16 @@ serve(async (req) => {
 
     const bookId = String(body?.book_id || "").trim();
     if (!validId(bookId)) return json({ success: false, error: "A valid book_id is required." }, 400);
+
+    if (action === "add_hardcover_stock") {
+      const shopId=String(body?.bookshop_id||"").trim(),quantity=Number(body?.quantity||0);
+      if(!validId(shopId)||!Number.isInteger(quantity)||quantity<1||quantity>10000)return json({success:false,error:"Enter a valid number of additional hardcover copies."},400);
+      const {data:shop,error:shopError}=await admin.from("ione_bookshops").select("id,author_id,book_id").eq("id",shopId).eq("book_id",bookId).eq("author_id",user.id).maybeSingle();
+      if(shopError||!shop)return json({success:false,error:"This bookshop is not linked to your book."},404);
+      const {data:added,error:stockError}=await admin.rpc("ione_add_hardcover_stock",{p_bookshop_id:shopId,p_author_id:user.id,p_quantity:quantity});
+      if(stockError||added!==true)return json({success:false,error:"Could not add stock to this bookshop."},500);
+      return json({success:true,added_quantity:quantity,message:quantity+" hardcover copy/copies added to this bookshop's stock."});
+    }
 
     if (action === "update") {
       const patch: Record<string, unknown> = {};
