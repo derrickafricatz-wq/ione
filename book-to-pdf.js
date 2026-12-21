@@ -768,6 +768,7 @@
         voiceSessionActive = false;
         voiceLoading = false;
         voiceRequestSerial++;
+        if (resetAudio) clearVoiceWordHighlight();
         if (voiceAudio) {
           voiceAudio.pause();
           if (resetAudio) { voiceAudio.removeAttribute("src"); voiceAudio.load(); }
@@ -781,6 +782,74 @@
       }
       let voicePageChunks = [];
       let voiceChunkIndex = 0;
+      // Word-level reading guide. PDF text geometry is mapped over the rendered
+      // page; playback progress advances the current word and preserves read words.
+      let voiceWordMarkers = [];
+      let voiceActiveWord = -1;
+      let voiceHighlightOverlay = null;
+      function clearVoiceWordHighlight() {
+        voiceWordMarkers = [];
+        voiceActiveWord = -1;
+        if (voiceHighlightOverlay) voiceHighlightOverlay.remove();
+        voiceHighlightOverlay = null;
+      }
+      function buildVoiceWordHighlight(pdfPage, textContent, pageEl) {
+        clearVoiceWordHighlight();
+        const canvas = pageEl && pageEl.querySelector("canvas");
+        const inner = pageEl && pageEl.querySelector(".hr-page-inner");
+        if (!canvas || !inner || !canvas.clientWidth || !canvas.width) return;
+        const base = pdfPage.getViewport({ scale: 1 });
+        const availableWidth = Math.max(1, bookEl.clientWidth - 12);
+        const availableHeight = Math.max(1, bookEl.clientHeight - 12);
+        const fitScale = Math.min(availableWidth / base.width, availableHeight / base.height);
+        const outputScale = Math.min(window.devicePixelRatio || 1, 2);
+        const viewport = pdfPage.getViewport({ scale: Math.max(0.35, fitScale * outputScale * readerZoom) });
+        const cssScaleX = canvas.clientWidth / Math.max(1, canvas.width);
+        const cssScaleY = canvas.clientHeight / Math.max(1, canvas.height);
+        const overlay = document.createElement("div");
+        overlay.setAttribute("aria-hidden", "true");
+        overlay.style.cssText = "position:absolute;pointer-events:none;z-index:4;left:" + canvas.offsetLeft + "px;top:" + canvas.offsetTop + "px;width:" + canvas.clientWidth + "px;height:" + canvas.clientHeight + "px;overflow:hidden;";
+        inner.style.position = "relative";
+        const items = (textContent.items || []).filter(item => item && typeof item.str === "string" && item.str.trim());
+        items.forEach(item => {
+          const raw = item.str || "";
+          const words = raw.match(/\\S+/g) || [];
+          if (!words.length) return;
+          const tx = item.transform || [];
+          const point = viewport.convertToViewportPoint(Number(tx[4] || 0), Number(tx[5] || 0));
+          const totalWidth = Math.max(0, Number(item.width || 0) * viewport.scale * cssScaleX);
+          const fontHeight = Math.max(8, Math.abs(Number(tx[3] || tx[0] || 10) * viewport.scale * cssScaleY));
+          const measured = words.map(word => Math.max(1, word.length));
+          const totalChars = measured.reduce((a,b)=>a+b,0) + Math.max(0, words.length-1);
+          let cursor = 0;
+          words.forEach(word => {
+            const leftFraction = cursor / Math.max(1,totalChars);
+            cursor += word.length;
+            const rightFraction = cursor / Math.max(1,totalChars);
+            const marker = document.createElement("span");
+            marker.textContent = word;
+            marker.style.cssText = "position:absolute;display:block;box-sizing:border-box;white-space:nowrap;overflow:hidden;border-radius:2px;background:transparent;color:transparent;left:" + (point[0]*cssScaleX + totalWidth*leftFraction) + "px;top:" + (point[1]*cssScaleY-fontHeight*0.88) + "px;width:" + Math.max(2,totalWidth*(rightFraction-leftFraction)) + "px;height:" + Math.max(8,fontHeight*1.12) + "px;";
+            overlay.appendChild(marker);
+            voiceWordMarkers.push(marker);
+            cursor += 1;
+          });
+        });
+        if (voiceWordMarkers.length) {
+          inner.appendChild(overlay);
+          voiceHighlightOverlay = overlay;
+        }
+      }
+      function updateVoiceWordHighlight() {
+        if (!voiceAudio || !voiceWordMarkers.length || !Number.isFinite(voiceAudio.duration) || voiceAudio.duration <= 0) return;
+        const progress = Math.max(0,Math.min(0.9999,voiceAudio.currentTime / voiceAudio.duration));
+        const index = Math.min(voiceWordMarkers.length-1,Math.floor(progress * voiceWordMarkers.length));
+        if (index === voiceActiveWord) return;
+        voiceActiveWord = index;
+        voiceWordMarkers.forEach((marker,i) => {
+          marker.style.background = i < index ? "rgba(43,205,143,.48)" : i === index ? "rgba(255,211,64,.88)" : "transparent";
+          marker.style.outline = i === index ? "1px solid rgba(255,235,140,.95)" : "none";
+        });
+      }
       function splitVoiceText(text, maxLength) {
         const words = String(text || "").trim().split(/\\s+/);
         const chunks = [];
@@ -818,6 +887,7 @@
         if (!voiceSessionActive || requestSerial !== voiceRequestSerial || closed) return;
         voiceAudio.pause();
         voiceAudio.src = result.data.url;
+        voiceActiveWord = -1;
         voiceAudio.playbackRate = Number(reader.querySelector("#hrVoiceSpeed").value || 1);
         voiceAudio.load();
         await voiceAudio.play();
@@ -843,6 +913,7 @@
           const pdfPage = await pdfDocument.getPage(pageNumber);
           const content = await pdfPage.getTextContent();
           const pageText = (content.items || []).map(item => String(item.str || "")).filter(Boolean).join(" ").replace(/\\s+/g, " ").trim();
+          buildVoiceWordHighlight(pdfPage, content, pages[nextIndex].element);
           if (pageText.length < 20) {
             voiceSetStatus("Page " + pageNumber + " has no selectable text. Skipping to the next page…");
             voiceLoading = false;
@@ -889,8 +960,8 @@
       reader.querySelector("#hrVoiceStop").onclick = () => stopControlVoice(true);
       reader.querySelector("#hrVoiceSpeed").onchange = event => { if (voiceAudio) voiceAudio.playbackRate = Number(event.target.value || 1); };
       voiceSeek.oninput = () => { if (voiceAudio && Number.isFinite(voiceAudio.duration)) voiceAudio.currentTime = Number(voiceSeek.value); };
-      voiceAudio.ontimeupdate = voiceUpdateSeek;
-      voiceAudio.onloadedmetadata = voiceUpdateSeek;
+      voiceAudio.ontimeupdate = () => { voiceUpdateSeek(); updateVoiceWordHighlight(); };
+      voiceAudio.onloadedmetadata = () => { voiceUpdateSeek(); updateVoiceWordHighlight(); };
       voiceAudio.onended = () => {
         if (!voiceSessionActive) return;
         if (voiceChunkIndex + 1 < voicePageChunks.length) {
