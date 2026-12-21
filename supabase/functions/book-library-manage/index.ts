@@ -153,13 +153,22 @@ serve(async (req) => {
           const {error}=await admin.from("ione_bookshops").update({is_active:false,updated_at:new Date().toISOString()}).eq("book_id",bookId);
           return error||null;
         }
+        const {data:existingStockRows,error:stockLookupError}=await admin.from("ione_bookshops")
+          .select("registry_id,stock_quantity,available_stock").eq("book_id",bookId).in("registry_id",shopIds);
+        if(stockLookupError)return stockLookupError;
+        const existingStock=new Map((existingStockRows||[]).map((row:any)=>[String(row.registry_id),row]));
         const rows=selectedShops.map(shop=>{
           const config=hardcoverShops[String(shop.id)]||{};
-          const stock=hardcoverEnabled?Number(config.stock_quantity||0):0;
+          const old=existingStock.get(String(shop.id));
+          const hasStock=Number(old?.stock_quantity||0)>0;
+          const initialStock=hardcoverEnabled?Number(config.stock_quantity||0):0;
+          // Re-publishing a price must never restore copies already reserved or sold.
+          const stock=hasStock?Number(old.stock_quantity):initialStock;
+          const available=hasStock?Number(old.available_stock):initialStock;
           return {
             book_id:bookId,author_id:user.id,registry_id:shop.id,shop_name:shop.shop_name,
             phone_number:shop.phone_number,region:shop.region,city:shop.city,address:shop.address,
-            directions:shop.directions||"",is_active:true,stock_quantity:stock,available_stock:stock,
+            directions:shop.directions||"",is_active:true,stock_quantity:stock,available_stock:available,
             accepts_delivery:hardcoverEnabled&&config.accepts_delivery===true,
             delivery_fee_tzs:hardcoverEnabled&&config.accepts_delivery===true?Number(config.delivery_fee_tzs||0):0,
             updated_by_author_at:new Date().toISOString()
