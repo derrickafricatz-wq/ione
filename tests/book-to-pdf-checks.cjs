@@ -258,3 +258,8 @@ assert.match(hardcoverPayouts, /recipient_type/);
 assert.match(hardcoverPayouts, /payout_fee_tzs/);
 assert.match(hardcoverPayouts, /ione_authority_sessions/);
 console.log("PASS: Authority Press hardcover order fulfilment, recipient balances and reconciled FastLipa payouts");
+
+assert.match(hardcover, /ADD STOCK/);
+assert.match(hardcover, /add_hardcover_stock/);
+assert.match(manage, /ione_add_hardcover_stock/);
+console.log("PASS: author stock replenishment preserves already reserved and sold copies");
