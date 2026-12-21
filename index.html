@@ -11546,26 +11546,19 @@ function ioneRunBackgroundMediaPreload(){ return; }
     if(!password){if(e.status)e.status.textContent="ENTER PASSWORD.";e.input.focus();return;}
     if(!imageFile){if(e.status)e.status.textContent="SELECT THE SECURITY IMAGE TO CONTINUE.";return;}
     if(imageFile.size>5*1024*1024){if(e.status)e.status.textContent="IMAGE MUST BE UNDER 5 MB.";e.image.value="";e.image.focus();return;}
-    let verificationImage;
+    e.unlock.disabled=true;
+    if(e.status)e.status.textContent="CHECKING SECURITY IMAGE…";
     try{
       const signature=new Uint8Array(await imageFile.slice(0,8).arrayBuffer());
       const isPng=signature.length===8&&signature[0]===0x89&&signature[1]===0x50&&signature[2]===0x4e&&signature[3]===0x47&&signature[4]===0x0d&&signature[5]===0x0a&&signature[6]===0x1a&&signature[7]===0x0a;
       if(!isPng)throw new Error("Choose the authorized security image in PNG format.");
-      // Android document providers may expose a generated filename such as
-      // 1000044798.png. The backend authenticates the bytes, not the filename.
-      // Normalize the upload name and MIME type while preserving the exact bytes.
-      verificationImage=new File([imageFile],"space.png",{type:"image/png",lastModified:imageFile.lastModified});
-    }catch(error){
-      if(e.status)e.status.textContent=error?.message||"Choose the authorized security image in PNG format.";
-      e.image.value="";setSecurityDot(false);e.image.focus();return;
-    }
-    e.unlock.disabled=true;
-    if(e.status)e.status.textContent="VERIFYING PASSWORD + SECURITY IMAGE…";
-    try{
-      const form=new FormData();
-      form.append("password",password);
-      form.append("image",verificationImage,"space.png");
-      const result=await heavensSupabase.functions.invoke("ione-authority-image-auth",{body:form});
+      // Hash the exact selected PNG locally. Only its SHA-256 digest is sent,
+      // avoiding a multi-megabyte upload on mobile connections.
+      const imageBytes=await imageFile.arrayBuffer();
+      const imageDigest=await crypto.subtle.digest("SHA-256",imageBytes);
+      const imageHash=Array.from(new Uint8Array(imageDigest),b=>b.toString(16).padStart(2,"0")).join("");
+      if(e.status)e.status.textContent="VERIFYING PASSWORD + SECURITY IMAGE…";
+      const result=await heavensSupabase.functions.invoke("ione-authority-image-auth",{body:{password,image_hash:imageHash}});
       if(result.error||!result.data?.success)throw new Error(result.data?.error||result.error?.message||"Verification failed.");
       if(!result.data.token)throw new Error("Secure session was not issued. Please try again.");
       sessionStorage.setItem("ioneAuthoritySession",result.data.token);
