@@ -82,7 +82,9 @@ Deno.serve(async(req:Request)=>{
    const {data:payout,error}=await admin.from("ione_hardcover_payouts").select("*").eq("id",payoutId).maybeSingle();
    if(error||!payout)return json({success:false,error:"Payout record not found."},404);
    if(["completed","failed","reversed"].includes(payout.status))return json({success:true,payout_status:payout.status,message:"Payout already reconciled."});
-   const tranid=clean(payout.provider_transaction_id,120);if(!tranid)return json({success:false,error:"FastLipa has not returned a transaction ID. Keep the earnings reserved and contact support before retrying."},409);
+   const saved=payout.provider_response||{};
+   const tranid=clean(payout.provider_transaction_id||saved?.tranid||saved?.response?.data?.tranID||saved?.response?.data?.tranid||saved?.response?.data?.transaction_id,120);
+   if(!tranid)return json({success:false,error:"FastLipa has not returned a transaction ID. Keep the earnings reserved and contact support before retrying."},409);
    const check=await fastlipa(api,"/payout/status?tranid="+encodeURIComponent(tranid));if(!check.res.ok)return json({success:false,error:"FastLipa status check failed. Earnings remain reserved."},502);
    const s=state(check.data),stamp=new Date().toISOString();
    if(s==="pending")return json({success:true,payout_status:"pending",message:"FastLipa still reports processing. Earnings remain reserved."});
