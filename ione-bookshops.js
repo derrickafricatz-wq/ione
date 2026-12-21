@@ -78,8 +78,10 @@
         const b = document.createElement("button"); b.type = "button"; b.className = "ibm-shop";
         const name = document.createElement("strong"); name.textContent = shop.shop_name;
         const contact = document.createElement("small"); contact.textContent = shop.phone_number + " • " + [shop.address, shop.city, shop.region, shop.directions].filter(Boolean).join(", ");
-        const choose = document.createElement("small"); choose.textContent = "Select this bookshop →";
-        b.append(name, contact, choose); b.onclick = () => renderForm(shop);
+        const price = document.createElement("small"); price.textContent = "Hardcover: TZS " + Number(book.hardcoverPrice || 0).toLocaleString("en-US") + " • Available copies: " + Number(shop.available_stock || 0);
+        const delivery = document.createElement("small"); delivery.textContent = shop.accepts_delivery ? "Collection or delivery • Delivery fee TZS " + Number(shop.delivery_fee_tzs || 0).toLocaleString("en-US") : "Bookshop collection only";
+        const choose = document.createElement("small"); choose.textContent = "Choose this bookshop →";
+        b.append(name, contact, price, delivery, choose); b.onclick = () => renderForm(shop);
         shopList.appendChild(b);
       });
     };
@@ -94,7 +96,7 @@
       const requestToken = uuid();
       const fields = [
         input("Full Name / Jina kamili", "customer_name", "Your full name", 120),
-        input("Phone Number / Namba ya simu", "customer_phone", "07XXXXXXXX", 20, "tel"),
+        input("Mobile Money Number / Namba ya malipo", "customer_phone", "07XXXXXXXX", 20, "tel"),
         input("Region / Mkoa", "region", "Your region", 100),
         input("City or Town / Mji", "city", "Your city or town", 100),
         input("Area or Street / Eneo au Mtaa", "area", "Your area or street", 160),
@@ -102,7 +104,18 @@
         input("Additional Note (optional) / Maelezo ya ziada", "delivery_note", "Delivery or collection note", 300, "textarea")
       ];
       fields.forEach(f => form.appendChild(f.wrap));
-      const submit = document.createElement("button"); submit.type = "submit"; submit.className = "ibm-submit"; submit.textContent = "SUBMIT REQUEST";
+      const quantity = input("Number of copies / Idadi ya vitabu", "quantity", "1", 2, "number");
+      quantity.el.min = "1"; quantity.el.max = String(Math.min(50, Number(shop.available_stock || 1))); quantity.el.step = "1"; quantity.el.value = "1";
+      form.appendChild(quantity.wrap);
+      const deliveryWrap = document.createElement("div"); deliveryWrap.className = "ibm-field";
+      const deliveryLabel = document.createElement("label"); deliveryLabel.textContent = "Fulfilment / Namna ya kupokea";
+      const deliverySelect = document.createElement("select"); deliverySelect.style.cssText = "width:100%;padding:11px;border:1px solid #31594c;border-radius:9px;background:#10231d;color:#fff;font:inherit";
+      [["collection","Collect at bookshop — FREE"],...(shop.accepts_delivery ? [["delivery","Deliver to my address — TZS "+Number(shop.delivery_fee_tzs||0).toLocaleString("en-US")]] : [])].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;deliverySelect.append(o);});
+      deliveryWrap.append(deliveryLabel,deliverySelect);form.append(deliveryWrap);
+      const totalNote = document.createElement("div"); totalNote.className = "ibm-note";
+      const updateTotal = () => { const q=Math.max(1,Math.min(Number(quantity.el.value||1),Number(quantity.el.max||50)));const deliveryFee=deliverySelect.value==="delivery"?Number(shop.delivery_fee_tzs||0):0;totalNote.textContent="Book price: TZS "+Number(book.hardcoverPrice||0).toLocaleString("en-US")+" × "+q+" + delivery TZS "+deliveryFee.toLocaleString("en-US")+" = TZS "+(Number(book.hardcoverPrice||0)*q+deliveryFee).toLocaleString("en-US"); };
+      quantity.el.addEventListener("input",updateTotal);deliverySelect.addEventListener("change",updateTotal);updateTotal();form.append(totalNote);
+      const submit = document.createElement("button"); submit.type = "submit"; submit.className = "ibm-submit"; submit.textContent = "PAY WITH FASTLIPA";
       form.appendChild(submit);
       form.onsubmit = async event => {
         event.preventDefault(); status.classList.remove("error"); status.textContent = "Submitting your request securely…"; submit.disabled = true;
@@ -110,20 +123,22 @@
           await ensureHeavensAnonymousSession();
           const values = Object.fromEntries(fields.map(f => [f.el.name, f.el.value]));
           if (!phoneValid(values.customer_phone)) throw new Error("Enter a valid Tanzanian phone number.");
-          const result = await heavensSupabase.functions.invoke("bookshop-requests", { body: {
-            action: "submit", request_token: requestToken, book_id: String(book.supabaseId), bookshop_id: String(shop.id),
+          const result = await heavensSupabase.functions.invoke("ione-hardcover-payment", { body: {
+            book_id: String(book.supabaseId), bookshop_id: String(shop.id),
             customer_name: clean(values.customer_name, 120), customer_phone: clean(values.customer_phone, 20),
-            region: clean(values.region, 100), city: clean(values.city, 100), area: clean(values.area, 160),
-            house_number: clean(values.house_number, 80), delivery_note: clean(values.delivery_note, 300)
+            quantity: Number(quantity.el.value || 1), delivery_method: deliverySelect.value,
+            delivery_region: clean(values.region, 100), delivery_city: clean(values.city, 100),
+            delivery_area: clean(values.area, 160), delivery_address: clean(values.house_number, 80),
+            delivery_note: clean(values.delivery_note, 300)
           }});
-          if (result.error || !result.data?.success) throw new Error(result.data?.error || result.error?.message || "Could not submit your request.");
+          if (result.error || !result.data?.success) throw new Error(result.data?.error || result.error?.message || "Could not start FastLipa checkout.");
           form.remove(); shopList.replaceChildren();
           const success = document.createElement("div"); success.className = "ibm-shop";
-          const successTitle = document.createElement("strong"); successTitle.textContent = "Request received";
-          const successText = document.createElement("small"); successText.textContent = result.data.message || "Your request has been saved in I|ONE.";
-          const shopContact = document.createElement("small"); shopContact.textContent = "Bookshop: " + shop.shop_name + " • " + shop.phone_number;
-          success.append(successTitle, successText, shopContact); shopList.appendChild(success);
-          status.textContent = result.data.sms?.shop === "queued" ? "Your request is recorded. The bookshop SMS notification has been queued." : "Your request is recorded in I|ONE. Please contact the shop directly if you need an immediate response.";
+          const successTitle = document.createElement("strong"); successTitle.textContent = "FastLipa payment request sent";
+          const successText = document.createElement("small"); successText.textContent = "Complete the mobile-money payment prompt on " + values.customer_phone + ". Your order is not confirmed until FastLipa verifies payment.";
+          const reference = document.createElement("small"); reference.textContent = "Order reference: " + result.data.reference + " • Total: TZS " + Number(result.data.amount_tzs).toLocaleString("en-US");
+          success.append(successTitle, successText, reference); shopList.appendChild(success);
+          status.textContent = "Waiting for verified FastLipa payment. The selected bookshop and author will receive SMS only after successful confirmation.";
           const done = document.createElement("button"); done.type = "button"; done.className = "ibm-submit"; done.textContent = "DONE"; done.onclick = closeModal; shopList.appendChild(done);
         } catch (error) {
           status.classList.add("error"); status.textContent = error?.message || "Could not submit your request.";
@@ -141,6 +156,7 @@
 
   let lastSignature = "";
   let cachedShops = new Map();
+  let cachedPrices = new Map();
   let shopLoadError = "";
   let scanTimer = 0;
   async function scanStorefront() {
@@ -153,11 +169,15 @@
       lastSignature = signature;
       try {
         await ensureHeavensAnonymousSession();
-        const { data, error } = await heavensSupabase.from("ione_bookshops")
-          .select("id,book_id,shop_name,phone_number,region,city,address,directions")
-          .eq("is_active", true).in("book_id", [...new Set(ids)]);
-        if (error) throw error;
+        const [{ data, error }, { data: books, error: booksError }] = await Promise.all([
+          heavensSupabase.from("ione_bookshops")
+            .select("id,book_id,shop_name,phone_number,region,city,address,directions,available_stock,delivery_fee_tzs,accepts_delivery")
+            .eq("is_active", true).gt("available_stock", 0).in("book_id", [...new Set(ids)]),
+          heavensSupabase.from("heavens_books").select("id,hardcover_enabled,hardcover_price_tzs").eq("hardcover_enabled", true).in("id", [...new Set(ids)])
+        ]);
+        if (error || booksError) throw error || booksError;
         cachedShops = new Map();
+        cachedPrices = new Map((books || []).map(book => [String(book.id), Number(book.hardcover_price_tzs || 0)]));
         shopLoadError = "";
         (data || []).forEach(shop => { const list = cachedShops.get(String(shop.book_id)) || []; list.push(shop); cachedShops.set(String(shop.book_id), list); });
       } catch (error) {
@@ -172,11 +192,11 @@
       const button = card.querySelector(".hb-hardcopy-btn");
       if (!button) return;
       button.textContent = "REQUEST HARDCOVER";
-      button.disabled = !!book?._metadataOnly || !id;
+      button.disabled = !!book?._metadataOnly || !id || !(cachedPrices.get(id) >= 100);
       button.onclick = event => {
         event.preventDefault(); event.stopPropagation();
         if (button.disabled) return;
-        showModal(book, cachedShops.get(id) || [], shopLoadError);
+        showModal({...book, hardcoverPrice:cachedPrices.get(id)}, cachedShops.get(id) || [], shopLoadError);
       };
     });
   }
@@ -189,14 +209,19 @@
     if(!publish||!status)return;
     panel.dataset.bookshopsEnhanced="1";
     const section=document.createElement("section");section.className="ione-b2p-shop-section";
-    const heading=document.createElement("strong");heading.textContent="SELECT VERIFIED BOOKSHOPS • OPTIONAL";
+    const heading=document.createElement("strong");heading.textContent="HARDCOVER DISTRIBUTION • OPTIONAL";
     heading.style.cssText="display:block;color:#bfffe8;font-size:12px;margin-bottom:6px";
-    const note=document.createElement("div");note.textContent="Choose the approved bookshops that will stock this title. Leave every box unticked to publish without hardcover availability.";
+    const note=document.createElement("div");note.textContent="Set a separate hardcover price and select approved bookshops that already hold physical copies. Customers can only pay when price, shop and stock are published.";
     note.style.cssText="font-size:11px;line-height:1.45;color:#9dbdaf;margin-bottom:9px";
+    const priceLabel=document.createElement("label");priceLabel.textContent="HARDCOVER SELLING PRICE (TZS)";priceLabel.style.cssText="display:grid;gap:5px;font-size:11px;color:#b9d7cc;font-weight:800;margin:8px 0";
+    const priceInput=document.createElement("input");priceInput.type="number";priceInput.min="100";priceInput.max="5000000";priceInput.step="1";priceInput.placeholder="Example: 30000";priceInput.inputMode="numeric";priceInput.style.cssText="width:100%;box-sizing:border-box;padding:10px;border:1px solid #31594c;border-radius:8px;background:#10231d;color:#fff";priceLabel.append(priceInput);
     const list=document.createElement("div");list.id="ioneB2pVerifiedBookshops";list.style.cssText="display:grid;gap:7px";
     const reload=document.createElement("button");reload.type="button";reload.textContent="REFRESH VERIFIED BOOKSHOPS";
     reload.style.cssText="width:100%;padding:9px;border:1px solid #2a6b54;border-radius:9px;background:#102a20;color:#bffff0;font-weight:900;font-size:10px";
-    section.append(heading,note,list,reload);publish.parentNode.insertBefore(section,status);
+    section.append(heading,note,priceLabel,list,reload);publish.parentNode.insertBefore(section,status);
+    window.__ioneHardcoverConfig={price:0,shops:{}};
+    const capture=()=>{const shops={};list.querySelectorAll("[data-shop-id]").forEach(row=>{const check=row.querySelector('input[type="checkbox"]');if(!check?.checked)return;shops[check.value]={stock_quantity:Number(row.querySelector("[data-stock]")?.value||0),accepts_delivery:!!row.querySelector("[data-delivery]")?.checked,delivery_fee_tzs:Number(row.querySelector("[data-delivery-fee]")?.value||0)};});window.__ioneHardcoverConfig={price:Number(priceInput.value||0),shops};window.__ioneSelectedBookshopIds=Object.keys(shops);};
+    priceInput.addEventListener("input",capture);
     async function load(){
       list.replaceChildren();const loading=document.createElement("div");loading.textContent="Loading Authority-approved bookshops…";loading.style.cssText="font-size:11px;color:#9dbdaf";list.append(loading);
       try{
@@ -207,17 +232,24 @@
         list.replaceChildren();
         if(!shops.length){const empty=document.createElement("div");empty.textContent="No bookshops have been approved yet. You can still publish this book normally.";empty.style.cssText="padding:10px;border:1px dashed #31594c;border-radius:9px;color:#b9d7cc;font-size:11px;line-height:1.5";list.append(empty);window.__ioneSelectedBookshopIds=[];return;}
         shops.forEach(shop=>{
-          const label=document.createElement("label");label.style.cssText="display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid #31594c;border-radius:9px;background:#081b14;color:#eafff4;font-size:11px;line-height:1.45";
+          const row=document.createElement("div");row.dataset.shopId=String(shop.id);row.style.cssText="display:grid;gap:7px;padding:10px;border:1px solid #31594c;border-radius:9px;background:#081b14;color:#eafff4;font-size:11px;line-height:1.45";
+          const label=document.createElement("label");label.style.cssText="display:flex;align-items:flex-start;gap:9px";
           const check=document.createElement("input");check.type="checkbox";check.value=String(shop.id);check.style.cssText="appearance:auto!important;-webkit-appearance:checkbox!important;display:block!important;visibility:visible!important;opacity:1!important;position:static!important;width:22px!important;min-width:22px!important;height:22px!important;flex:0 0 22px!important;margin:0!important;accent-color:#00c995!important;cursor:pointer!important";
-          check.addEventListener("change",()=>{window.__ioneSelectedBookshopIds=Array.from(list.querySelectorAll('input[type="checkbox"]:checked')).map(x=>x.value);});
           const text=document.createElement("span");text.textContent=shop.shop_name+" • "+[shop.city,shop.region].filter(Boolean).join(", ")+"\n"+shop.phone_number;
-          label.append(check,text);list.append(label);
+          label.append(check,text);
+          const stock=document.createElement("input");stock.type="number";stock.min="1";stock.max="10000";stock.step="1";stock.placeholder="Copies already stocked at this shop";stock.dataset.stock="1";stock.style.cssText="width:100%;box-sizing:border-box;padding:8px;border:1px solid #31594c;border-radius:8px;background:#10231d;color:#fff";
+          const deliveryLabel=document.createElement("label");deliveryLabel.style.cssText="display:flex;gap:7px;align-items:center;color:#b9d7cc";
+          const delivery=document.createElement("input");delivery.type="checkbox";delivery.dataset.delivery="1";delivery.style.cssText="width:18px;height:18px;accent-color:#00c995";
+          const deliveryText=document.createElement("span");deliveryText.textContent="This shop can deliver to customers";deliveryLabel.append(delivery,deliveryText);
+          const fee=document.createElement("input");fee.type="number";fee.min="0";fee.max="1000000";fee.step="1";fee.value="0";fee.placeholder="Delivery fee (TZS)";fee.dataset.deliveryFee="1";fee.style.cssText="width:100%;box-sizing:border-box;padding:8px;border:1px solid #31594c;border-radius:8px;background:#10231d;color:#fff";
+          [check,stock,delivery,fee].forEach(el=>el.addEventListener("change",capture));
+          row.append(label,stock,deliveryLabel,fee);list.append(row);
         });
-        window.__ioneSelectedBookshopIds=[];
+        window.__ioneSelectedBookshopIds=[];capture();
       }catch(error){list.replaceChildren();const failed=document.createElement("div");failed.textContent=error?.message||"Could not load verified bookshops. You can retry or publish without selecting a shop.";failed.style.cssText="font-size:11px;color:#ffcf9b;line-height:1.5";list.append(failed);window.__ioneSelectedBookshopIds=[];}
     }
     reload.onclick=load;
-    publish.addEventListener("click",()=>{window.__ioneSelectedBookshopIds=Array.from(list.querySelectorAll('input[type="checkbox"]:checked')).map(x=>x.value);},true);
+    publish.addEventListener("click",()=>{capture();},true);
     await load();
   }
 
