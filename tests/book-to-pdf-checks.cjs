@@ -184,7 +184,7 @@ assert.match(manage, /action === "update"/);
 assert.match(controlsMigration, /payment_required boolean not null default true/);
 assert.match(html, /ione-bookshop-register\.js\?v=1/);
 assert.match(html, /ione-bookshop-authority\.js\?v=1/);
-assert.match(html, /ione-bookshops\.js\?v=49/);
+assert.match(html, /ione-bookshops\.js\?v=50/);
 assert.match(html, /REQUEST HARDCOVER/);
 assert.doesNotMatch(feature, /id="b2pInsight"/);
 assert.match(feature, /bookshop_ids:/);
