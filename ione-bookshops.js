@@ -239,7 +239,7 @@
           const check=document.createElement("input");check.type="checkbox";check.value=String(shop.id);check.style.cssText="appearance:auto!important;-webkit-appearance:checkbox!important;display:block!important;visibility:visible!important;opacity:1!important;position:static!important;width:22px!important;min-width:22px!important;height:22px!important;flex:0 0 22px!important;margin:0!important;accent-color:#00c995!important;cursor:pointer!important";
           const text=document.createElement("span");text.textContent=shop.shop_name+" • "+[shop.city,shop.region].filter(Boolean).join(", ")+"\n"+shop.phone_number;
           label.append(check,text);
-          const stock=document.createElement("input");stock.type="number";stock.min="1";stock.max="10000";stock.step="1";stock.placeholder="Copies already stocked at this shop";stock.dataset.stock="1";stock.style.cssText="width:100%;box-sizing:border-box;padding:8px;border:1px solid #31594c;border-radius:8px;background:#10231d;color:#fff";
+          const stock=document.createElement("input");stock.type="number";stock.min="1";stock.max="10000";stock.step="1";stock.placeholder="Initial copies physically stocked (0 if none)";stock.dataset.stock="1";stock.style.cssText="width:100%;box-sizing:border-box;padding:8px;border:1px solid #31594c;border-radius:8px;background:#10231d;color:#fff";
           const deliveryLabel=document.createElement("label");deliveryLabel.style.cssText="display:flex;gap:7px;align-items:center;color:#b9d7cc";
           const delivery=document.createElement("input");delivery.type="checkbox";delivery.dataset.delivery="1";delivery.style.cssText="width:18px;height:18px;accent-color:#00c995";
           const deliveryText=document.createElement("span");deliveryText.textContent="This shop can deliver to customers";deliveryLabel.append(delivery,deliveryText);
@@ -267,7 +267,7 @@
     const savePrice=document.createElement("button");savePrice.type="button";savePrice.textContent="PUBLISH PRICE";
     savePrice.style.cssText="padding:8px 10px;border:1px solid #426d5c;border-radius:8px;background:#102b22;color:#eafff3;font-size:10px;font-weight:900";
     priceRow.append(priceInput,savePrice);
-    const priceNote=document.createElement("div");priceNote.style.cssText="font-size:10px;color:#9dbdaf;line-height:1.4";priceNote.textContent="Set 0 to turn off hardcover sales. New prices apply only to future orders.";
+    const priceNote=document.createElement("div");priceNote.style.cssText="font-size:10px;color:#9dbdaf;line-height:1.4";priceNote.textContent="Set 0 to turn off hardcover sales. New prices apply only to future orders. Add later copies from My Books without resetting sold or reserved stock.";
     const earnings=document.createElement("div");earnings.style.cssText="font-size:11px;line-height:1.5;color:#bfffe0;padding:8px;border:1px solid #284c3e;border-radius:8px;background:#081b14";earnings.textContent="Loading hardcover sales and your earnings…";
     const list=document.createElement("div");list.style.cssText="display:grid;gap:7px";
     section.append(heading,status,priceRow,priceNote,earnings,list);card.appendChild(section);
