@@ -342,7 +342,7 @@
       data.forEach(shop=>{
         const row=document.createElement("div");row.className="ione-bsh-shop";
         const name=document.createElement("strong");name.textContent=shop.shop_name+(shop.is_active?" • ACTIVE":" • HIDDEN");
-        const detail=document.createElement("span");detail.textContent=shop.phone_number+" • "+[shop.address,shop.city,shop.region].filter(Boolean).join(", ")+" • Stock "+Number(shop.available_stock||0)+"/"+Number(shop.stock_quantity||0)+ • Customer-arranged I|ONE delivery after payment;
+        const detail=document.createElement("span");detail.textContent=shop.phone_number+" • "+[shop.address,shop.city,shop.region].filter(Boolean).join(", ")+" • Stock "+Number(shop.available_stock||0)+"/"+Number(shop.stock_quantity||0)+" • Customer-arranged I|ONE delivery after payment";
         const stockRow=document.createElement("div");stockRow.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px";
         const stockInput=document.createElement("input");stockInput.type="number";stockInput.min="1";stockInput.max="10000";stockInput.step="1";stockInput.placeholder="Additional copies to add";
         const addStock=document.createElement("button");addStock.type="button";addStock.textContent="ADD STOCK";addStock.style.cssText="padding:8px 10px;border:1px solid #426d5c;border-radius:8px;background:#102b22;color:#eafff3;font-size:10px;font-weight:900";
