@@ -258,7 +258,8 @@ const hardcoverFulfilment = fs.readFileSync("supabase/functions/ione-hardcover-f
 assert.match(hardcoverDeliveryMigration, /ione_hardcover_delivery_requests/);
 assert.match(hardcoverFulfilment, /active_drivers/);
 assert.match(hardcoverFulfilment, /request_delivery/);
-assert.match(hardcoverFulfilment, /collection_requested_at/);\nassert.match(hardcoverFulfilment, /DARSMS_API_KEY/);
+assert.match(hardcoverFulfilment, /collection_requested_at/);
+assert.match(hardcoverFulfilment, /DARSMS_API_KEY/);
 console.log("PASS: isolated hardcover price, stock, FastLipa checkout, verified SMS and earnings ledger wiring");
 
 const chapchap = fs.readFileSync("chapchap.js", "utf8");
