@@ -96,25 +96,15 @@
       const requestToken = uuid();
       const fields = [
         input("Full Name / Jina kamili", "customer_name", "Your full name", 120),
-        input("Mobile Money Number / Namba ya malipo", "customer_phone", "07XXXXXXXX", 20, "tel"),
-        input("Region / Mkoa", "region", "Your region", 100),
-        input("City or Town / Mji", "city", "Your city or town", 100),
-        input("Area or Street / Eneo au Mtaa", "area", "Your area or street", 160),
-        input("House Number / Namba ya nyumba", "house_number", "House number", 80),
-        input("Additional Note (optional) / Maelezo ya ziada", "delivery_note", "Delivery or collection note", 300, "textarea")
+        input("Mobile Number / Namba ya simu", "customer_phone", "07XXXXXXXX", 20, "tel")
       ];
       fields.forEach(f => form.appendChild(f.wrap));
       const quantity = input("Number of copies / Idadi ya vitabu", "quantity", "1", 2, "number");
       quantity.el.min = "1"; quantity.el.max = String(Math.min(50, Number(shop.available_stock || 1))); quantity.el.step = "1"; quantity.el.value = "1";
       form.appendChild(quantity.wrap);
-      const deliveryWrap = document.createElement("div"); deliveryWrap.className = "ibm-field";
-      const deliveryLabel = document.createElement("label"); deliveryLabel.textContent = "Fulfilment / Namna ya kupokea";
-      const deliverySelect = document.createElement("select"); deliverySelect.style.cssText = "width:100%;padding:11px;border:1px solid #31594c;border-radius:9px;background:#10231d;color:#fff;font:inherit";
-      [["collection","Collect at bookshop — FREE"],...(shop.accepts_delivery ? [["delivery","Deliver to my address — TZS "+Number(shop.delivery_fee_tzs||0).toLocaleString("en-US")]] : [])].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;deliverySelect.append(o);});
-      deliveryWrap.append(deliveryLabel,deliverySelect);form.append(deliveryWrap);
       const totalNote = document.createElement("div"); totalNote.className = "ibm-note";
-      const updateTotal = () => { const q=Math.max(1,Math.min(Number(quantity.el.value||1),Number(quantity.el.max||50)));const deliveryFee=deliverySelect.value==="delivery"?Number(shop.delivery_fee_tzs||0):0;totalNote.textContent="Book price: TZS "+Number(book.hardcoverPrice||0).toLocaleString("en-US")+" × "+q+" + delivery TZS "+deliveryFee.toLocaleString("en-US")+" = TZS "+(Number(book.hardcoverPrice||0)*q+deliveryFee).toLocaleString("en-US"); };
-      quantity.el.addEventListener("input",updateTotal);deliverySelect.addEventListener("change",updateTotal);updateTotal();form.append(totalNote);
+      const updateTotal = () => { const q=Math.max(1,Math.min(Number(quantity.el.value||1),Number(quantity.el.max||50)));totalNote.textContent="Hardcover price: TZS "+Number(book.hardcoverPrice||0).toLocaleString("en-US")+" × "+q+" = TZS "+(Number(book.hardcoverPrice||0)*q).toLocaleString("en-US")+". Delivery or collection is chosen after payment."; };
+      quantity.el.addEventListener("input",updateTotal);updateTotal();form.append(totalNote);
       const submit = document.createElement("button"); submit.type = "submit"; submit.className = "ibm-submit"; submit.textContent = "PAY WITH FASTLIPA";
       form.appendChild(submit);
       form.onsubmit = async event => {
@@ -126,10 +116,7 @@
           const result = await heavensSupabase.functions.invoke("ione-hardcover-payment", { body: {
             book_id: String(book.supabaseId), bookshop_id: String(shop.id),
             customer_name: clean(values.customer_name, 120), customer_phone: clean(values.customer_phone, 20),
-            quantity: Number(quantity.el.value || 1), delivery_method: deliverySelect.value,
-            delivery_region: clean(values.region, 100), delivery_city: clean(values.city, 100),
-            delivery_area: clean(values.area, 160), delivery_address: clean(values.house_number, 80),
-            delivery_note: clean(values.delivery_note, 300)
+            quantity: Number(quantity.el.value || 1), delivery_method: "collection"
           }});
           if (result.error || !result.data?.success) throw new Error(result.data?.error || result.error?.message || "Could not start FastLipa checkout.");
           form.remove(); shopList.replaceChildren();
@@ -138,7 +125,12 @@
           const successText = document.createElement("small"); successText.textContent = "Complete the mobile-money payment prompt on " + values.customer_phone + ". Your order is not confirmed until FastLipa verifies payment.";
           const reference = document.createElement("small"); reference.textContent = "Order reference: " + result.data.reference + " • Total: TZS " + Number(result.data.amount_tzs).toLocaleString("en-US");
           success.append(successTitle, successText, reference); shopList.appendChild(success);
-          status.textContent = "Waiting for verified FastLipa payment. The selected bookshop and author will receive SMS only after successful confirmation.";
+          status.textContent = "Waiting for FastLipa confirmation. Once payment is verified, choose free bookshop collection or request an active I|ONE boda/bajaji delivery. Delivery is arranged separately with the driver.";
+          const fulfil = document.createElement("button"); fulfil.type="button"; fulfil.className="ibm-submit"; fulfil.textContent="CHECK PAYMENT & CHOOSE COLLECTION / DELIVERY";
+          fulfil.onclick=()=>checkPaidOrder(result.data.order_id, book, shop, values, status, shopList, fulfil);
+          shopList.appendChild(fulfil);
+          const pollUntilPaid=async()=>{for(let attempt=0;attempt<24&&modal?.isConnected;attempt++){await new Promise(resolve=>setTimeout(resolve,5000));if(!modal?.isConnected)return;try{const paid=await invokeFulfilment({action:"my_orders",order_id:result.data.order_id});if(paid.orders?.some(o=>o.payment_status==="paid")){await renderPaidFulfilment(paid.orders.find(o=>o.payment_status==="paid"),book,shop,status,shopList);return;}}catch(_){}}};
+          pollUntilPaid();
           const done = document.createElement("button"); done.type = "button"; done.className = "ibm-submit"; done.textContent = "DONE"; done.onclick = closeModal; shopList.appendChild(done);
         } catch (error) {
           status.classList.add("error"); status.textContent = error?.message || "Could not submit your request.";
@@ -245,6 +237,38 @@
     },true);
   }
 
+  async function invokeFulfilment(body){
+    await ensureHeavensAnonymousSession();
+    const result=await heavensSupabase.functions.invoke("ione-hardcover-fulfilment",{body});
+    if(result.error||!result.data?.success)throw new Error(result.data?.error||result.error?.message||"Could not load hardcover fulfilment.");
+    return result.data;
+  }
+  async function checkPaidOrder(orderId,book,shop,values,status,shopList,button){
+    button.disabled=true;status.textContent="Checking FastLipa payment confirmation…";
+    try{const result=await invokeFulfilment({action:"my_orders",order_id:orderId});const order=(result.orders||[]).find(o=>o.id===orderId);
+      if(!order||order.payment_status!=="paid"){status.textContent="Payment is not confirmed yet. Complete the FastLipa prompt and check again.";button.disabled=false;return;}
+      await renderPaidFulfilment(order,book,shop,status,shopList);
+    }catch(error){status.classList.add("error");status.textContent=error.message;button.disabled=false;}
+  }
+  async function renderPaidFulfilment(order,book,shop,status,shopList){
+    shopList.replaceChildren();status.classList.remove("error");status.textContent="Payment confirmed. Choose how you want to receive your book.";
+    const collection=document.createElement("button");collection.type="button";collection.className="ibm-submit";collection.textContent="COLLECT FROM BOOKSHOP — FREE";
+    collection.onclick=async()=>{collection.disabled=true;try{const r=await invokeFulfilment({action:"collect",order_id:order.id});status.textContent=r.message||"The bookshop has been notified. You can collect your book for free.";collection.textContent="COLLECTION REQUEST SENT";}catch(e){status.classList.add("error");status.textContent=e.message;collection.disabled=false;}};
+    const delivery=document.createElement("button");delivery.type="button";delivery.className="ibm-submit";delivery.style.marginTop="9px";delivery.textContent="REQUEST DELIVERY";
+    delivery.onclick=async()=>{delivery.disabled=true;try{const r=await invokeFulfilment({action:"active_drivers"});renderDriverChoices(order,r.drivers||[],status,shopList);}catch(e){status.classList.add("error");status.textContent=e.message;delivery.disabled=false;}};
+    shopList.append(collection,delivery);
+  }
+  function renderDriverChoices(order,drivers,status,shopList){
+    shopList.replaceChildren();const back=document.createElement("button");back.type="button";back.className="ibm-shop";back.textContent="← Back to collection / delivery";back.onclick=()=>{renderPaidFulfilment(order,{}, {},status,shopList);};
+    const note=document.createElement("div");note.className="ibm-note";note.textContent="Choose an active approved boda-boda or bajaj driver. Enter your exact delivery location. The driver will contact you to agree on the delivery price; delivery is paid separately.";
+    const form=document.createElement("form");const fields=[input("Full Name / Jina kamili","customer_name","Your full name",120),input("Phone Number / Namba ya simu","customer_phone","07XXXXXXXX",20,"tel"),input("Region / Mkoa","region","Region",100),input("City / Mji","city","Town or city",100),input("Area / Mtaa","area","Street or area",160),input("House Number / Namba ya nyumba","house_number","House or plot number",80),input("Landmark / Maelezo ya kufika (optional)","note","Nearby landmark",240,"textarea")];fields.forEach(x=>form.append(x.wrap));
+    const select=document.createElement("select");select.className="ibm-shop";select.required=true;const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Select an active driver";select.append(placeholder);
+    drivers.filter(d=>d.availability==="active"&&(d.service_types||[]).some(t=>t==="boda"||t==="bajaji")).forEach(d=>{const o=document.createElement("option");o.value=d.id;o.textContent=d.driver_name+" • "+(d.service_types||[]).filter(t=>t==="boda"||t==="bajaji").map(t=>t==="boda"?"Boda boda":"Bajaji").join(" / ")+" • "+d.operating_area;select.append(o);});
+    if(select.options.length===1){const empty=document.createElement("div");empty.className="ibm-shop";empty.textContent="No active approved boda-boda or bajaj drivers are available right now. Please try again later.";shopList.append(back,note,empty);return;}
+    form.append(select);const submit=document.createElement("button");submit.type="submit";submit.className="ibm-submit";submit.textContent="SEND DELIVERY REQUEST";form.append(submit);
+    form.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(fields.map(x=>[x.el.name,x.el.value]));if(!phoneValid(v.customer_phone)){status.classList.add("error");status.textContent="Enter a valid Tanzania phone number.";return;}submit.disabled=true;try{const result=await invokeFulfilment({action:"request_delivery",order_id:order.id,driver_id:select.value,customer_name:clean(v.customer_name,120),customer_phone:clean(v.customer_phone,20),region:clean(v.region,100),city:clean(v.city,100),area:clean(v.area,160),house_number:clean(v.house_number,80),note:clean(v.note,240)});shopList.replaceChildren();const info=document.createElement("div");info.className="ibm-shop";const title=document.createElement("strong");title.textContent="Delivery request sent";const details=document.createElement("small");details.textContent=result.message+" Driver: "+result.driver.driver_name+" • "+result.driver.phone_number+". Contact the driver to agree on the delivery price.";info.append(title,details);shopList.append(info);status.textContent="Your bookshop has been notified that the book is being collected for delivery."; }catch(error){status.classList.add("error");status.textContent=error.message;submit.disabled=false;}};
+    shopList.append(back,note,form);
+  }
   async function enhancePublishPanel(panel) {
     if (panel.dataset.bookshopsEnhanced) return;
     const publish=panel.querySelector("#b2pPublish"),status=panel.querySelector("#b2pStatus");
@@ -253,7 +277,7 @@
     const section=document.createElement("section");section.className="ione-b2p-shop-section";
     const heading=document.createElement("strong");heading.textContent="HARDCOVER DISTRIBUTION • OPTIONAL";
     heading.style.cssText="display:block;color:#bfffe8;font-size:12px;margin-bottom:6px";
-    const note=document.createElement("div");note.textContent="Set a separate hardcover price and select approved bookshops that already hold physical copies. Customers can only pay when price, shop and stock are published.";
+    const note=document.createElement("div");note.textContent="Set a separate hardcover price and select approved bookshops that physically hold copies. Delivery is arranged by customers through I|ONE Ride Hailing after payment; no delivery price is set here.";
     note.style.cssText="font-size:11px;line-height:1.45;color:#9dbdaf;margin-bottom:9px";
     const priceLabel=document.createElement("label");priceLabel.textContent="HARDCOVER SELLING PRICE (TZS)";priceLabel.style.cssText="display:grid;gap:5px;font-size:11px;color:#b9d7cc;font-weight:800;margin:8px 0";
     const priceInput=document.createElement("input");priceInput.type="number";priceInput.min="100";priceInput.max="5000000";priceInput.step="1";priceInput.placeholder="Example: 30000";priceInput.inputMode="numeric";priceInput.style.cssText="width:100%;box-sizing:border-box;padding:10px;border:1px solid #31594c;border-radius:8px;background:#10231d;color:#fff";priceLabel.append(priceInput);
@@ -262,7 +286,7 @@
     reload.style.cssText="width:100%;padding:9px;border:1px solid #2a6b54;border-radius:9px;background:#102a20;color:#bffff0;font-weight:900;font-size:10px";
     section.append(heading,note,priceLabel,list,reload);publish.parentNode.insertBefore(section,status);
     window.__ioneHardcoverConfig={price:0,shops:{}};
-    const capture=()=>{const shops={};list.querySelectorAll("[data-shop-id]").forEach(row=>{const check=row.querySelector('input[type="checkbox"]');if(!check?.checked)return;shops[check.value]={stock_quantity:Number(row.querySelector("[data-stock]")?.value||0),accepts_delivery:!!row.querySelector("[data-delivery]")?.checked,delivery_fee_tzs:Number(row.querySelector("[data-delivery-fee]")?.value||0)};});window.__ioneHardcoverConfig={price:Number(priceInput.value||0),shops};window.__ioneSelectedBookshopIds=Object.keys(shops);};
+    const capture=()=>{const shops={};list.querySelectorAll("[data-shop-id]").forEach(row=>{const check=row.querySelector('input[type="checkbox"]');if(!check?.checked)return;shops[check.value]={stock_quantity:Number(row.querySelector("[data-stock]")?.value||0),accepts_delivery:false,delivery_fee_tzs:0};});window.__ioneHardcoverConfig={price:Number(priceInput.value||0),shops};window.__ioneSelectedBookshopIds=Object.keys(shops);};
     priceInput.addEventListener("input",capture);
     async function load(){
       list.replaceChildren();const loading=document.createElement("div");loading.textContent="Loading Authority-approved bookshops…";loading.style.cssText="font-size:11px;color:#9dbdaf";list.append(loading);
@@ -280,12 +304,8 @@
           const text=document.createElement("span");text.textContent=shop.shop_name+" • "+[shop.city,shop.region].filter(Boolean).join(", ")+"\n"+shop.phone_number;
           label.append(check,text);
           const stock=document.createElement("input");stock.type="number";stock.min="1";stock.max="10000";stock.step="1";stock.placeholder="Initial copies physically stocked (0 if none)";stock.dataset.stock="1";stock.style.cssText="width:100%;box-sizing:border-box;padding:8px;border:1px solid #31594c;border-radius:8px;background:#10231d;color:#fff";
-          const deliveryLabel=document.createElement("label");deliveryLabel.style.cssText="display:flex;gap:7px;align-items:center;color:#b9d7cc";
-          const delivery=document.createElement("input");delivery.type="checkbox";delivery.dataset.delivery="1";delivery.style.cssText="width:18px;height:18px;accent-color:#00c995";
-          const deliveryText=document.createElement("span");deliveryText.textContent="This shop can deliver to customers";deliveryLabel.append(delivery,deliveryText);
-          const fee=document.createElement("input");fee.type="number";fee.min="0";fee.max="1000000";fee.step="1";fee.value="0";fee.placeholder="Delivery fee (TZS)";fee.dataset.deliveryFee="1";fee.style.cssText="width:100%;box-sizing:border-box;padding:8px;border:1px solid #31594c;border-radius:8px;background:#10231d;color:#fff";
-          [check,stock,delivery,fee].forEach(el=>el.addEventListener("change",capture));
-          row.append(label,stock,deliveryLabel,fee);list.append(row);
+          [check,stock].forEach(el=>el.addEventListener("change",capture));
+          row.append(label,stock);list.append(row);
         });
         window.__ioneSelectedBookshopIds=[];capture();
       }catch(error){list.replaceChildren();const failed=document.createElement("div");failed.textContent=error?.message||"Could not load verified bookshops. You can retry or publish without selecting a shop.";failed.style.cssText="font-size:11px;color:#ffcf9b;line-height:1.5";list.append(failed);window.__ioneSelectedBookshopIds=[];}
@@ -322,7 +342,7 @@
       data.forEach(shop=>{
         const row=document.createElement("div");row.className="ione-bsh-shop";
         const name=document.createElement("strong");name.textContent=shop.shop_name+(shop.is_active?" • ACTIVE":" • HIDDEN");
-        const detail=document.createElement("span");detail.textContent=shop.phone_number+" • "+[shop.address,shop.city,shop.region].filter(Boolean).join(", ")+" • Stock "+Number(shop.available_stock||0)+"/"+Number(shop.stock_quantity||0)+(shop.accepts_delivery?" • Delivery TZS "+Number(shop.delivery_fee_tzs||0).toLocaleString("en-US"):" • Collection only");
+        const detail=document.createElement("span");detail.textContent=shop.phone_number+" • "+[shop.address,shop.city,shop.region].filter(Boolean).join(", ")+" • Stock "+Number(shop.available_stock||0)+"/"+Number(shop.stock_quantity||0)+ • Customer-arranged I|ONE delivery after payment;
         const stockRow=document.createElement("div");stockRow.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px";
         const stockInput=document.createElement("input");stockInput.type="number";stockInput.min="1";stockInput.max="10000";stockInput.step="1";stockInput.placeholder="Additional copies to add";
         const addStock=document.createElement("button");addStock.type="button";addStock.textContent="ADD STOCK";addStock.style.cssText="padding:8px 10px;border:1px solid #426d5c;border-radius:8px;background:#102b22;color:#eafff3;font-size:10px;font-weight:900";
