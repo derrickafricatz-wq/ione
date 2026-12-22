@@ -184,7 +184,7 @@ assert.match(manage, /action === "update"/);
 assert.match(controlsMigration, /payment_required boolean not null default true/);
 assert.match(html, /ione-bookshop-register\.js\?v=1/);
 assert.match(html, /ione-bookshop-authority\.js\?v=1/);
-assert.match(html, /ione-bookshops\.js\?v=51/);
+assert.match(html, /ione-bookshops\.js\?v=53/);
 assert.match(html, /REQUEST HARDCOVER/);
 assert.doesNotMatch(feature, /id="b2pInsight"/);
 assert.match(feature, /bookshop_ids:/);
@@ -233,7 +233,7 @@ const hardcoverMigration = fs.readFileSync("supabase/migrations/20261221204300_i
 assert.match(hardcover, /hardcoverPrice/);
 assert.match(hardcover, /PAY WITH FASTLIPA/);
 assert.match(hardcover, /available_stock/);
-assert.match(hardcover, /delivery_fee_tzs/);
+assert.match(hardcover, /delivery_fee_tzs/);\nassert.match(hardcover, /COLLECT FROM BOOKSHOP — FREE/);\nassert.match(hardcover, /REQUEST DELIVERY/);\nassert.match(hardcover, /ione-hardcover-fulfilment/);\nassert.match(hardcover, /house_number/);\nassert.match(hardcover, /service_type:serviceType/);\nassert.doesNotMatch(hardcover, /Delivery fee \\(TZS\\)/);\nassert.doesNotMatch(hardcover, /This shop can deliver to customers/);
 assert.match(hardcover, /ione-hardcover-payment/);
 assert.match(feature, /hardcover_price_tzs/);
 assert.match(feature, /hardcover_shops/);
@@ -245,7 +245,7 @@ assert.match(hardcoverWebhook, /X-FastLipa-Signature/);
 assert.match(hardcoverWebhook, /ione_hardcover_earnings/);
 assert.match(hardcoverWebhook, /hardcover_shop_paid/);
 assert.match(hardcoverMigration, /ione_hardcover_orders/);
-assert.match(hardcoverMigration, /ione_hardcover_payouts/);
+assert.match(hardcoverMigration, /ione_hardcover_payouts/);\nconst hardcoverDeliveryMigration = fs.readFileSync("supabase/migrations/20261222140500_ione_hardcover_post_payment_ride_hailing.sql", "utf8");\nconst hardcoverFulfilment = fs.readFileSync("supabase/functions/ione-hardcover-fulfilment/index.ts", "utf8");\nassert.match(hardcoverDeliveryMigration, /ione_hardcover_delivery_requests/);\nassert.match(hardcoverFulfilment, /active_drivers/);\nassert.match(hardcoverFulfilment, /request_delivery/);\nassert.match(hardcoverFulfilment, /collection_requested_at/);\nassert.match(hardcoverFulfilment, /DARSMS_API_KEY/);
 console.log("PASS: isolated hardcover price, stock, FastLipa checkout, verified SMS and earnings ledger wiring");
 
 const chapchap = fs.readFileSync("chapchap.js", "utf8");
