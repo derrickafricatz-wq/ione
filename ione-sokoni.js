@@ -2013,7 +2013,28 @@ if (order.status === "new" || order.status === "accepted") {
       event.preventDefault();
       open(tile.id === "openRideHailing");
     }, true);
-    installAuthorityDashboard();
+    // Authority Press is injected only after its unlock flow builds the panel.
+    // The old one-shot call ran at DOMContentLoaded, before that host existed,
+    // so the rider approval section was silently never mounted.
+    const ensureAuthorityDashboard = () => {
+      const installed = !!document.getElementById("ioneSokoniAuthoritySection");
+      if (!installed) installAuthorityDashboard();
+      if (document.getElementById("ioneSokoniAuthoritySection")) {
+        if (window.__ioneSokoniAuthorityObserver) {
+          window.__ioneSokoniAuthorityObserver.disconnect();
+          window.__ioneSokoniAuthorityObserver = null;
+        }
+        if (!window.__ioneSokoniAuthorityInitialLoad) {
+          window.__ioneSokoniAuthorityInitialLoad = true;
+          window.setTimeout(() => loadAuthorityDashboard(), 0);
+        }
+      }
+    };
+    ensureAuthorityDashboard();
+    if (!document.getElementById("ioneSokoniAuthoritySection") && !window.__ioneSokoniAuthorityObserver) {
+      window.__ioneSokoniAuthorityObserver = new MutationObserver(ensureAuthorityDashboard);
+      window.__ioneSokoniAuthorityObserver.observe(document.documentElement, { childList: true, subtree: true });
+    }
     try {
       const pushParams=new URLSearchParams(window.location.search);
       if (pushParams.get("ionePushDestination") === "sokoni") {
