@@ -197,17 +197,53 @@
       if (!button) return;
       button.textContent = "REQUEST HARDCOVER";
       const availableShops = cachedShops.get(id) || [];
-      button.hidden = !!book?._metadataOnly || !id || !(cachedPrices.get(id) >= 100) || !availableShops.length;
+      button.hidden = !!book?._metadataOnly || !id || !(cachedPrices.get(id) >= 100);
       button.disabled = button.hidden;
-      button.onclick = event => {
-        event.preventDefault(); event.stopPropagation();
-        if (button.disabled) return;
-        showModal({...book, hardcoverPrice:cachedPrices.get(id)}, cachedShops.get(id) || [], shopLoadError);
-      };
+      button.onclick = null;
+      button.setAttribute("aria-label","Request a hardcover copy of "+String(book?.title||"this book"));
     });
+  }
+  async function loadBookshopsForBook(bookId){
+    const id=String(bookId||"").trim();
+    if(!id)throw new Error("This book is missing its published I|ONE book ID.");
+    await ensureHeavensAnonymousSession();
+    const [{data:links,error:linkError},{data:books,error:bookError}]=await Promise.all([
+      heavensSupabase.from("ione_bookshops").select("id,book_id,registry_id,shop_name,phone_number,region,city,address,directions,available_stock,delivery_fee_tzs,accepts_delivery").eq("book_id",id).eq("is_active",true).gt("available_stock",0),
+      heavensSupabase.from("heavens_books").select("id,hardcover_enabled,hardcover_price_tzs").eq("id",id).maybeSingle()
+    ]);
+    if(linkError||bookError)throw linkError||bookError||new Error("Could not load this book's hardcover price.");
+    const price=Number(books?.hardcover_price_tzs||0);
+    if(!books?.hardcover_enabled||price<100)throw new Error("The author has not currently published a hardcover price for this book.");
+    const verified=await heavensSupabase.functions.invoke("ione-bookshop-registry",{body:{action:"verified_list"}});
+    if(verified.error||!verified.data?.success)throw new Error(verified.data?.error||verified.error?.message||"Could not verify approved bookshops.");
+    const approved=new Set((verified.data.bookshops||[]).map(shop=>String(shop.id)));
+    return {price,shops:(links||[]).filter(shop=>approved.has(String(shop.registry_id)))};
   }
   function scheduleScan() { clearTimeout(scanTimer); scanTimer = setTimeout(scanStorefront, 180); }
   window.ioneBookshopsRefresh = () => { lastSignature = ""; scheduleScan(); };
+  if(!window.__ioneHardcoverClickDelegation){
+    window.__ioneHardcoverClickDelegation=true;
+    document.addEventListener("click",async event=>{
+      const button=event.target?.closest?.("#heavensBookstore .hb-card .hb-hardcopy-btn");
+      if(!button)return;
+      event.preventDefault();event.stopPropagation();
+      if(button.__ioneOpening)return;
+      const card=button.closest(".hb-card"),book=card?.__ioneBook;
+      if(!book||book._metadataOnly){return;}
+      button.__ioneOpening=true;button.disabled=true;
+      const original=button.textContent;button.textContent="LOADING BOOKSHOPS…";
+      try{
+        const bookId=String(book.supabaseId||book.id||"").trim();
+        const result=await loadBookshopsForBook(bookId);
+        showModal({...book,supabaseId:bookId,hardcoverPrice:result.price},result.shops);
+      }catch(error){
+        showModal(book,[],error?.message||"Bookshop availability could not be loaded. Please try again.");
+      }finally{
+        button.__ioneOpening=false;
+        if(button.isConnected){button.disabled=false;button.textContent=original;}
+      }
+    },true);
+  }
 
   async function enhancePublishPanel(panel) {
     if (panel.dataset.bookshopsEnhanced) return;
