@@ -184,7 +184,7 @@ assert.match(manage, /action === "update"/);
 assert.match(controlsMigration, /payment_required boolean not null default true/);
 assert.match(html, /ione-bookshop-register\.js\?v=1/);
 assert.match(html, /ione-bookshop-authority\.js\?v=1/);
-assert.match(html, /ione-bookshops\.js\?v=50/);
+assert.match(html, /ione-bookshops\.js\?v=51/);
 assert.match(html, /REQUEST HARDCOVER/);
 assert.doesNotMatch(feature, /id="b2pInsight"/);
 assert.match(feature, /bookshop_ids:/);
@@ -277,3 +277,8 @@ console.log("PASS: current shop approval and registered SMS recipient checks");
 assert.match(hardcover, /ione-bookshop-registry/);
 assert.match(hardcover, /verified_list/);
 console.log("PASS: storefront uses the approved-bookshop endpoint without exposing registry records");
+
+assert.match(hardcover, /__ioneHardcoverClickDelegation/);
+assert.match(hardcover, /loadBookshopsForBook/);
+assert.match(hardcover, /card\.__ioneBook\?\.id/);
+console.log("PASS: Request Hardcover opens through delegated click and resolves published book IDs");
