@@ -825,19 +825,18 @@ Deno.serve(async (req) => {
     }
 
     if (action === "public_riders") {
-      const now = Date.now();
-      const freshSince = new Date(now - 3 * 60 * 1000).toISOString();
-      // Show every Authority-approved rider whose manually granted access is still valid.
-      // Availability only changes the displayed status; trip matching keeps its stricter
-      // available + recent-heartbeat checks, so offline riders cannot accept live requests.
+      const now = new Date().toISOString();
+      // Explicit rider choice is the source of truth. Browser heartbeat throttling
+      // must not silently switch an activated rider off.
       const { data, error } = await admin.from("ione_sokoni_riders")
         .select("id,rider_name,vehicle_type,profile_path,available,last_seen_at,access_payment_confirmed,access_expires_at")
-        .eq("status", "active").eq("access_payment_confirmed", true).gt("access_expires_at", new Date(now).toISOString())
-        .order("available", { ascending: false }).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(100);
+        .eq("status", "active").eq("access_payment_confirmed", true).gt("access_expires_at", now)
+        .eq("available", true)
+        .order("last_seen_at", { ascending: false, nullsFirst: false }).limit(100);
       if (error) return json({ success: false, error: "Could not load the verified rider board." }, 500);
       const riders = (data || []).map((rider: any) => ({
         id: rider.id, rider_name: rider.rider_name, vehicle_type: rider.vehicle_type || "boda",
-        available: rider.available === true && !!rider.last_seen_at && Date.parse(rider.last_seen_at) > Date.parse(freshSince),
+        available: true,
         profile_url: rider.profile_path ? admin.storage.from("ione-sokoni-rider-profiles").getPublicUrl(rider.profile_path).data?.publicUrl || null : null
       }));
       return json({ success: true, riders });
