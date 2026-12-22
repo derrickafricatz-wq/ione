@@ -1,5 +1,5 @@
 {
-  "version": "1.0.465",
-  "message": "Reuse rider registration profile photo after approval",
+  "version": "1.0.466",
+  "message": "Rider activation remains on until the rider selects NOT ACTIVE; customers see active riders only.",
   "force": true
 }
