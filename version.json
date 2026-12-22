@@ -1,5 +1,5 @@
 {
-  "version": "1.0.459",
-  "message": "Fix Request Hardcover click and live bookshop lookup",
+  "version": "1.0.460",
+  "message": "Add post-payment hardcover collection and Ride Hailing delivery",
   "force": true
 }
