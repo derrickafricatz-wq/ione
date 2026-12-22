@@ -131,7 +131,6 @@
           shopList.appendChild(fulfil);
           const pollUntilPaid=async()=>{for(let attempt=0;attempt<24&&modal?.isConnected;attempt++){await new Promise(resolve=>setTimeout(resolve,5000));if(!modal?.isConnected)return;try{const paid=await invokeFulfilment({action:"my_orders",order_id:result.data.order_id});if(paid.orders?.some(o=>o.payment_status==="paid")){await renderPaidFulfilment(paid.orders.find(o=>o.payment_status==="paid"),book,shop,status,shopList);return;}}catch(_){}}};
           pollUntilPaid();
-          const done = document.createElement("button"); done.type = "button"; done.className = "ibm-submit"; done.textContent = "DONE"; done.onclick = closeModal; shopList.appendChild(done);
         } catch (error) {
           status.classList.add("error"); status.textContent = error?.message || "Could not submit your request.";
           submit.disabled = false;
