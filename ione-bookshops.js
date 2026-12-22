@@ -163,7 +163,7 @@
     const grid = document.querySelector("#heavensBookstore .hb-grid");
     if (!grid || !heavensSupabase) return;
     const cards = Array.from(grid.querySelectorAll(".hb-card"));
-    const ids = cards.map(card => String(card.__ioneBook?.supabaseId || "")).filter(Boolean);
+    const ids = cards.map(card => String(card.__ioneBook?.supabaseId || card.__ioneBook?.id || "")).filter(Boolean);
     const signature = ids.join("|");
     if (signature && signature !== lastSignature) {
       lastSignature = signature;
