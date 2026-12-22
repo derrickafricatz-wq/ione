@@ -313,7 +313,7 @@
         <div id="isRiderDashboard" class="is-boda-panel is-boda-dashboard" style="display:none;margin-top:16px">
           <h3>Eneo la dereva</h3>
           <div class="is-status" id="isRiderStatus" role="status" aria-live="polite"></div>
-          <button class="is-button" type="button" id="isRiderAvailability">Washa upatikanaji</button>
+          <button class="is-button" type="button" id="isRiderActivate">ACTIVATE</button><button class="is-button" type="button" id="isRiderDeactivate">NOT ACTIVE</button>
           <p class="is-muted" style="margin:12px 0">Picha uliyowasilisha wakati wa usajili ndiyo picha yako ya wasifu inayoonekana kwa wateja baada ya Authority Press kuthibitisha maombi yako. Huhitaji kuipakia tena.</p>
           <button class="is-button" type="button" id="isRefreshOpenTrips">Sasisha maombi ya safari</button>
           <div class="is-vendors" id="isOpenTrips"></div>
@@ -1056,8 +1056,11 @@ if (order.status === "new" || order.status === "accepted") {
       $("isRiderDashboard").style.display = data.rider ? "block" : "none";
       if (data.rider) {
         currentRiderId = data.rider.id;
-        $("isRiderAvailability").dataset.available = String(!!data.rider.available);
-        $("isRiderAvailability").textContent = data.rider.available ? "Zima upatikanaji" : "Washa upatikanaji";
+        const isAvailable = data.rider.available === true;
+        $("isRiderActivate").disabled = isAvailable;
+        $("isRiderDeactivate").disabled = !isAvailable;
+        $("isRiderActivate").textContent = isAvailable ? "ACTIVE ✓" : "ACTIVATE";
+        $("isRiderDeactivate").textContent = isAvailable ? "NOT ACTIVE" : "CURRENTLY NOT ACTIVE";
         const vehicleLabel = data.rider.vehicle_type === "bajaji" ? "Bajaji" : "Boda Boda";
         setStatus("isRiderStatus", data.rider.status === "active" ? (data.rider.available ? "Umeidhinishwa (" + vehicleLabel + ") na upo tayari kupokea safari." : "Umeidhinishwa (" + vehicleLabel + "). Washa upatikanaji ukiwa tayari.") : "Akaunti yako imesimamishwa.", data.rider.status !== "active");
       } else if (data.application) {
@@ -1517,19 +1520,22 @@ if (order.status === "new" || order.status === "accepted") {
       setStatus("isRiderApplyStatus", e.message || "Ombi halikutumwa.", true);
     } finally { button.disabled = false; }
   });
-  $("isRiderAvailability").addEventListener("click", async () => {
-    const button = $("isRiderAvailability");
+  async function setRiderAvailability(available, button) {
+    if (!button || button.disabled) return;
     button.disabled = true;
+    const other = $(available ? "isRiderDeactivate" : "isRiderActivate");
+    if (other) other.disabled = true;
     try {
-      const available = button.dataset.available !== "true";
       const result = await invoke("rider_availability", { available });
-      button.dataset.available = String(result.available);
-      button.textContent = result.available ? "Zima upatikanaji" : "Washa upatikanaji";
-      setStatus("isRiderStatus", result.message || "Hali imesasishwa.");
+      setStatus("isRiderStatus", result.message || (available ? "You are active and visible to customers." : "You are now inactive and hidden from customers."));
       await Promise.all([loadPublicRiders(), loadOpenTrips(), loadRiderStatus()]);
-    } catch (e) { setStatus("isRiderStatus", e.message || "Imeshindikana kubadilisha hali.", true); }
-    finally { button.disabled = false; }
-  });
+    } catch (e) {
+      setStatus("isRiderStatus", e.message || "Could not change your availability.", true);
+      if (other) other.disabled = false;
+    } finally { button.disabled = false; }
+  }
+  $("isRiderActivate").addEventListener("click", () => setRiderAvailability(true, $("isRiderActivate")));
+  $("isRiderDeactivate").addEventListener("click", () => setRiderAvailability(false, $("isRiderDeactivate")));
   $("isRefreshOpenTrips").addEventListener("click", loadOpenTrips);
   $("isRefreshDeliveries").addEventListener("click", loadMyDeliveries);
   $("isRefreshPassengerTrips").addEventListener("click", loadPassengerTrips);
