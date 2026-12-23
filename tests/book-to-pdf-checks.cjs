@@ -296,3 +296,10 @@ assert.match(hardcover, /__ioneHardcoverClickDelegation/);
 assert.match(hardcover, /loadBookshopsForBook/);
 assert.match(hardcover, /card\.__ioneBook\?\.id/);
 console.log("PASS: Request Hardcover opens through delegated click and resolves published book IDs");
+
+const sokoni = fs.readFileSync("ione-sokoni.js", "utf8");
+assert.match(sokoni, /refreshPassengerTripsOnReturn/);
+assert.match(sokoni, /visibilitychange/);
+assert.ok(sokoni.includes('window.addEventListener("focus", refreshPassengerTripsOnReturn)'));
+assert.ok(sokoni.includes('window.addEventListener("pageshow", refreshPassengerTripsOnReturn)'));
+console.log("PASS: passenger trip status refreshes when the client returns to the app");
