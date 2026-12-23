@@ -1539,6 +1539,20 @@ if (order.status === "new" || order.status === "accepted") {
   $("isRefreshOpenTrips").addEventListener("click", loadOpenTrips);
   $("isRefreshDeliveries").addEventListener("click", loadMyDeliveries);
   $("isRefreshPassengerTrips").addEventListener("click", loadPassengerTrips);
+  // Refresh passenger trip status immediately when a mobile client returns from the background.
+  let lastPassengerReturnRefresh = 0;
+  function refreshPassengerTripsOnReturn() {
+    if (overlay.style.display === "none" || document.visibilityState === "hidden") return;
+    const now = Date.now();
+    if (now - lastPassengerReturnRefresh < 900) return;
+    lastPassengerReturnRefresh = now;
+    loadPassengerTrips();
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshPassengerTripsOnReturn();
+  });
+  window.addEventListener("focus", refreshPassengerTripsOnReturn);
+  window.addEventListener("pageshow", refreshPassengerTripsOnReturn);
   $("isPassengerPickupGps").addEventListener("click", () => captureGps("isPassengerPickupStatus", (pos) => { passengerPickup = pos; }));
   $("isPassengerTripForm").addEventListener("submit", async (event) => {
     event.preventDefault();
