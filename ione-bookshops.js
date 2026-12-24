@@ -66,6 +66,30 @@
     panel.append(bookLabel);
     const status = document.createElement("div"); status.className = "ibm-status"; status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
     const shopList = document.createElement("div");
+    const recover = document.createElement("button");
+    recover.type = "button"; recover.className = "ibm-shop";
+    recover.textContent = "ALREADY REQUESTED? CHECK EXISTING PAYMENT";
+    recover.onclick = async () => {
+      recover.disabled = true; status.classList.remove("error"); status.textContent = "Looking for your previous hardcover orders…";
+      try {
+        const previous = await invokeFulfilment({action:"my_orders"});
+        const matches = (previous.orders || []).filter(order => String(order.book_id) === String(book.supabaseId));
+        if (!matches.length) { status.textContent = "No previous order was found for this book in this I|ONE session. If you already paid, do not pay again; contact I|ONE Care with your payment SMS."; return; }
+        shopList.replaceChildren();
+        const intro = document.createElement("div"); intro.className = "ibm-note"; intro.textContent = "Your previous requests for this book. Select the original order to verify its payment."; shopList.append(intro);
+        matches.forEach(order => {
+          const row = document.createElement("button"); row.type = "button"; row.className = "ibm-shop";
+          const heading = document.createElement("strong"); heading.textContent = "Order " + order.reference + " • TZS " + Number(order.total_amount_tzs || 0).toLocaleString("en-US");
+          const detail = document.createElement("small"); detail.textContent = "Status: " + String(order.payment_status || "pending").toUpperCase() + " • " + new Date(order.created_at).toLocaleString(); row.append(heading,detail);
+          row.onclick = async () => {
+            row.disabled = true; status.textContent = "Checking the original FastLipa transaction…";
+            try { const checked = await invokeFulfilment({action:"check_payment",order_id:order.id}); if (checked.payment_status === "paid" && checked.order) await renderPaidFulfilment(checked.order,book,{},status,shopList); else { status.textContent = "FastLipa has not confirmed this original transaction yet. Do not pay again. Check this same order later."; row.disabled = false; } }
+            catch (error) { status.classList.add("error"); status.textContent = error.message + " Do not start another payment until this order is checked."; row.disabled = false; }
+          }; shopList.appendChild(row);
+        });
+        const back = document.createElement("button"); back.type="button"; back.className="ibm-shop"; back.textContent="← Back to bookshops"; back.onclick=renderShops; shopList.appendChild(back); status.textContent = "Select your original order below.";
+      } catch (error) { status.classList.add("error"); status.textContent = error.message; } finally { recover.disabled = false; }
+    };
     const renderShops = () => {
       shopList.replaceChildren();
       if (!shops.length) {
@@ -142,6 +166,7 @@
     modal.appendChild(panel);
     modal.addEventListener("click", event => { if (event.target === modal) closeModal(); });
     document.addEventListener("keydown", function escape(event) { if (event.key === "Escape" && modal) { closeModal(); document.removeEventListener("keydown", escape); } }, { once: true });
+    panel.insertBefore(recover, shopList);
     renderShops(); document.body.appendChild(modal);
   }
 
