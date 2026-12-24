@@ -1,5 +1,5 @@
 {
-  "version": "1.0.468",
-  "message": "Hardcover checkout securely checks FastLipa status and unlocks collection or delivery only after confirmation.",
+  "version": "1.0.469",
+  "message": "Hardcover checkout now lets customers recover and verify existing orders before starting another payment.",
   "force": true
 }
