@@ -129,7 +129,7 @@
           const fulfil = document.createElement("button"); fulfil.type="button"; fulfil.className="ibm-submit"; fulfil.textContent="CHECK PAYMENT & CHOOSE COLLECTION / DELIVERY";
           fulfil.onclick=()=>checkPaidOrder(result.data.order_id, book, shop, values, status, shopList, fulfil);
           shopList.appendChild(fulfil);
-          const pollUntilPaid=async()=>{for(let attempt=0;attempt<24&&modal?.isConnected;attempt++){await new Promise(resolve=>setTimeout(resolve,5000));if(!modal?.isConnected)return;try{const paid=await invokeFulfilment({action:"my_orders",order_id:result.data.order_id});if(paid.orders?.some(o=>o.payment_status==="paid")){await renderPaidFulfilment(paid.orders.find(o=>o.payment_status==="paid"),book,shop,status,shopList);return;}}catch(_){}}};
+          const pollUntilPaid=async()=>{for(let attempt=0;attempt<24&&modal?.isConnected;attempt++){await new Promise(resolve=>setTimeout(resolve,5000));if(!modal?.isConnected)return;try{const paid=await invokeFulfilment({action:"check_payment",order_id:result.data.order_id});if(paid.payment_status==="paid"){await renderPaidFulfilment(paid.order,book,shop,status,shopList);return;}}catch(_){}}};
           pollUntilPaid();
         } catch (error) {
           status.classList.add("error"); status.textContent = error?.message || "Could not submit your request.";
@@ -244,8 +244,8 @@
   }
   async function checkPaidOrder(orderId,book,shop,values,status,shopList,button){
     button.disabled=true;status.textContent="Checking FastLipa payment confirmation…";
-    try{const result=await invokeFulfilment({action:"my_orders",order_id:orderId});const order=(result.orders||[]).find(o=>o.id===orderId);
-      if(!order||order.payment_status!=="paid"){status.textContent="Payment is not confirmed yet. Complete the FastLipa prompt and check again.";button.disabled=false;return;}
+    try{const result=await invokeFulfilment({action:"check_payment",order_id:orderId});const order=result.order;
+      if(result.payment_status!=="paid"||!order){status.textContent="FastLipa is still processing this payment. Please wait a moment and check again.";button.disabled=false;return;}
       await renderPaidFulfilment(order,book,shop,status,shopList);
     }catch(error){status.classList.add("error");status.textContent=error.message;button.disabled=false;}
   }
