@@ -1,5 +1,5 @@
 {
-  "version": "1.0.467",
-  "message": "Ride Hailing passenger trip updates refresh immediately when the client returns to the app.",
+  "version": "1.0.468",
+  "message": "Hardcover checkout securely checks FastLipa status and unlocks collection or delivery only after confirmation.",
   "force": true
 }
