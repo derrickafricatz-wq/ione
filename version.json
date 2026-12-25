@@ -1,5 +1,5 @@
 {
-  "version": "1.0.471",
-  "message": "Fix hardcover delivery requests for Sokoni riders by recording driver source and accepting verified Sokoni rider IDs.",
+  "version": "1.0.472",
+  "message": "Notify all hardcover delivery parties and show complete 70/25/5 earnings and payout controls.",
   "force": true
 }
