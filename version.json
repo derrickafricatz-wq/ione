@@ -1,5 +1,5 @@
 {
-  "version": "1.0.473",
-  "message": "Show the complete author, bookshop and I|ONE hardcover sales split in Author Studio.",
+  "version": "1.0.474",
+  "message": "Clarify held hardcover payout balances, enforce minimum payout in UI, and support I|ONE platform payout records.",
   "force": true
 }
