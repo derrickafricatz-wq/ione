@@ -29,8 +29,8 @@ Deno.serve(async(req:Request)=>{
    if(authorIds.length){const {data}=await admin.from("ione_author_access").select("user_id,known_author_name,real_name,phone").in("user_id",authorIds);(data||[]).forEach((x:any)=>authors.set(String(x.user_id),x));}
    if(shopIds.length){const {data}=await admin.from("ione_bookshop_registry").select("id,shop_name,owner_name,phone_number,region,city").in("id",shopIds);(data||[]).forEach((x:any)=>shops.set(String(x.id),x));}
    const groups=new Map<string,any>();
-   for(const e of earnings||[]){if(e.recipient_type==="platform")continue;const key=e.recipient_type+":"+e.recipient_id;if(!groups.has(key))groups.set(key,{recipient_type:e.recipient_type,recipient_id:e.recipient_id,gross_available_tzs:0,held_tzs:0,processing_tzs:0,paid_tzs:0,recipient_name:"",recipient_phone:""});const g=groups.get(key);const amount=Number(e.gross_share_tzs||0);if(e.status==="available")g.gross_available_tzs+=amount;else if(e.status==="held")g.held_tzs+=amount;else if(e.status==="processing")g.processing_tzs+=amount;else if(e.status==="paid")g.paid_tzs+=amount;}
-   for(const g of groups.values()){const x=g.recipient_type==="author"?authors.get(String(g.recipient_id)):shops.get(String(g.recipient_id));g.recipient_name=String(x?.author_name||x?.shop_name||x?.owner_name||(g.recipient_type==="author"?"Author":"Bookshop"));g.recipient_phone=String(x?.phone||x?.phone_number||"");}
+   for(const e of earnings||[]){const key=e.recipient_type+":"+(e.recipient_id||"platform");if(!groups.has(key))groups.set(key,{recipient_type:e.recipient_type,recipient_id:e.recipient_id,gross_available_tzs:0,held_tzs:0,processing_tzs:0,paid_tzs:0,recipient_name:"",recipient_phone:""});const g=groups.get(key);const amount=Number(e.gross_share_tzs||0);if(e.status==="available")g.gross_available_tzs+=amount;else if(e.status==="held")g.held_tzs+=amount;else if(e.status==="processing")g.processing_tzs+=amount;else if(e.status==="paid")g.paid_tzs+=amount;}
+   for(const g of groups.values()){const x=g.recipient_type==="author"?authors.get(String(g.recipient_id)):g.recipient_type==="bookshop"?shops.get(String(g.recipient_id)):null;g.recipient_name=String(g.recipient_type==="platform"?"I|ONE Platform":x?.known_author_name||x?.real_name||x?.shop_name||x?.owner_name||(g.recipient_type==="author"?"Author":"Bookshop"));g.recipient_phone=String(x?.phone||x?.phone_number||"");}
    return json({success:true,orders:orders||[],recipients:[...groups.values()],payouts:payouts||[],policy:{author_percent:70,bookshop_percent:25,platform_percent:5,collection_fee_percent:2.5,payout_fee_tzs:2000,minimum_gross_payout_tzs:3000}});
   }
   if(action==="fulfillment_update"){
@@ -47,18 +47,21 @@ Deno.serve(async(req:Request)=>{
   }
   if(action==="quote"||action==="send"){
    const type=clean(body?.recipient_type,20),id=clean(body?.recipient_id,64),phone=normPhone(body?.recipient_phone),network=NETWORKS[String(body?.recipient_network||"").toUpperCase()]||"";
-   if(!["author","bookshop"].includes(type)||!/^[0-9a-f-]{36}$/i.test(id)||!phone||!network)return json({success:false,error:"Select a valid author or bookshop and enter a payout phone number and network."},400);
-   const {data:rows,error}=await admin.from("ione_hardcover_earnings").select("id,gross_share_tzs").eq("recipient_type",type).eq("recipient_id",id).eq("status","available").is("payout_id",null).order("created_at",{ascending:true});
+   if(!["author","bookshop","platform"].includes(type)||(type!=="platform"&&!/^[0-9a-f-]{36}$/i.test(id))||!phone||!network)return json({success:false,error:"Select an author, bookshop or I|ONE platform and enter a valid payout phone number and network."},400);
+   const recipientId=type==="platform"?null:id;
+   let earningsQuery=admin.from("ione_hardcover_earnings").select("id,gross_share_tzs").eq("recipient_type",type).eq("status","available").is("payout_id",null).order("created_at",{ascending:true});
+   earningsQuery=type==="platform"?earningsQuery.is("recipient_id",null):earningsQuery.eq("recipient_id",id);
+   const {data:rows,error}=await earningsQuery;
    if(error)return json({success:false,error:"Could not read available hardcover earnings."},500);
    const gross=(rows||[]).reduce((n:number,x:any)=>n+Number(x.gross_share_tzs||0),0);
    if(gross<3000)return json({success:false,error:"Available balance must be at least TZS 3,000 before a payout."},400);
    if(gross>5000000)return json({success:false,error:"FastLipa's single-payout maximum is TZS 5,000,000. Split the payout."},400);
    const recipient=type==="author"
     ? await admin.from("ione_author_access").select("known_author_name,real_name,phone").eq("user_id",id).maybeSingle()
-    : await admin.from("ione_bookshop_registry").select("shop_name,phone_number").eq("id",id).maybeSingle();
+    : type==="bookshop" ? await admin.from("ione_bookshop_registry").select("shop_name,owner_name,phone_number").eq("id",id).maybeSingle() : {data:{known_author_name:"I|ONE Platform"},error:null};
    if(recipient.error||!recipient.data)return json({success:false,error:"Recipient contact record not found."},404);
-   const name=String(recipient.data.known_author_name||recipient.data.real_name||recipient.data.shop_name||"I|ONE recipient");
-   if(action==="quote")return json({success:true,recipient_type:type,recipient_id:id,recipient_name:name,recipient_phone:phone,recipient_network:network,gross_amount_tzs:gross,payout_fee_tzs:2000,estimated_net_tzs:Math.max(0,gross-2000),minimum_gross_tzs:3000,note:"The TZS 2,000 fee is charged to this recipient's payout. FastLipa's final fee and deposit are reconciled from its response."});
+   const name=String(recipient.data.known_author_name||recipient.data.real_name||recipient.data.shop_name||recipient.data.owner_name||(type==="platform"?"I|ONE Platform":"I|ONE recipient"));
+   if(action==="quote")return json({success:true,recipient_type:type,recipient_id:recipientId,recipient_name:name,recipient_phone:phone,recipient_network:network,gross_amount_tzs:gross,payout_fee_tzs:2000,estimated_net_tzs:Math.max(0,gross-2000),minimum_gross_tzs:3000,note:"The TZS 2,000 fee is charged to this recipient's payout. FastLipa's final fee and deposit are reconciled from its response."});
    if(!api)return json({success:false,error:"FASTLIPA_API_KEY is not configured."},500);
    const payoutId=crypto.randomUUID(),reference="IONE-HC-PAYOUT-"+crypto.randomUUID().replace(/-/g,"").toUpperCase();
    const {data:created,error:ie}=await admin.from("ione_hardcover_payouts").insert({id:payoutId,recipient_type:type,recipient_id:id,recipient_name:name,recipient_phone:phone,recipient_network:network,gross_amount_tzs:gross,payout_fee_tzs:2000,net_amount_tzs:Math.max(0,gross-2000),payout_reference:reference,status:"pending",provider_response:{state:"reserved_before_provider_request"}}).select("id").single();
