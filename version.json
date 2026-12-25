@@ -1,5 +1,5 @@
 {
-  "version": "1.0.470",
-  "message": "Hardcover delivery now includes approved active I|ONE Sokoni boda and bajaj riders.",
+  "version": "1.0.471",
+  "message": "Fix hardcover delivery requests for Sokoni riders by recording driver source and accepting verified Sokoni rider IDs.",
   "force": true
 }
