@@ -1515,7 +1515,18 @@
   async function hardcoverPayoutCall(body){
     var authoritySession="";try{authoritySession=sessionStorage.getItem("ioneAuthoritySession")||"";}catch(_){}
     var r=await heavensSupabase.functions.invoke("ione-hardcover-payouts",{body:Object.assign({},body,{authority_session:authoritySession})});
-    if(r.error||!r.data?.success)throw new Error(r.data?.error||r.error?.message||"Hardcover payout request failed.");
+    if(r.error){
+      var message=r.data?.error||r.error?.message||"Hardcover payout request failed.";
+      try{
+        var context=r.error.context;
+        if(context&&typeof context.clone==="function"){
+          var payload=await context.clone().json();
+          message=payload?.error||payload?.message||message;
+        }
+      }catch(_){}
+      throw new Error(message);
+    }
+    if(!r.data?.success)throw new Error(r.data?.error||"Hardcover payout request failed.");
     return r.data;
   }
   function authorPayoutCard(a){
@@ -1557,7 +1568,7 @@
           save.onclick=async function(){save.disabled=true;try{var result=await hardcoverPayoutCall({action:"fulfillment_update",order_id:o.id,fulfillment_status:select.value});details.textContent=o.reference+" • "+result.message;setTimeout(renderAuthorPayouts,700);}catch(e){details.textContent=e.message||"Could not update order.";}finally{save.disabled=false;}};
           row.append(details,select,save);wrap.append(row);
         });
-        var recipientHeading=document.createElement("strong");recipientHeading.style.cssText="display:block;margin-top:14px";recipientHeading.textContent="AVAILABLE HARDCOVER PAYOUT BALANCES";wrap.append(recipientHeading);
+        var recipientHeading=document.createElement("strong");recipientHeading.style.cssText="display:block;margin-top:14px";recipientHeading.textContent="HARDCOVER PAYOUT BALANCES • MINIMUM TZS 3,000 PER RECIPIENT";wrap.append(recipientHeading);
         (hc.recipients||[]).forEach(function(rec){
           var card=document.createElement("div");card.className="cc-list-item";card.style.marginTop="8px";
           var label=document.createElement("strong");label.textContent=(rec.recipient_type==="author"?"AUTHOR • 70%":rec.recipient_type==="bookshop"?"BOOKSHOP • 25%":"I|ONE PLATFORM • 5%")+" • "+rec.recipient_name;
