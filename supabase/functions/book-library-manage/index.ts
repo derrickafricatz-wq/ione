@@ -51,16 +51,18 @@ serve(async (req) => {
       }
 
       const [{ data: hardcoverOrders, error: hardcoverOrdersError }, { data: hardcoverEarnings, error: hardcoverEarningsError }] = await Promise.all([
-        admin.from("ione_hardcover_orders").select("id,book_id,books_total_tzs,quantity,payment_status").eq("author_id", user.id).eq("payment_status", "paid"),
+        admin.from("ione_hardcover_orders").select("id,book_id,books_total_tzs,quantity,author_share_tzs,bookshop_share_tzs,platform_share_tzs,payment_status").eq("author_id", user.id).eq("payment_status", "paid"),
         admin.from("ione_hardcover_earnings").select("order_id,book_id,gross_share_tzs,status").eq("recipient_type", "author").eq("recipient_id", user.id)
       ]);
       if (hardcoverOrdersError || hardcoverEarningsError) return json({ success: false, error: "Could not load hardcover sales and earnings." }, 500);
       const hardcoverEarningsByBook = new Map<string, number>();
       (hardcoverEarnings || []).forEach((row: any) => hardcoverEarningsByBook.set(String(row.book_id), (hardcoverEarningsByBook.get(String(row.book_id)) || 0) + Number(row.gross_share_tzs || 0)));
-      const hardcoverByBook = new Map<string, { copies: number; gross: number }>();
+      const hardcoverByBook = new Map<string, { copies: number; gross: number; author: number; bookshop: number; platform: number }>();
       (hardcoverOrders || []).forEach((row: any) => {
-        const key = String(row.book_id), current = hardcoverByBook.get(key) || { copies: 0, gross: 0 };
-        current.copies += Number(row.quantity || 0); current.gross += Number(row.books_total_tzs || 0); hardcoverByBook.set(key, current);
+        const key = String(row.book_id), current = hardcoverByBook.get(key) || { copies: 0, gross: 0, author: 0, bookshop: 0, platform: 0 };
+        current.copies += Number(row.quantity || 0); current.gross += Number(row.books_total_tzs || 0);
+        current.author += Number(row.author_share_tzs || 0); current.bookshop += Number(row.bookshop_share_tzs || 0); current.platform += Number(row.platform_share_tzs || 0);
+        hardcoverByBook.set(key, current);
       });
       const byBook = new Map<string, { sales_count: number; sales_gross_tzs: number; author_earnings_tzs: number }>();
       const totals = { sales_count: 0, sales_gross_tzs: 0, author_earnings_tzs: 0 };
@@ -92,7 +94,10 @@ serve(async (req) => {
         author_earnings_tzs: byBook.get(String(book.id))?.author_earnings_tzs || 0,
         hardcover_sales_count: hardcoverByBook.get(String(book.id))?.copies || 0,
         hardcover_sales_gross_tzs: hardcoverByBook.get(String(book.id))?.gross || 0,
-        hardcover_author_earnings_tzs: hardcoverEarningsByBook.get(String(book.id)) || 0
+        hardcover_author_earnings_tzs: hardcoverEarningsByBook.get(String(book.id)) || 0,
+        hardcover_author_share_tzs: hardcoverByBook.get(String(book.id))?.author || 0,
+        hardcover_bookshop_share_tzs: hardcoverByBook.get(String(book.id))?.bookshop || 0,
+        hardcover_platform_share_tzs: hardcoverByBook.get(String(book.id))?.platform || 0
       }));
       return json({ success: true, books: enrichedBooks, lifetime_books_published: lifetimeBooksPublished, sales_summary: totals });
     }
