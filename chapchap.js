@@ -1549,7 +1549,7 @@
         var orderHeading=document.createElement("strong");orderHeading.style.cssText="display:block;margin-top:13px";orderHeading.textContent="PAID HARDCOVER ORDERS • CONFIRM FULFILMENT";wrap.append(orderHeading);
         (hc.orders||[]).filter(function(o){return o.payment_status==="paid"&&o.fulfillment_status!=="completed";}).slice(0,50).forEach(function(o){
           var row=document.createElement("div");row.className="cc-list-item";row.style.marginTop="8px";
-          var details=document.createElement("span");details.textContent=o.reference+" • "+o.customer_name+" • "+Number(o.quantity||0)+" copy/copies • TZS "+Number(o.total_amount_tzs||0).toLocaleString("en-US")+" • "+o.fulfillment_status.toUpperCase();
+          var details=document.createElement("span");details.textContent=o.reference+" • "+o.customer_name+" • "+Number(o.quantity||0)+" copy/copies • TOTAL TZS "+Number(o.total_amount_tzs||0).toLocaleString("en-US")+" • AUTHOR 70%: TZS "+Number(o.author_share_tzs||0).toLocaleString("en-US")+" • BOOKSHOP 25%: TZS "+Number(o.bookshop_share_tzs||0).toLocaleString("en-US")+" • I|ONE 5%: TZS "+Number(o.platform_share_tzs||0).toLocaleString("en-US")+" • "+o.fulfillment_status.toUpperCase();
           var select=document.createElement("select");select.style.cssText="display:block;width:100%;margin-top:7px;padding:9px;border-radius:8px;background:#0b2118;color:#fff;border:1px solid #31594c";
           [["accepted","Accepted by bookshop"],["preparing","Preparing"],["ready","Ready for collection"],["dispatched","Dispatched"],["completed","Completed — release earnings"]].forEach(function(pair){var opt=document.createElement("option");opt.value=pair[0];opt.textContent=pair[1];select.append(opt);});
           select.value=["accepted","preparing","ready","dispatched"].includes(o.fulfillment_status)?o.fulfillment_status:"accepted";
@@ -1558,9 +1558,9 @@
           row.append(details,select,save);wrap.append(row);
         });
         var recipientHeading=document.createElement("strong");recipientHeading.style.cssText="display:block;margin-top:14px";recipientHeading.textContent="AVAILABLE HARDCOVER PAYOUT BALANCES";wrap.append(recipientHeading);
-        (hc.recipients||[]).filter(function(x){return Number(x.gross_available_tzs||0)>=3000;}).forEach(function(rec){
+        (hc.recipients||[]).forEach(function(rec){
           var card=document.createElement("div");card.className="cc-list-item";card.style.marginTop="8px";
-          var label=document.createElement("strong");label.textContent=(rec.recipient_type==="author"?"AUTHOR • ":"BOOKSHOP • ")+rec.recipient_name;
+          var label=document.createElement("strong");label.textContent=(rec.recipient_type==="author"?"AUTHOR • 70%":rec.recipient_type==="bookshop"?"BOOKSHOP • 25%":"I|ONE PLATFORM • 5%")+" • "+rec.recipient_name;
           var balance=document.createElement("span");balance.textContent="Available: TZS "+Number(rec.gross_available_tzs||0).toLocaleString("en-US")+" • Held: TZS "+Number(rec.held_tzs||0).toLocaleString("en-US")+" • Processing: TZS "+Number(rec.processing_tzs||0).toLocaleString("en-US")+" • Paid: TZS "+Number(rec.paid_tzs||0).toLocaleString("en-US");
           var phone=document.createElement("input");phone.value=rec.recipient_phone||"";phone.placeholder="Recipient mobile number";phone.inputMode="tel";phone.style.cssText="display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:9px;border-radius:8px;background:#0b2118;color:#fff;border:1px solid #31594c";
           var network=document.createElement("select");network.style.cssText="display:block;width:100%;margin-top:7px;padding:9px;border-radius:8px;background:#0b2118;color:#fff;border:1px solid #31594c";[["AirtelMoney","Airtel Money"],["M-PESA","M-Pesa"],["TigoPesa","Mixx by Yas"],["Halopesa","HaloPesa"]].forEach(function(x){var opt=document.createElement("option");opt.value=x[0];opt.textContent=x[1];network.append(opt);});
