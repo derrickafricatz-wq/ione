@@ -1,5 +1,5 @@
 {
-  "version": "1.0.474",
-  "message": "Clarify held hardcover payout balances, enforce minimum payout in UI, and support I|ONE platform payout records.",
+  "version": "1.0.475",
+  "message": "Show clear payout rejection reasons and explain held hardcover earnings and the TZS 3,000 minimum.",
   "force": true
 }
