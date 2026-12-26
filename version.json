@@ -1,5 +1,5 @@
 {
-  "version": "1.0.475",
-  "message": "Show clear payout rejection reasons and explain held hardcover earnings and the TZS 3,000 minimum.",
+  "version": "1.0.476",
+  "message": "Refresh ChapChap Authority Press payout navigation and expose the author payout entry.",
   "force": true
 }
