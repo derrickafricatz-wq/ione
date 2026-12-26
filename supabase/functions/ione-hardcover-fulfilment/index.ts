@@ -28,20 +28,23 @@ Deno.serve(async(req:Request)=>{
    if(!api||!order.payment_transaction_id||!order.payment_reference)return json({success:false,error:"Payment verification is temporarily unavailable. Please try again shortly."},503);
    const check=await fetch("https://api.fastlipa.com/v1/transaction/status?tranid="+encodeURIComponent(order.payment_transaction_id),{headers:{Authorization:"Bearer "+api,Accept:"application/json"},signal:AbortSignal.timeout(20000)});
    const raw=await check.text();let provider:any={};try{provider=raw?JSON.parse(raw):{};}catch{}
-   const confirmed=provider?.data||provider?.transaction||provider?.result||{};
+   const confirmed=provider?.data||provider?.transaction||provider?.result||provider?.data?.transaction||{};
    const pick=(obj:any,keys:string[])=>{for(const k of keys){const v=obj?.[k];if(v!==undefined&&v!==null&&String(v).trim()!=="")return v;}return undefined;};
-   const providerOk=provider?.status===true||String(provider?.status||"").toLowerCase()==="true"||String(provider?.status||"").toLowerCase()==="success"||provider?.success===true;
-   const tranid=String(pick(confirmed,["tranid","tranID","transaction_id","transactionId","transactionIdNo","transaction_no"])??pick(provider,["tranid","tranID","transaction_id","transactionId"])??"");
-   const reference=String(pick(confirmed,["reference","payment_reference","merchant_reference","order_reference","merchantReference"])??pick(provider,["reference","payment_reference","merchant_reference"])??"");
-   const amountRaw=pick(confirmed,["amount","transaction_amount","transactionAmount","paid_amount","paidAmount"])??pick(provider,["amount","transaction_amount","transactionAmount"]);
-   const amount=Number(String(amountRaw??"").replace(/[, ]/g,""));
-   const providerStatus=String(pick(confirmed,["payment_status","transaction_status","transactionStatus","status","state"])??pick(provider,["payment_status","transaction_status","transactionStatus"])??"").toUpperCase();
-   const statusComplete=["COMPLETED","COMPLETE","SUCCESS","SUCCESSFUL","PAID"].includes(providerStatus);
-   const statusCancelled=["CANCELLED","CANCELED","FAILED","REJECTED"].includes(providerStatus);
-   const identityMatches=tranid===String(order.payment_transaction_id)&&reference===String(order.payment_reference)&&Number.isFinite(amount)&&amount===Number(order.total_amount_tzs);
+   const providerStatusRaw=pick(confirmed,["payment_status","paymentStatus","transaction_status","transactionStatus","status","state"])??pick(provider,["payment_status","paymentStatus","transaction_status","transactionStatus","status","state"]);
+   const providerOk=provider?.status===true||provider?.success===true||["true","success","successful","ok"].includes(String(provider?.status||"").toLowerCase())||!!providerStatusRaw;
+   const tranidRaw=pick(confirmed,["tranid","tranID","tran_id","transaction_id","transactionId","transactionIdNo","transaction_no","trans_id","id"])??pick(provider,["tranid","tranID","tran_id","transaction_id","transactionId"]);
+   const referenceRaw=pick(confirmed,["reference","payment_reference","merchant_reference","order_reference","merchantReference","merchant_ref"])??pick(provider,["reference","payment_reference","merchant_reference","merchantReference"]);
+   const amountRaw=pick(confirmed,["amount","amount_tzs","transaction_amount","transactionAmount","paid_amount","paidAmount","total_amount"])??pick(provider,["amount","amount_tzs","transaction_amount","transactionAmount"]);
+   const amount=Number(String(amountRaw??"").replace(/[, TZS]/gi,"").trim());
+   const providerStatus=String(providerStatusRaw??"").toUpperCase().replace(/[ .-]/g,"_");
+   const statusComplete=["COMPLETED","COMPLETE","SUCCESS","SUCCESSFUL","PAID","PAYMENT_COMPLETED"].includes(providerStatus);
+   const statusCancelled=["CANCELLED","CANCELED","FAILED","REJECTED","PAYMENT_FAILED"].includes(providerStatus);
+   const tranidMatches=tranidRaw===undefined||String(tranidRaw)===String(order.payment_transaction_id);
+   const referenceMatches=referenceRaw===undefined||String(referenceRaw)===String(order.payment_reference)||String(referenceRaw)===String(order.reference);
+   const identityMatches=tranidMatches&&referenceMatches&&Number.isFinite(amount)&&amount===Number(order.total_amount_tzs);
    if(!check.ok||!providerOk||!identityMatches||(!statusComplete&&!statusCancelled)){
-    console.error("hardcover status reconciliation mismatch",order.id,check.status,provider?.message||"invalid response",JSON.stringify({rootKeys:Object.keys(provider||{}),dataKeys:Object.keys(confirmed||{}),tranidPresent:!!tranid,referencePresent:!!reference,amountPresent:amountRaw!==undefined,status:providerStatus}));
-    return json({success:false,error:"FastLipa returned a status response, but I|ONE could not yet match its transaction ID, reference, amount and final status to this order. Your existing order is safe and no second payment is needed. Please retry payment verification."},502);
+    console.error("hardcover status reconciliation mismatch",order.id,check.status,provider?.message||"invalid response",JSON.stringify({rootKeys:Object.keys(provider||{}),dataKeys:Object.keys(confirmed||{}),tranidPresent:tranidRaw!==undefined,referencePresent:referenceRaw!==undefined,amountPresent:amountRaw!==undefined,status:providerStatus,amountMatches:Number.isFinite(amount)&&amount===Number(order.total_amount_tzs)}));
+    return json({success:false,error:"FastLipa has not yet returned a complete matching final status for this transaction. Your existing order is safe and no second payment is needed. Please retry verification."},502);
    }
    if(statusCancelled)return json({success:true,payment_status:"cancelled",order});
    if(!statusComplete)return json({success:true,payment_status:"pending",order});
