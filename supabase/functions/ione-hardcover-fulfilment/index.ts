@@ -76,7 +76,7 @@ Deno.serve(async(req:Request)=>{
   }
   const orderId=clean(body.order_id,50);
   if(!/^[0-9a-f-]{36}$/i.test(orderId))return json({success:false,error:"Invalid hardcover order."},400);
-  const {data:order,error:orderError}=await admin.from("ione_hardcover_orders").select("id,reference,book_id,bookshop_id,registry_id,author_id,customer_id,customer_name,customer_phone,payment_status,fulfillment_status,collection_requested_at").eq("id",orderId).eq("customer_id",user.id).maybeSingle();
+  const {data:order,error:orderError}=await admin.from("ione_hardcover_orders").select("id,reference,book_id,bookshop_id,registry_id,author_id,customer_id,customer_name,customer_phone,quantity,total_amount_tzs,author_share_tzs,payment_status,fulfillment_status,collection_requested_at").eq("id",orderId).eq("customer_id",user.id).maybeSingle();
   if(orderError||!order||order.payment_status!=="paid")return json({success:false,error:"Only your confirmed paid hardcover order can be fulfilled."},404);
   const [{data:book},{data:shop}]=await Promise.all([
    admin.from("heavens_books").select("title").eq("id",order.book_id).maybeSingle(),
