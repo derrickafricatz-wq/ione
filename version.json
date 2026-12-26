@@ -1,5 +1,5 @@
 {
-  "version": "1.0.477",
-  "message": "Keep hardcover payout calculation buttons responsive and explain held or below-minimum balances on tap.",
+  "version": "1.0.478",
+  "message": "Improve FastLipa transaction-status normalization and hardcover payment recovery.",
   "force": true
 }
