@@ -41,7 +41,7 @@ Deno.serve(async(req:Request)=>{
    const identityMatches=tranid===String(order.payment_transaction_id)&&reference===String(order.payment_reference)&&Number.isFinite(amount)&&amount===Number(order.total_amount_tzs);
    if(!check.ok||!providerOk||!identityMatches||(!statusComplete&&!statusCancelled)){
     console.error("hardcover status reconciliation mismatch",order.id,check.status,provider?.message||"invalid response",JSON.stringify({rootKeys:Object.keys(provider||{}),dataKeys:Object.keys(confirmed||{}),tranidPresent:!!tranid,referencePresent:!!reference,amountPresent:amountRaw!==undefined,status:providerStatus}));
-    return json({success:false,error:"FastLipa returned a status response, but I|ONE could not yet match its transaction ID, reference, amount and final status to this order. Your order is محفوظ and no second payment is needed. Please retry payment verification."},502);
+    return json({success:false,error:"FastLipa returned a status response, but I|ONE could not yet match its transaction ID, reference, amount and final status to this order. Your existing order is safe and no second payment is needed. Please retry payment verification."},502);
    }
    if(statusCancelled)return json({success:true,payment_status:"cancelled",order});
    if(!statusComplete)return json({success:true,payment_status:"pending",order});
