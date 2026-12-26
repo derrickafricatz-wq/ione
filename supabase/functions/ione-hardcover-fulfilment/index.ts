@@ -28,12 +28,23 @@ Deno.serve(async(req:Request)=>{
    if(!api||!order.payment_transaction_id||!order.payment_reference)return json({success:false,error:"Payment verification is temporarily unavailable. Please try again shortly."},503);
    const check=await fetch("https://api.fastlipa.com/v1/transaction/status?tranid="+encodeURIComponent(order.payment_transaction_id),{headers:{Authorization:"Bearer "+api,Accept:"application/json"},signal:AbortSignal.timeout(20000)});
    const raw=await check.text();let provider:any={};try{provider=raw?JSON.parse(raw):{};}catch{}
-   const confirmed=provider?.data||{},providerStatus=String(confirmed.payment_status||"").toUpperCase();
-   if(!check.ok||provider?.status!==true||String(confirmed.tranid||"")!==String(order.payment_transaction_id)||String(confirmed.reference||"")!==String(order.payment_reference)||Number(confirmed.amount)!==Number(order.total_amount_tzs)){
-    console.error("hardcover status reconciliation mismatch",order.id,check.status,provider?.message||"invalid response");
-    return json({success:false,error:"FastLipa has not returned a matching confirmed payment yet. Please check again shortly."},502);
+   const confirmed=provider?.data||provider?.transaction||provider?.result||{};
+   const pick=(obj:any,keys:string[])=>{for(const k of keys){const v=obj?.[k];if(v!==undefined&&v!==null&&String(v).trim()!=="")return v;}return undefined;};
+   const providerOk=provider?.status===true||String(provider?.status||"").toLowerCase()==="true"||String(provider?.status||"").toLowerCase()==="success"||provider?.success===true;
+   const tranid=String(pick(confirmed,["tranid","tranID","transaction_id","transactionId","transactionIdNo","transaction_no"])??pick(provider,["tranid","tranID","transaction_id","transactionId"])??"");
+   const reference=String(pick(confirmed,["reference","payment_reference","merchant_reference","order_reference","merchantReference"])??pick(provider,["reference","payment_reference","merchant_reference"])??"");
+   const amountRaw=pick(confirmed,["amount","transaction_amount","transactionAmount","paid_amount","paidAmount"])??pick(provider,["amount","transaction_amount","transactionAmount"]);
+   const amount=Number(String(amountRaw??"").replace(/[, ]/g,""));
+   const providerStatus=String(pick(confirmed,["payment_status","transaction_status","transactionStatus","status","state"])??pick(provider,["payment_status","transaction_status","transactionStatus"])??"").toUpperCase();
+   const statusComplete=["COMPLETED","COMPLETE","SUCCESS","SUCCESSFUL","PAID"].includes(providerStatus);
+   const statusCancelled=["CANCELLED","CANCELED","FAILED","REJECTED"].includes(providerStatus);
+   const identityMatches=tranid===String(order.payment_transaction_id)&&reference===String(order.payment_reference)&&Number.isFinite(amount)&&amount===Number(order.total_amount_tzs);
+   if(!check.ok||!providerOk||!identityMatches||(!statusComplete&&!statusCancelled)){
+    console.error("hardcover status reconciliation mismatch",order.id,check.status,provider?.message||"invalid response",JSON.stringify({rootKeys:Object.keys(provider||{}),dataKeys:Object.keys(confirmed||{}),tranidPresent:!!tranid,referencePresent:!!reference,amountPresent:amountRaw!==undefined,status:providerStatus}));
+    return json({success:false,error:"FastLipa returned a status response, but I|ONE could not yet match its transaction ID, reference, amount and final status to this order. Your order is محفوظ and no second payment is needed. Please retry payment verification."},502);
    }
-   if(providerStatus!=="COMPLETED")return json({success:true,payment_status:providerStatus==="CANCELLED"?"cancelled":"pending",order});
+   if(statusCancelled)return json({success:true,payment_status:"cancelled",order});
+   if(!statusComplete)return json({success:true,payment_status:"pending",order});
    const {data:updated,error:updateError}=await admin.from("ione_hardcover_orders").update({payment_status:"paid",payment_transaction_id:order.payment_transaction_id,fulfillment_status:"paid",paid_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",order.id).eq("payment_status","pending").select("*").maybeSingle();
    if(updateError)return json({success:false,error:"FastLipa confirmed payment, but I|ONE could not update the order. Please retry verification."},500);
    const earnings=[
