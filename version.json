@@ -1,5 +1,5 @@
 {
-  "version": "1.0.478",
-  "message": "Improve FastLipa transaction-status normalization and hardcover payment recovery.",
+  "version": "1.0.479",
+  "message": "Improve automatic FastLipa payment confirmation and keep paid hardcover orders from appearing pending.",
   "force": true
 }
