@@ -1,5 +1,5 @@
 {
-  "version": "1.0.479",
-  "message": "Improve automatic FastLipa payment confirmation and keep paid hardcover orders from appearing pending.",
+  "version": "1.0.480",
+  "message": "Make hardcover payout calculator show projected balances for held earnings without allowing premature payouts.",
   "force": true
 }
