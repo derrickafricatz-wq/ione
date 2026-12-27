@@ -1591,8 +1591,10 @@
             if(available<3000){
               var projectedNow=available+held;
               result.textContent=projectedNow>=3000
-                ?"PROJECTED PAYOUT (NOT SENDABLE YET) • Available now: TZS "+available.toLocaleString("en-US")+" • Held until order completion: TZS "+held.toLocaleString("en-US")+" • Projected gross after release: TZS "+projectedNow.toLocaleString("en-US")+" • TZS 2,000 withdrawal fee • Estimated net: TZS "+Math.max(0,projectedNow-2000).toLocaleString("en-US")+". Complete the paid orders above to release held earnings. This is only a calculation; no payout has been requested."
-                :"NOT ENOUGH FOR MINIMUM PAYOUT • Available: TZS "+available.toLocaleString("en-US")+" • Held: TZS "+held.toLocaleString("en-US")+" • Projected total: TZS "+projectedNow.toLocaleString("en-US")+" • Minimum: TZS 3,000. Complete orders to release held earnings; no payout has been requested.";
+                ?"PROJECTED PAYOUT • Available now: TZS "+available.toLocaleString("en-US")+" • Held until order completion: TZS "+held.toLocaleString("en-US")+" • Projected gross after release: TZS "+projectedNow.toLocaleString("en-US")+" • Withdrawal fee: TZS 2,000 • Estimated net: TZS "+Math.max(0,projectedNow-2000).toLocaleString("en-US")+". The order must be marked Completed before FastLipa can send this payout."
+                :"NOT ENOUGH FOR MINIMUM PAYOUT • Available: TZS "+available.toLocaleString("en-US")+" • Held: TZS "+held.toLocaleString("en-US")+" • Projected total: TZS "+projectedNow.toLocaleString("en-US")+" • Minimum: TZS 3,000. Complete orders to release held earnings.";
+              var heldSend=document.createElement("button");heldSend.type="button";heldSend.textContent="CONFIRM & SEND PAYOUT";heldSend.disabled=true;heldSend.title="Held earnings cannot be paid until the related hardcover orders are marked Completed.";heldSend.style.cssText="display:block;width:100%;margin-top:8px;padding:12px;border:0;border-radius:9px;background:#70d6b3;color:#082019;font-weight:900;opacity:.55;cursor:not-allowed";result.append(heldSend);
+              var heldNote=document.createElement("div");heldNote.textContent="Payout confirmation will become available after the order is completed and the earnings are released. No money has been sent.";heldNote.style.cssText="margin-top:6px;font-size:12px;color:#aeb9b5";result.append(heldNote);
               return;
             }
             quote.disabled=true;result.textContent="Verifying available balance, recipient and TZS 2,000 withdrawal fee…";
