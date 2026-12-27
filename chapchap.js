@@ -1577,9 +1577,38 @@
           var network=document.createElement("select");network.style.cssText="display:block;width:100%;margin-top:7px;padding:9px;border-radius:8px;background:#0b2118;color:#fff;border:1px solid #31594c";[["AirtelMoney","Airtel Money"],["M-PESA","M-Pesa"],["TigoPesa","Mixx by Yas"],["Halopesa","HaloPesa"]].forEach(function(x){var opt=document.createElement("option");opt.value=x[0];opt.textContent=x[1];network.append(opt);});
           var result=document.createElement("div");result.className="cc-mini";result.style.marginTop="7px";
           var quote=document.createElement("button");quote.type="button";quote.textContent="CALCULATE PAYOUT";quote.style.cssText="margin-top:7px;padding:8px 11px;border:0;border-radius:8px;background:#b8f36a;color:#14220b;font-weight:900";
-          var available=Number(rec.gross_available_tzs||0),held=Number(rec.held_tzs||0);
-          if(available<3000){quote.disabled=false;quote.style.opacity="1";result.textContent=held>0?"Payout not yet available: TZS "+held.toLocaleString("en-US")+" is held until the book order is marked Completed. After release, this recipient must have at least TZS 3,000 available. Current available balance: TZS "+available.toLocaleString("en-US")+". Press CALCULATE PAYOUT to see this explanation.":"Payout minimum is TZS 3,000. Current available balance: TZS "+available.toLocaleString("en-US")+". No payout has been sent.";}
-          quote.onclick=async function(){if(available<3000){result.textContent=held>0?"Payout cannot be calculated yet. TZS "+held.toLocaleString("en-US")+" is held until the order is marked Completed. The minimum available balance is TZS 3,000; current available is TZS "+available.toLocaleString("en-US")+". No money has been sent.":"The minimum payout is TZS 3,000; current available balance is TZS "+available.toLocaleString("en-US")+". No money has been sent.";return;}quote.disabled=true;result.textContent="Checking available balance and TZS 2,000 payout fee…";try{var q=await hardcoverPayoutCall({action:"quote",recipient_type:rec.recipient_type,recipient_id:rec.recipient_id,recipient_phone:phone.value,recipient_network:network.value});result.textContent="Gross balance: TZS "+Number(q.gross_amount_tzs).toLocaleString("en-US")+" • Payout fee: TZS "+Number(q.payout_fee_tzs).toLocaleString("en-US")+" • Estimated recipient receives: TZS "+Number(q.estimated_net_tzs).toLocaleString("en-US");var send=document.createElement("button");send.type="button";send.textContent="CONFIRM & SEND";send.style.cssText="margin:7px 0 0 7px;padding:8px 11px;border:0;border-radius:8px;background:#70d6b3;color:#082019;font-weight:900";result.append(send);send.onclick=async function(){if(!confirm("Send hardcover payout to "+q.recipient_name+" ("+q.recipient_phone+")?\nGross balance: TZS "+q.gross_amount_tzs+"\nWithdrawal fee: TZS "+q.payout_fee_tzs+"\nEstimated net: TZS "+q.estimated_net_tzs+"\nFastLipa status will be reconciled before marking paid."))return;send.disabled=true;try{var sent=await hardcoverPayoutCall({action:"send",recipient_type:q.recipient_type,recipient_id:q.recipient_id,recipient_phone:q.recipient_phone,recipient_network:q.recipient_network});result.textContent=sent.message+" Reference: "+(sent.payout_reference||"pending");setTimeout(renderAuthorPayouts,1200);}catch(e){result.textContent=e.message||"Payout failed.";send.disabled=false;}};}catch(e){result.textContent=e.message||"Could not calculate payout.";}finally{quote.disabled=false;}};
+          var available=Number(rec.gross_available_tzs||0),held=Number(rec.held_tzs||0),projected=available+held;
+          quote.disabled=false;quote.style.opacity="1";
+          if(available<3000){
+            var projection=projected>=3000;
+            result.textContent=projection
+              ?"PROJECTED PAYOUT AFTER COMPLETION • Gross: TZS "+projected.toLocaleString("en-US")+" • Withdrawal fee: TZS 2,000 • Estimated net: TZS "+Math.max(0,projected-2000).toLocaleString("en-US")+". Held funds are not yet withdrawable. Mark the related paid orders Completed to release them. No payout has been sent."
+              :"PAYOUT NOT YET ELIGIBLE • Available: TZS "+available.toLocaleString("en-US")+" • Held: TZS "+held.toLocaleString("en-US")+" • Combined after completion: TZS "+projected.toLocaleString("en-US")+". Minimum is TZS 3,000. No payout has been sent.";
+          }else{
+            result.textContent="Available for payout: TZS "+available.toLocaleString("en-US")+". Press CALCULATE PAYOUT to verify the FastLipa fee and recipient amount.";
+          }
+          quote.onclick=async function(){
+            if(available<3000){
+              var projectedNow=available+held;
+              result.textContent=projectedNow>=3000
+                ?"PROJECTED PAYOUT (NOT SENDABLE YET) • Available now: TZS "+available.toLocaleString("en-US")+" • Held until order completion: TZS "+held.toLocaleString("en-US")+" • Projected gross after release: TZS "+projectedNow.toLocaleString("en-US")+" • TZS 2,000 withdrawal fee • Estimated net: TZS "+Math.max(0,projectedNow-2000).toLocaleString("en-US")+". Complete the paid orders above to release held earnings. This is only a calculation; no payout has been requested."
+                :"NOT ENOUGH FOR MINIMUM PAYOUT • Available: TZS "+available.toLocaleString("en-US")+" • Held: TZS "+held.toLocaleString("en-US")+" • Projected total: TZS "+projectedNow.toLocaleString("en-US")+" • Minimum: TZS 3,000. Complete orders to release held earnings; no payout has been requested.";
+              return;
+            }
+            quote.disabled=true;result.textContent="Verifying available balance, recipient and TZS 2,000 withdrawal fee…";
+            try{
+              var q=await hardcoverPayoutCall({action:"quote",recipient_type:rec.recipient_type,recipient_id:rec.recipient_id,recipient_phone:phone.value,recipient_network:network.value});
+              result.textContent="VERIFIED PAYOUT QUOTE • Gross: TZS "+Number(q.gross_amount_tzs).toLocaleString("en-US")+" • Withdrawal fee: TZS "+Number(q.payout_fee_tzs).toLocaleString("en-US")+" • Estimated recipient receives: TZS "+Number(q.estimated_net_tzs).toLocaleString("en-US");
+              var send=document.createElement("button");send.type="button";send.textContent="CONFIRM & SEND";send.style.cssText="margin:7px 0 0 7px;padding:8px 11px;border:0;border-radius:8px;background:#70d6b3;color:#082019;font-weight:900";result.append(send);
+              send.onclick=async function(){
+                if(!confirm("Send hardcover payout to "+q.recipient_name+" ("+q.recipient_phone+")?\\nGross balance: TZS "+q.gross_amount_tzs+"\\nWithdrawal fee: TZS "+q.payout_fee_tzs+"\\nEstimated net: TZS "+q.estimated_net_tzs+"\\nFastLipa status will be reconciled before marking paid."))return;
+                send.disabled=true;
+                try{var sent=await hardcoverPayoutCall({action:"send",recipient_type:q.recipient_type,recipient_id:q.recipient_id,recipient_phone:q.recipient_phone,recipient_network:q.recipient_network});result.textContent=sent.message+" Reference: "+(sent.payout_reference||"pending");setTimeout(renderAuthorPayouts,1200);}
+                catch(e){result.textContent=e.message||"Payout failed.";send.disabled=false;}
+              };
+            }catch(e){result.textContent=e.message||"Could not calculate payout.";}
+            finally{quote.disabled=false;}
+          };
           card.append(label,balance,phone,network,quote,result);wrap.append(card);
         });
         var historyHeading=document.createElement("strong");historyHeading.style.cssText="display:block;margin-top:14px";historyHeading.textContent="HARDCOVER PAYOUT HISTORY";wrap.append(historyHeading);
