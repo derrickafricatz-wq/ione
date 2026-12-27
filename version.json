@@ -1,5 +1,5 @@
 {
-  "version": "1.0.480",
-  "message": "Make hardcover payout calculator show projected balances for held earnings without allowing premature payouts.",
+  "version": "1.0.481",
+  "message": "Show hardcover payout confirmation state after calculation while protecting held earnings.",
   "force": true
 }
