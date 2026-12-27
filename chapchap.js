@@ -1601,7 +1601,7 @@
               result.textContent="VERIFIED PAYOUT QUOTE • Gross: TZS "+Number(q.gross_amount_tzs).toLocaleString("en-US")+" • Withdrawal fee: TZS "+Number(q.payout_fee_tzs).toLocaleString("en-US")+" • Estimated recipient receives: TZS "+Number(q.estimated_net_tzs).toLocaleString("en-US");
               var send=document.createElement("button");send.type="button";send.textContent="CONFIRM & SEND";send.style.cssText="margin:7px 0 0 7px;padding:8px 11px;border:0;border-radius:8px;background:#70d6b3;color:#082019;font-weight:900";result.append(send);
               send.onclick=async function(){
-                if(!confirm("Send hardcover payout to "+q.recipient_name+" ("+q.recipient_phone+")?\\nGross balance: TZS "+q.gross_amount_tzs+"\\nWithdrawal fee: TZS "+q.payout_fee_tzs+"\\nEstimated net: TZS "+q.estimated_net_tzs+"\\nFastLipa status will be reconciled before marking paid."))return;
+                if(!confirm("Send hardcover payout to "+q.recipient_name+" ("+q.recipient_phone+")?\nGross balance: TZS "+q.gross_amount_tzs+"\nWithdrawal fee: TZS "+q.payout_fee_tzs+"\nEstimated net: TZS "+q.estimated_net_tzs+"\nFastLipa status will be reconciled before marking paid."))return;
                 send.disabled=true;
                 try{var sent=await hardcoverPayoutCall({action:"send",recipient_type:q.recipient_type,recipient_id:q.recipient_id,recipient_phone:q.recipient_phone,recipient_network:q.recipient_network});result.textContent=sent.message+" Reference: "+(sent.payout_reference||"pending");setTimeout(renderAuthorPayouts,1200);}
                 catch(e){result.textContent=e.message||"Payout failed.";send.disabled=false;}
