@@ -50,6 +50,9 @@
   .is-product img{width:82px;height:82px;object-fit:cover;border-radius:9px;background:#183323}
   .is-product strong{display:block;overflow-wrap:anywhere}
   .is-product p{font-size:12px;color:#b7d1c0;line-height:1.5;margin:5px 0}
+  .is-market-department{margin:16px 0 22px;padding:14px;border:1px solid #e9c69f;border-radius:17px;background:#fff4e5}
+  .is-market-department>h3{margin:0 0 10px;color:#75401f;font-size:20px;font-weight:900}
+  .is-market-department .is-vendor-market{margin:9px 0;background:#fffdfa;border-color:#e8d4bd}
   .is-vendor-market{position:relative;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;border:1px solid #315740;border-radius:14px;padding:12px;margin:10px 0;background:#0a1c12}
   .is-vendor-market-head{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;margin-bottom:10px}
   .is-vendor-market-head>div{min-width:0;overflow-wrap:anywhere}
@@ -623,10 +626,22 @@
       return;
     }
     const vendorRows = new Map();
+    const categoryRows = new Map();
     products.forEach((product) => {
       let target = container;
       if (!own) {
-        const key = product.vendor_id || product.vendor_name || "seller";
+        const categoryName = product.category_name || "Bidhaa nyingine";
+        let category = categoryRows.get(categoryName);
+        if (!category) {
+          category = document.createElement("section");
+          category.className = "is-market-department";
+          const heading = document.createElement("h3");
+          heading.textContent = categoryName;
+          category.appendChild(heading);
+          container.appendChild(category);
+          categoryRows.set(categoryName, category);
+        }
+        const key = categoryName + "::" + (product.vendor_id || product.vendor_name || "seller");
         let group = vendorRows.get(key);
         if (!group) {
           group = document.createElement("section");
@@ -649,7 +664,7 @@
           const track = document.createElement("div");
           track.className = "is-product-track";
           group.append(head, track);
-          container.appendChild(group);
+          category.appendChild(group);
           group = { root: group, track, presence };
           vendorRows.set(key, group);
         }
