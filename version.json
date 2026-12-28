@@ -1,5 +1,5 @@
 {
-  "version": "1.0.487",
-  "message": "Group Sokoni products by shopping department and remove the internal SMS quota cap.",
+  "version": "1.0.488",
+  "message": "Unify Sokoni shopping departments in one searchable storefront.",
   "force": true
 }
