@@ -17,10 +17,6 @@
   .is-kicker{font-size:10px;letter-spacing:2.5px;color:#a6d9b5;font-weight:900}
   .is-hero h1{font-size:clamp(32px,8vw,56px);line-height:1.03;margin:12px 0;font-weight:900;letter-spacing:-1.3px}
   .is-hero p{max-width:650px;color:#c5ded0;line-height:1.65;margin:0}
-  .is-sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
-  .is-category{padding:17px 14px;border:1px solid #294d39;border-radius:16px;background:#0d2118;min-height:130px}
-  .is-category b{display:block;margin:10px 0 6px;font-size:15px}
-  .is-category span{display:block;color:#b7d1c0;font-size:12px;line-height:1.55}
   .is-card{padding:20px;border:1px solid #294d39;border-radius:18px;background:#0c1e16;margin-top:14px;box-shadow:0 7px 20px rgba(39,65,45,.055)}
   .is-card h2{font-size:20px;margin:0 0 9px}
   /* Clear visual zones only; existing forms, IDs, actions and data flow stay untouched. */
@@ -50,11 +46,6 @@
   .is-product img{width:82px;height:82px;object-fit:cover;border-radius:9px;background:#183323}
   .is-product strong{display:block;overflow-wrap:anywhere}
   .is-product p{font-size:12px;color:#b7d1c0;line-height:1.5;margin:5px 0}
-  .is-market-department{margin:12px 0;padding:0;border:0;background:transparent}
-  .is-market-department>h3{margin:18px 0 9px;padding:0 0 8px;border-bottom:1px solid #ead8c5;color:#75401f;font-size:17px;font-weight:900}
-  .is-market-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
-  .is-market-products>.is-product{display:block;min-width:0;background:#fff;border:1px solid #ead8c5;border-radius:13px;padding:10px}
-  .is-market-products>.is-product img{display:block;width:100%;height:120px;object-fit:cover;margin-bottom:8px}
   .is-department-filters{display:flex;gap:8px;overflow-x:auto;padding:12px 0 6px;margin-bottom:6px;scrollbar-width:thin}
   .is-department-filters button{flex:0 0 auto;border:1px solid #d9c4ac;border-radius:999px;padding:9px 14px;background:#fff;color:#62442e;font-weight:800}
   .is-department-filters button[aria-pressed="true"]{background:#31583a;border-color:#31583a;color:#fff}
@@ -62,7 +53,6 @@
   .is-shop-heading h2{margin:5px 0 8px}
   .is-unified-shop .is-product-actions button{background:#31583a;color:#fff;border-color:#31583a}
   .is-unified-shop .is-product p{color:#725b4b}
-  @media(max-width:420px){.is-market-products{grid-template-columns:repeat(2,minmax(0,1fr))}.is-market-products>.is-product img{height:105px}}
   .is-vendor-market{position:relative;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;border:1px solid #315740;border-radius:14px;padding:12px;margin:10px 0;background:#0a1c12}
   .is-vendor-market-head{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;margin-bottom:10px}
   .is-vendor-market-head>div{min-width:0;overflow-wrap:anywhere}
@@ -105,13 +95,13 @@
   .is-boda-title{margin:0 0 10px;font-size:19px;color:#68452c}
   .is-boda-panel .is-payment{margin:12px 0}
   .is-boda-panel .is-muted{line-height:1.6}
-  @media(max-width:620px){.is-sections{grid-template-columns:1fr}.is-category{min-height:auto}.is-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.is-hero{padding:22px}.is-admin-actions button{flex:1}}
+  @media(max-width:620px){.is-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.is-hero{padding:22px}.is-admin-actions button{flex:1}}
   /* Warm, friendly Sokoni market palette and a tidy nine-tile home arrangement. */
     #ioneSokoniOverlay{background:#fff7ec!important;color:#3d2b20!important}
     #ioneSokoniOverlay .is-hero{background:#ffefd8;border-color:#f0c99d;color:#3d2b20}
     #ioneSokoniOverlay .is-hero p,#ioneSokoniOverlay .is-muted{color:#725b4b}
     #ioneSokoniOverlay .is-brand,#ioneSokoniOverlay .is-kicker{color:#a54d2b}
-    #ioneSokoniOverlay .is-card,#ioneSokoniOverlay .is-category,#ioneSokoniOverlay .is-vendor,#ioneSokoniOverlay .is-product,#ioneSokoniOverlay .is-admin-request,#ioneSokoniOverlay .is-metric{background:#fffdfa;border-color:#f0d5b7;color:#3d2b20}
+    #ioneSokoniOverlay .is-card,#ioneSokoniOverlay .is-vendor,#ioneSokoniOverlay .is-product,#ioneSokoniOverlay .is-admin-request,#ioneSokoniOverlay .is-metric{background:#fffdfa;border-color:#f0d5b7;color:#3d2b20}
     #ioneSokoniOverlay .is-form label{color:#654a38}
     #ioneSokoniOverlay .is-form input,#ioneSokoniOverlay .is-form select{background:#fffdfa;color:#3d2b20;border-color:#e5c5a4}
     #ioneSokoniOverlay .is-button,#ioneSokoniOverlay .is-close{background:#e7f2d9;color:#31583a;border-color:#b9d4a3}
@@ -162,10 +152,6 @@
         <div class="is-kicker">SOKO LA KARIBU • I|ONE</div>
         <h1 id="isTitle">Karibu Sokoni.</h1>
         <p>Nunua na uza karibu nawe. Pata mboga, matunda, mavazi, viatu na bidhaa nyingine katika soko moja. Chagua bidhaa, linganisha bei na tuma oda kwa urahisi.</p>
-      </section>
-      <section class="is-card is-shop-intro" aria-label="Ununuzi wa Sokoni">
-        <h2>Nunua sehemu moja</h2>
-        <p class="is-muted">Chagua kundi la bidhaa au tafuta unachohitaji. Mboga, matunda, mavazi, viatu na bidhaa nyingine zote zipo ndani ya soko hili hili.</p>
       </section>
       <section class="is-card" id="isVendorRegistration" style="display:none">
         <h2 id="isVendorRegistrationTitle">Jiunge kama muuzaji</h2>
@@ -243,7 +229,7 @@
         <div class="is-shop-heading"><div><span class="is-kicker">SOKO MOJA • BIDHAA ZOTE</span><h2>Bidhaa zinazopatikana</h2></div><button class="is-button" type="button" id="isRefreshProducts">Sasisha</button></div>
         <input id="isProductSearch" type="search" aria-label="Tafuta bidhaa" placeholder="Tafuta mboga, matunda, nguo, viatu..." style="width:100%;min-height:48px;padding:12px 14px;border:1px solid #e5c5a4;border-radius:12px;background:#fff;color:#3d2b20;font-size:16px">
         <div id="isDepartmentFilters" class="is-department-filters" aria-label="Makundi ya bidhaa"></div>
-        <div class="is-vendors" id="isProductCatalog"><p class="is-muted">Inapakia bidhaa za Sokoni...</p></div>
+        <div class="is-product-track" id="isProductCatalog"><p class="is-muted">Inapakia bidhaa za Sokoni...</p></div>
         <div hidden><button type="button" id="isRefreshVendors">Sasisha wauzaji</button><div id="isVendorList"></div></div>
       </section>
       <section class="is-card" id="isOrderPanel" style="display:none">
@@ -663,25 +649,11 @@
       container.appendChild(empty);
       return;
     }
-    const departmentRows = new Map();
+    // All departments share one storefront box and one horizontal product strip.
+    // Category chips above filter this same strip; they never create duplicate product sections.
+    if (!own) container.classList.add("is-product-track");
     visibleProducts.forEach(product => {
-      let target = container;
-      if (!own) {
-        const categoryName = product.category_name || "Bidhaa nyingine";
-        let department = departmentRows.get(categoryName);
-        if (!department) {
-          department = document.createElement("section");
-          department.className = "is-market-department";
-          const heading = document.createElement("h3");
-          heading.textContent = categoryName;
-          const grid = document.createElement("div");
-          grid.className = "is-market-products";
-          department.append(heading, grid);
-          container.appendChild(department);
-          departmentRows.set(categoryName, grid);
-        }
-        target = department;
-      }
+      const target = container;
       const card = document.createElement("div");
       card.className = "is-product";
       if (product.photo_url) {
