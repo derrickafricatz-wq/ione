@@ -1833,6 +1833,31 @@ if (order.status === "new" || order.status === "accepted") {
       <h3 style="margin-top:22px">MAMA SOKONI RENEWALS • THIBITISHA MALIPO YA MKONO</h3>
       <p class="authority-section-note">Hapa utaona wauzaji waliopo wanaoomba kuongeza muda. Kagua rekodi ya malipo ya mkono kwanza; kisha thibitisha ili kuongeza siku 30.</p>
       <div id="isAuthorityRenewals"></div>
+      <h3 style="margin-top:26px">KATALOGI KUU YA BIDHAA • SIMAMIA BIDHAA ZA SOKONI</h3>
+      <p class="authority-section-note">Ongeza makundi, majina ya bidhaa na picha rasmi. Mama Sokoni watachagua bidhaa hizi na kuweka bei, kipimo na stock zao wenyewe.</p>
+      <div class="is-admin-request" style="margin:10px 0">
+        <form id="isCatalogueCategoryForm" class="is-form" style="margin:0">
+          <strong>ONGEZA KUNDI LA BIDHAA</strong>
+          <label for="isCatalogueCategoryName">Jina la kundi</label><input id="isCatalogueCategoryName" maxlength="80" required placeholder="Mfano: Nafaka na vyakula">
+          <label for="isCatalogueCategoryOrder">Mpangilio</label><input id="isCatalogueCategoryOrder" type="number" value="0" step="1">
+          <button type="submit" class="authority-action-button">HIFADHI KUNDI</button>
+        </form>
+      </div>
+      <div class="is-admin-request" style="margin:10px 0">
+        <form id="isCatalogueItemForm" class="is-form" style="margin:0">
+          <strong id="isCatalogueItemFormTitle">ONGEZA BIDHAA KWENYE KATALOGI</strong>
+          <input id="isCatalogueItemId" type="hidden">
+          <label for="isCatalogueItemCategory">Kundi</label><select id="isCatalogueItemCategory" required style="min-height:44px;padding:10px;border-radius:9px"></select>
+          <label for="isCatalogueItemName">Jina la bidhaa</label><input id="isCatalogueItemName" maxlength="140" required placeholder="Mfano: Mchele wa Mbeya">
+          <label for="isCatalogueItemDescription">Maelezo (si lazima)</label><textarea id="isCatalogueItemDescription" maxlength="1200" rows="2" style="padding:10px;border-radius:9px"></textarea>
+          <label for="isCatalogueItemPhoto">Picha rasmi (JPG, PNG au WebP; hadi MB 5)</label><input id="isCatalogueItemPhoto" type="file" accept="image/jpeg,image/png,image/webp">
+          <label for="isCatalogueItemOrder">Mpangilio</label><input id="isCatalogueItemOrder" type="number" value="0" step="1">
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit" class="authority-action-button" id="isCatalogueItemSave">HIFADHI BIDHAA</button><button type="button" class="authority-action-button" id="isCatalogueItemCancel">GHAIRI</button></div>
+        </form>
+      </div>
+      <div id="isAuthorityCatalogueStatus" class="is-status" role="status" aria-live="polite"></div>
+      <button type="button" id="isAuthorityCatalogueRefresh" class="authority-action-button">SASISHA KATALOGI</button>
+      <div id="isAuthorityCatalogueItems" class="is-vendors"></div>
       <h3 style="margin-top:22px">WAFANYABIASHARA WA SOKONI</h3>
       <div id="isAuthorityVendors" class="is-vendors"></div>
       <h3 style="margin-top:22px">BODA YANGU • UTHIBITISHO WA MADEREVA</h3>
@@ -1840,6 +1865,10 @@ if (order.status === "new" || order.status === "accepted") {
       <div id="isAuthorityRiders" class="is-vendors"></div>`;
     host.appendChild(section);
     $("isAuthorityRefresh").addEventListener("click", loadAuthorityDashboard);
+    $("isAuthorityCatalogueRefresh").addEventListener("click", loadAuthorityCatalogue);
+    $("isCatalogueCategoryForm").addEventListener("submit", saveAuthorityCatalogueCategory);
+    $("isCatalogueItemForm").addEventListener("submit", saveAuthorityCatalogueItem);
+    $("isCatalogueItemCancel").addEventListener("click", resetAuthorityCatalogueItemForm);
   }
   async function loadAuthorityDashboard() {
     const status = $("isAuthorityStatus");
@@ -2048,12 +2077,104 @@ if (order.status === "new" || order.status === "accepted") {
         });
         actions.append(give, revoke); row.append(name, phone, state, startLabel, start, expiryLabel, expiry, record, actions); riderList.appendChild(row);
       });
+      await loadAuthorityCatalogue();
       status.textContent = "Dashibodi ya Sokoni imesasishwa. Thibitisha malipo kabla ya kutoa ruhusa.";
     } catch (e) {
       status.textContent = e.message || "Imeshindikana kupakia dashibodi ya Sokoni.";
       status.classList.add("error");
     }
   }
+  function setCatalogueStatus(message, isError) {
+    const box = $("isAuthorityCatalogueStatus"); if (!box) return;
+    box.textContent = message || ""; box.classList.toggle("error", !!isError);
+  }
+  function resetAuthorityCatalogueItemForm() {
+    $("isCatalogueItemForm").reset(); $("isCatalogueItemId").value = "";
+    $("isCatalogueItemFormTitle").textContent = "ONGEZA BIDHAA KWENYE KATALOGI";
+    $("isCatalogueItemSave").textContent = "HIFADHI BIDHAA";
+    $("isCatalogueItemCancel").style.display = "none";
+  }
+  async function loadAuthorityCatalogue() {
+    const host = $("isAuthorityCatalogueItems"); if (!host) return;
+    host.textContent = "Inapakia katalogi kuu…";
+    try {
+      const data = await invoke("catalogue_admin_list");
+      const categories = data.categories || [], items = data.items || [];
+      const select = $("isCatalogueItemCategory"); select.replaceChildren();
+      categories.filter(c => c.is_active).forEach(category => {
+        const option = document.createElement("option"); option.value = category.id; option.textContent = category.name; select.appendChild(option);
+      });
+      host.replaceChildren();
+      const categoryMap = new Map(categories.map(c => [c.id, c.name]));
+      if (!categories.length) {
+        const note = document.createElement("p"); note.className = "authority-section-note"; note.textContent = "Anza kwa kuongeza kundi la bidhaa, kisha ongeza bidhaa ndani ya kundi hilo."; host.appendChild(note);
+      }
+      if (!items.length && categories.length) {
+        const note = document.createElement("p"); note.className = "authority-section-note"; note.textContent = "Bado hakuna bidhaa kwenye katalogi."; host.appendChild(note);
+      }
+      items.forEach(item => {
+        const card = document.createElement("article"); card.className = "is-admin-request";
+        card.style.cssText = "display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:start";
+        if (item.photo_url) { const img = document.createElement("img"); img.src = item.photo_url; img.alt = item.product_name; img.style.cssText = "width:76px;height:76px;object-fit:cover;border-radius:9px"; card.appendChild(img); }
+        const body = document.createElement("div");
+        const title = document.createElement("strong"); title.textContent = item.product_name;
+        const meta = document.createElement("p"); meta.textContent = (categoryMap.get(item.category_id) || "Kundi limeondolewa") + " • " + (item.is_active ? "ACTIVE" : "INACTIVE");
+        const desc = document.createElement("p"); desc.textContent = item.description || "Hakuna maelezo.";
+        const actions = document.createElement("div"); actions.className = "is-admin-actions";
+        const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "HARIRI";
+        edit.addEventListener("click", () => {
+          $("isCatalogueItemId").value = item.id; $("isCatalogueItemCategory").value = item.category_id;
+          $("isCatalogueItemName").value = item.product_name; $("isCatalogueItemDescription").value = item.description || "";
+          $("isCatalogueItemOrder").value = String(item.sort_order || 0); $("isCatalogueItemPhoto").value = "";
+          $("isCatalogueItemFormTitle").textContent = "HARIRI BIDHAA YA KATALOGI";
+          $("isCatalogueItemSave").textContent = "HIFADHI MABADILIKO"; $("isCatalogueItemCancel").style.display = "inline-block";
+          $("isCatalogueItemForm").scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        const toggle = document.createElement("button"); toggle.type = "button"; toggle.className = item.is_active ? "reject" : "";
+        toggle.textContent = item.is_active ? "ZIMA" : "WASHA";
+        toggle.addEventListener("click", async () => {
+          if (item.is_active && !window.confirm("Kuzima bidhaa hii kutazificha kwa wanunuzi. Bei, stock na historia za wauzaji zitahifadhiwa. Unaendelea?")) return;
+          toggle.disabled = true;
+          try { const result = await invoke("catalogue_admin_toggle_item", { item_id: item.id, is_active: !item.is_active }); setCatalogueStatus(result.message); await loadAuthorityCatalogue(); }
+          catch (e) { setCatalogueStatus(e.message || "Imeshindikana kubadili hali ya bidhaa.", true); toggle.disabled = false; }
+        });
+        actions.append(edit, toggle); body.append(title, meta, desc, actions); card.appendChild(body); host.appendChild(card);
+      });
+      if (!$("isCatalogueItemCancel").dataset.bound) { $("isCatalogueItemCancel").dataset.bound = "true"; $("isCatalogueItemCancel").style.display = "none"; }
+      setCatalogueStatus("Katalogi imepakiwa: " + categories.length + " makundi, " + items.length + " bidhaa.");
+    } catch (e) { host.textContent = e.message || "Imeshindikana kupakia katalogi."; setCatalogueStatus(host.textContent, true); }
+  }
+  async function saveAuthorityCatalogueCategory(event) {
+    event.preventDefault(); const button = event.submitter || $("isCatalogueCategoryForm").querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      const result = await invoke("catalogue_admin_save_category", { name: $("isCatalogueCategoryName").value.trim(), sort_order: Number($("isCatalogueCategoryOrder").value || 0) });
+      $("isCatalogueCategoryForm").reset(); $("isCatalogueCategoryOrder").value = "0";
+      setCatalogueStatus(result.message || "Kundi limehifadhiwa."); await loadAuthorityCatalogue();
+    } catch (e) { setCatalogueStatus(e.message || "Kundi halikuhifadhiwa.", true); }
+    finally { button.disabled = false; }
+  }
+  async function saveAuthorityCatalogueItem(event) {
+    event.preventDefault(); const button = $("isCatalogueItemSave"); button.disabled = true;
+    try {
+      const id = $("isCatalogueItemId").value, photo = $("isCatalogueItemPhoto").files?.[0];
+      if (!id && !photo) throw new Error("Pakia picha rasmi ya bidhaa kabla ya kuihifadhi.");
+      let image_base64 = null, image_mime = null;
+      if (photo) {
+        if (photo.size > 5 * 1024 * 1024 || !["image/jpeg","image/png","image/webp"].includes(photo.type)) throw new Error("Tumia picha ya JPG, PNG au WebP isiyozidi MB 5.");
+        image_base64 = await fileToBase64(photo); image_mime = photo.type;
+      }
+      const result = await invoke("catalogue_admin_save_item", {
+        item_id: id, category_id: $("isCatalogueItemCategory").value,
+        product_name: $("isCatalogueItemName").value.trim(),
+        description: $("isCatalogueItemDescription").value.trim(),
+        sort_order: Number($("isCatalogueItemOrder").value || 0), image_base64, image_mime
+      });
+      resetAuthorityCatalogueItemForm(); setCatalogueStatus(result.message || "Bidhaa imehifadhiwa."); await loadAuthorityCatalogue();
+    } catch (e) { setCatalogueStatus(e.message || "Bidhaa haikuhifadhiwa.", true); }
+    finally { button.disabled = false; }
+  }
+
   async function reviewRider(id, action, button) {
     button.disabled = true;
     const note = action === "reject_rider" ? (window.prompt("Sababu ya kukataa ombi la dereva (si lazima):") || "") : "";
