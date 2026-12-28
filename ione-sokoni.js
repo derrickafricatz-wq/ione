@@ -1852,7 +1852,7 @@ if (order.status === "new" || order.status === "accepted") {
           <label for="isCatalogueItemDescription">Maelezo (si lazima)</label><textarea id="isCatalogueItemDescription" maxlength="1200" rows="2" style="padding:10px;border-radius:9px"></textarea>
           <label for="isCatalogueItemPhoto">Picha rasmi (JPG, PNG au WebP; hadi MB 5)</label><input id="isCatalogueItemPhoto" type="file" accept="image/jpeg,image/png,image/webp">
           <label for="isCatalogueItemOrder">Mpangilio</label><input id="isCatalogueItemOrder" type="number" value="0" step="1">
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit" class="authority-action-button" id="isCatalogueItemSave">HIFADHI BIDHAA</button><button type="button" class="authority-action-button" id="isCatalogueItemCancel">GHAIRI</button></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit" class="authority-action-button" id="isCatalogueItemSave">HIFADHI BIDHAA</button><button type="button" class="authority-action-button" id="isCatalogueItemCancel" style="display:none">GHAIRI</button></div>
         </form>
       </div>
       <div id="isAuthorityCatalogueStatus" class="is-status" role="status" aria-live="polite"></div>
