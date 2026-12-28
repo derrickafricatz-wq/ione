@@ -95,6 +95,37 @@ async function sendSokoniSms(admin: any, idempotencyKey: string, eventType: stri
   }
 }
 
+
+// Gift campaign entry recording must never turn a successful order/ride into an HTTP 500.
+// The database RPC is idempotent on (source_type, source_id), so retries cannot create
+// duplicate campaign entries or repeat the Authority SMS.
+async function recordGiftEntryAndNotify(admin: any, sourceType: string, sourceId: string, customerUserId: string | null,
+  customerName: string, customerPhone: string, location: string | null, destination: string | null) {
+  try {
+    const { data, error } = await admin.rpc("ione_record_gift_entry", {
+      p_source_type: sourceType, p_source_id: sourceId, p_customer_user_id: customerUserId,
+      p_customer_name: customerName, p_customer_phone: customerPhone,
+      p_location: location, p_destination: destination
+    });
+    if (error) {
+      console.warn("Gift campaign entry could not be recorded:", { source_type: sourceType, code: error.code });
+      return { created: false, reason: "rpc_failed" };
+    }
+    const entry = data && typeof data === "object" ? data : {};
+    if (entry.created === true) {
+      const detail = "I|ONE GIFT: " + String(customerName || "Mteja") + " " +
+        String(customerPhone || "") + " • " + String(location || "Eneo halijatajwa") +
+        (destination ? " → " + String(destination) : "") + " • " + String(sourceType);
+      await sendSokoniSms(admin, "gift-entry:" + sourceType + ":" + sourceId + ":authority",
+        "gift_entry_authority", "+255742097868", detail);
+    }
+    return entry;
+  } catch (error) {
+    console.warn("Gift campaign notification failed safely:", String((error as any)?.message || error).slice(0, 180));
+    return { created: false, reason: "notification_failed" };
+  }
+}
+
 async function sendSokoniPush(admin: any, userId: string, payload: any) {
   try {
     const { data: config, error: configError } = await admin.from("ione_push_config")
@@ -171,7 +202,7 @@ Deno.serve(async (req) => {
       const user = await getVerifiedUser(admin, req);
       if (!user) return json({ success: false, error: "Your session is not ready. Please reload and try again." }, 401);
       const [{ data: vendor, error: vendorError }, { data: requests, error: requestError }] = await Promise.all([
-        admin.from("ione_sokoni_vendors").select("id,vendor_name,status,paid_until,approved_at,profile_photo_path,is_at_market,presence_updated_at").eq("user_id", user.id).maybeSingle(),
+        admin.from("ione_sokoni_vendors").select("id,vendor_name,market_name,region,pickup_location,status,paid_until,approved_at,profile_photo_path,is_at_market,presence_updated_at").eq("user_id", user.id).maybeSingle(),
         admin.from("ione_sokoni_payment_requests").select("id,status,amount_tzs,created_at,approved_at,admin_note")
           .eq("user_id", user.id).order("created_at", { ascending: false }).limit(5)
       ]);
@@ -724,27 +755,23 @@ Deno.serve(async (req) => {
     if (action === "save_pickup_location") {
       const user = await getVerifiedUser(admin, req);
       if (!user) return json({ success: false, error: "Your session is not ready. Reload and try again." }, 401);
-      const label = String(body?.pickup_location || "").trim().slice(0, 240);
-      const rawLat = body?.pickup_lat;
-      const rawLng = body?.pickup_lng;
-      const hasLat = rawLat !== null && rawLat !== undefined && String(rawLat).trim() !== "";
-      const hasLng = rawLng !== null && rawLng !== undefined && String(rawLng).trim() !== "";
-      const lat = hasLat ? Number(rawLat) : null;
-      const lng = hasLng ? Number(rawLng) : null;
-      if (label.length < 4 || hasLat !== hasLng ||
-          (hasLat && (!Number.isFinite(lat) || lat! < -90 || lat! > 90 || !Number.isFinite(lng) || lng! < -180 || lng! > 180))) {
-        return json({ success: false, error: "Enter a pickup address. GPS coordinates are optional, but if supplied they must be valid." }, 400);
+      const marketName = String(body?.market_name || "").trim().replace(/\s+/g, " ").slice(0, 120);
+      const region = String(body?.region || "").trim().replace(/\s+/g, " ").slice(0, 80);
+      if (marketName.length < 2 || region.length < 2) {
+        return json({ success: false, error: "Enter your Sokoni/market name and region." }, 400);
       }
+      const pickupLocation = [marketName, region].filter(Boolean).join(", ").slice(0, 240);
       const { data: vendor, error } = await admin.from("ione_sokoni_vendors").select("id,status,paid_until")
         .eq("user_id", user.id).maybeSingle();
       if (error || !vendor || vendor.status !== "active" || Date.parse(vendor.paid_until) <= Date.now()) {
         return json({ success: false, error: "Active Sokoni vendor access is required." }, 403);
       }
       const saved = await admin.from("ione_sokoni_vendors").update({
-        pickup_location: label, pickup_lat: lat, pickup_lng: lng, updated_at: new Date().toISOString()
+        market_name: marketName, region, pickup_location: pickupLocation,
+        pickup_lat: null, pickup_lng: null, updated_at: new Date().toISOString()
       }).eq("id", vendor.id).select("id").maybeSingle();
-      if (saved.error || !saved.data) return json({ success: false, error: "Could not save the pickup location." }, 500);
-      return json({ success: true, message: "Pickup location saved for Boda Yangu requests." });
+      if (saved.error || !saved.data) return json({ success: false, error: "Could not save your market name and region." }, 500);
+      return json({ success: true, message: "Jina la soko na mkoa vimehifadhiwa." });
     }
 
     if (action === "rider_apply") {
@@ -1141,7 +1168,7 @@ Deno.serve(async (req) => {
     if (action === "rider_open_deliveries") {
       const user = await getVerifiedUser(admin, req);
       if (!user) return json({ success: false, error: "Your session is not ready. Reload and try again." }, 401);
-      const { data: rider, error: riderError } = await admin.from("ione_sokoni_riders").select("id,status,available,vehicle_type,access_payment_confirmed,access_expires_at").eq("user_id", user.id).maybeSingle();
+      const { data: rider, error: riderError } = await admin.from("ione_sokoni_riders").select("id,status,available,vehicle_type,phone_number,access_payment_confirmed,access_expires_at").eq("user_id", user.id).maybeSingle();
       if (riderError || !rider || rider.status !== "active" || !rider.access_payment_confirmed || !rider.access_expires_at || Date.parse(rider.access_expires_at) <= Date.now()) {
         return json({ success: false, error: "Authority Press must approve your active Sokoni transport access before viewing trips." }, 403);
       }
@@ -1188,12 +1215,23 @@ Deno.serve(async (req) => {
         await admin.from("ione_sokoni_riders").update({ available: true, last_seen_at: now, updated_at: now }).eq("id", rider.id).eq("available", false);
         return json({ success: false, error: "Safari hii imechukuliwa na dereva mwingine. Unaweza kuchagua safari nyingine." }, 409);
       }
-      const { data: order } = await admin.from("ione_sokoni_orders").select("product_name").eq("id", claimed.data.order_id).maybeSingle();
+      const { data: order } = await admin.from("ione_sokoni_orders").select("product_name,buyer_phone,vendor_id").eq("id", claimed.data.order_id).maybeSingle();
       const { data: delivery } = await admin.from("ione_sokoni_deliveries").select("buyer_user_id,seller_user_id").eq("id", deliveryId).maybeSingle();
       if (delivery) await Promise.allSettled([delivery.buyer_user_id, delivery.seller_user_id].filter(Boolean).map((recipient: string) => sendSokoniPush(admin, recipient, {
         title: "I|ONE Sokoni • Dereva ameanza safari", body: "Dereva amekubali kupeleka " + String(order?.product_name || "bidhaa yako") + ". Anaweza kuwasiliana nawe kwa simu.",
         url: "./?ionePushDestination=sokoni&ioneDeliveryId=" + deliveryId, tag: "ione-delivery-started-" + deliveryId
       })));
+      if (order) {
+        await sendSokoniSms(admin, "delivery:" + deliveryId + ":buyer:rider_accepted", "delivery_rider_accepted_buyer",
+          order.buyer_phone, "I|ONE Sokoni: Boda amekubali safari ya " + String(order.product_name || "bidhaa") + ". Fungua ione kuona taarifa.");
+        if (order.vendor_id) {
+          const { data: vendorContact } = await admin.from("ione_sokoni_vendors").select("phone_number").eq("id", order.vendor_id).maybeSingle();
+          await sendSokoniSms(admin, "delivery:" + deliveryId + ":seller:rider_accepted", "delivery_rider_accepted_seller",
+            vendorContact?.phone_number, "I|ONE Sokoni: Boda amekubali kuchukua oda yako ya " + String(order.product_name || "bidhaa") + ".");
+        }
+        await sendSokoniSms(admin, "delivery:" + deliveryId + ":rider:assigned", "delivery_rider_assigned",
+          rider.phone_number, "I|ONE Boda Yangu: Umepewa safari ya Sokoni. Fungua ione kuona maelekezo.");
+      }
       return json({ success: true, delivery: claimed.data, message: "Umeanza safari. Upatikanaji wako utawashwa tena utakapobonyeza Kazi Imekamilika." });
     }
 
@@ -1322,6 +1360,16 @@ Deno.serve(async (req) => {
       const saved = await admin.from("ione_sokoni_deliveries").update({ route_accepted: true, updated_at: new Date().toISOString() }).eq("id", delivery.id).eq("status", "accepted").eq("route_accepted", false).eq("buyer_fee_confirmed", true).eq("seller_fee_confirmed", true).select("id").maybeSingle();
       if (saved.error || !saved.data) { await admin.from("ione_sokoni_riders").update({ available: true, last_seen_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", rider.id).eq("available", false); return json({ success: false, error: "Safari haikuhifadhiwa. Jaribu tena." }, 409); }
       for (const recipient of [delivery.buyer_user_id, delivery.seller_user_id]) if (recipient) await sendSokoniPush(admin, recipient, { title: "I|ONE Sokoni • Dereva amekubali safari", body: "Ada imekubaliwa. Dereva amekubali safari na anaelekea kuchukua bidhaa.", url: "./?ionePushDestination=sokoni", tag: "ione-delivery-route-" + delivery.id });
+      const { data: routeOrder } = await admin.from("ione_sokoni_orders").select("product_name,buyer_phone,vendor_id").eq("id", delivery.order_id).maybeSingle();
+      if (routeOrder) {
+        await sendSokoniSms(admin, "delivery:" + delivery.id + ":buyer:route_started", "delivery_route_started_buyer",
+          routeOrder.buyer_phone, "I|ONE Sokoni: Dereva ameanza safari ya kuleta " + String(routeOrder.product_name || "bidhaa") + ".");
+        if (routeOrder.vendor_id) {
+          const { data: vendorContact } = await admin.from("ione_sokoni_vendors").select("phone_number").eq("id", routeOrder.vendor_id).maybeSingle();
+          await sendSokoniSms(admin, "delivery:" + delivery.id + ":seller:route_started", "delivery_route_started_seller",
+            vendorContact?.phone_number, "I|ONE Sokoni: Dereva ameanza safari ya kuchukua oda yako.");
+        }
+      }
       return json({ success: true, message: "Umekubali safari. Upatikanaji umezimwa hadi ukamilishe uwasilishaji." });
     }
 
@@ -1487,7 +1535,7 @@ Deno.serve(async (req) => {
 
     if (action === "public_vendors") {
       const { data, error } = await admin.from("ione_sokoni_vendors")
-        .select("id,vendor_name,paid_until,profile_photo_path,is_at_market,presence_updated_at").eq("status", "active").gt("paid_until", new Date().toISOString())
+        .select("id,vendor_name,market_name,region,paid_until,profile_photo_path,is_at_market,presence_updated_at").eq("status", "active").gt("paid_until", new Date().toISOString())
         .order("vendor_name", { ascending: true }).limit(200);
       if (error) return json({ success: false, error: "The market is temporarily unavailable." }, 500);
       const vendors = await Promise.all((data || []).map(async (vendor: any) => {
@@ -1496,7 +1544,7 @@ Deno.serve(async (req) => {
           const signed = await admin.storage.from("ione-sokoni-vendor-profiles").createSignedUrl(vendor.profile_photo_path, 3600);
           if (!signed.error) profile_photo_url = signed.data.signedUrl;
         }
-        return { id: vendor.id, vendor_name: vendor.vendor_name, paid_until: vendor.paid_until,
+        return { id: vendor.id, vendor_name: vendor.vendor_name, market_name: vendor.market_name || null, region: vendor.region || null, paid_until: vendor.paid_until,
           profile_photo_url, is_at_market: vendor.is_at_market === true, presence_updated_at: vendor.presence_updated_at || null };
       }));
       return json({ success: true, vendors });
