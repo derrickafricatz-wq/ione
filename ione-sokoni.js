@@ -204,13 +204,12 @@
           <button class="is-button primary" type="button" id="isApplyVendorCatalogue" style="margin-top:12px">APPLY • HIFADHI BIDHAA ZANGU</button>
           <div class="is-status" id="isVendorCatalogueStatus" role="status" aria-live="polite" style="color:#21462b"></div>
         </section>
-        <h3>Mahali pa kuchukulia bidhaa</h3>
-        <p class="is-muted">Anwani na eneo hili litaonekana tu kwenye ombi la Boda Yangu linalohusiana na oda.</p>
+        <h3>TAARIFA ZA SOKO LAKO</h3>
+        <p class="is-muted">Andika jina la sokoni na mkoa. Huhitaji GPS.</p>
         <form class="is-form" id="isPickupForm">
-          <div><label for="isPickupAddress">Anwani ya kuchukulia</label><input id="isPickupAddress" maxlength="240" required placeholder="Jina la soko, mtaa au alama ya karibu"></div>
-          <button class="is-button" type="button" id="isPickupGps">Tumia eneo langu sasa</button>
-          <div class="is-muted" id="isPickupCoordinates">Eneo halijachaguliwa.</div>
-          <button class="is-button" type="submit">Hifadhi eneo la kuchukulia</button>
+          <div><label for="isMarketName">Jina la sokoni</label><input id="isMarketName" maxlength="120" required placeholder="Mfano: Kariakoo, Soko la Mabibo"></div>
+          <div><label for="isMarketRegion">Mkoa</label><input id="isMarketRegion" maxlength="80" required placeholder="Mfano: Dar es Salaam"></div>
+          <button class="is-button primary" type="submit">HIFADHI TAARIFA ZA SOKO</button>
         </form>
         <div class="is-status" id="isPickupStatus" role="status" aria-live="polite"></div>
         <form class="is-form" id="isProductForm" style="display:none">
@@ -541,6 +540,8 @@
       if (data.vendor) {
         if ($("isVendorName") && data.vendor.vendor_name) $("isVendorName").value = data.vendor.vendor_name;
         if ($("isVendorPhone") && data.vendor.phone_number) $("isVendorPhone").value = data.vendor.phone_number;
+        if ($("isMarketName")) $("isMarketName").value = data.vendor.market_name || "";
+        if ($("isMarketRegion")) $("isMarketRegion").value = data.vendor.region || "";
         if ($("isVendorRegistrationTitle")) $("isVendorRegistrationTitle").textContent = "Huisha ruhusa ya Mama Sokoni";
         if ($("isVendorRegistrationIntro")) $("isVendorRegistrationIntro").textContent = "Duka lako tayari limesajiliwa. Lipa TZS 1,000 kwa siku 30 kwa njia ya mkono, kisha tuma ombi. Authority Press itathibitisha malipo kabla ya kurejesha ruhusa. Bidhaa, bei, stock na historia ya oda vitabaki kama vilivyo.";
         if ($("isSubmit")) $("isSubmit").textContent = "Tuma ombi la kuongeza muda";
@@ -877,9 +878,7 @@
       empty.textContent = "Kikapu bado kiko tupu. Ongeza bidhaa kutoka sokoni.";
       box.appendChild(empty);
     }
-    let total = 0;
     sokoniCart.forEach((item, index) => {
-      total += Number(item.price_tzs || 0) * Number(item.quantity || 0);
       const line = document.createElement("div");
       line.className = "is-cart-line";
       const info = document.createElement("div");
@@ -892,12 +891,24 @@
       const quantity = document.createElement("input");
       quantity.type = "number"; quantity.min = "0.001"; quantity.step = "0.001"; quantity.value = String(item.quantity);
       quantity.setAttribute("aria-label", "Kiasi cha " + item.product_name);
-      quantity.addEventListener("change", () => {
+      quantity.addEventListener("input", () => {
         const next = Number(quantity.value);
-        if (!Number.isFinite(next) || next <= 0 || next > 100000) { quantity.value = String(item.quantity); return; }
+        if (!Number.isFinite(next) || next <= 0 || next > 100000) return;
         item.quantity = Math.round(next * 1000) / 1000;
         persistSokoniCart();
-        renderSokoniCart();
+        updateSokoniCartTotal();
+      });
+      quantity.addEventListener("change", () => {
+        const next = Number(quantity.value);
+        if (!Number.isFinite(next) || next <= 0 || next > 100000) {
+          quantity.value = String(item.quantity);
+          updateSokoniCartTotal();
+          return;
+        }
+        item.quantity = Math.round(next * 1000) / 1000;
+        quantity.value = String(item.quantity);
+        persistSokoniCart();
+        updateSokoniCartTotal();
       });
       const remove = document.createElement("button");
       remove.type = "button"; remove.textContent = "Ondoa";
@@ -905,8 +916,13 @@
       line.append(info, quantity, remove);
       box.appendChild(line);
     });
-    $("isCartTotal").textContent = "Jumla: TZS " + total.toLocaleString("en-TZ");
+    updateSokoniCartTotal();
     $("isOrderProductLabel").textContent = sokoniCart.length + " bidhaa • " + new Set(sokoniCart.map((item) => item.vendor_id)).size + " muuzaji/wauzaji";
+  }
+  function updateSokoniCartTotal() {
+    const total = sokoniCart.reduce((sum, item) => sum + Number(item.price_tzs || 0) * Number(item.quantity || 0), 0);
+    const target = $("isCartTotal");
+    if (target) target.textContent = "Jumla: TZS " + total.toLocaleString("en-TZ");
   }
   function openOrderForm(product) { addProductToCart(product); }
   async function submitOrder(event) {
@@ -1660,7 +1676,6 @@ if (order.status === "new" || order.status === "accepted") {
     } catch (e) { setStatus("isPassengerTripStatus", e.message || "Ombi la safari halikutumwa.", true); }
     finally { button.disabled = false; }
   });
-  $("isPickupGps").addEventListener("click", () => captureGps("isPickupCoordinates", (pos) => { sellerPickup = pos; }));
   $("isBuyerGps").addEventListener("click", () => captureGps("isBuyerCoordinates", (pos) => { buyerDropoff = pos; }));
   $("isWantsDelivery").addEventListener("change", () => {
     $("isDeliveryDestinationFields").style.display = $("isWantsDelivery").checked ? "block" : "none";
@@ -1668,18 +1683,16 @@ if (order.status === "new" || order.status === "accepted") {
   });
   $("isPickupForm").addEventListener("submit", async (event) => {
     event.preventDefault();
-    if ($("isPickupAddress").value.trim().length < 4) {
-      setStatus("isPickupStatus", "Andika anwani ya kuchukulia yenye maelezo ya kutosha. GPS ni hiari.", true);
+    const marketName = $("isMarketName").value.trim();
+    const region = $("isMarketRegion").value.trim();
+    if (marketName.length < 2 || region.length < 2) {
+      setStatus("isPickupStatus", "Andika jina la sokoni na mkoa.", true);
       return;
     }
     const button = $("isPickupForm").querySelector('button[type="submit"]');
     button.disabled = true;
     try {
-      const result = await invoke("save_pickup_location", {
-        pickup_location: $("isPickupAddress").value.trim(),
-        pickup_lat: sellerPickup ? sellerPickup.latitude : null,
-        pickup_lng: sellerPickup ? sellerPickup.longitude : null
-      });
+      const result = await invoke("save_pickup_location", { market_name: marketName, region });
       setStatus("isPickupStatus", result.message || "Eneo limehifadhiwa.");
     } catch (e) { setStatus("isPickupStatus", e.message || "Eneo halikuhifadhiwa.", true); }
     finally { button.disabled = false; }
@@ -1834,11 +1847,12 @@ if (order.status === "new" || order.status === "accepted") {
       <p class="authority-section-note">Hapa utaona wauzaji waliopo wanaoomba kuongeza muda. Kagua rekodi ya malipo ya mkono kwanza; kisha thibitisha ili kuongeza siku 30.</p>
       <div id="isAuthorityRenewals"></div>
       <h3 style="margin-top:26px">KATALOGI KUU YA BIDHAA • SIMAMIA BIDHAA ZA SOKONI</h3>
-      <p class="authority-section-note">Ongeza makundi, majina ya bidhaa na picha rasmi. Mama Sokoni watachagua bidhaa hizi na kuweka bei, kipimo na stock zao wenyewe.</p>
+      <p class="authority-section-note">Ongeza makundi, majina na picha rasmi za bidhaa za aina zote—vyakula, mavazi, viatu na vifaa. Mama Sokoni watachagua bidhaa hizi na kuweka bei, kipimo na stock zao wenyewe.</p>
       <div class="is-admin-request" style="margin:10px 0">
         <form id="isCatalogueCategoryForm" class="is-form" style="margin:0">
           <strong>ONGEZA KUNDI LA BIDHAA</strong>
-          <label for="isCatalogueCategoryName">Jina la kundi</label><input id="isCatalogueCategoryName" maxlength="80" required placeholder="Mfano: Nafaka na vyakula">
+          <label for="isCatalogueCategoryName">Jina la kundi</label><input id="isCatalogueCategoryName" maxlength="80" required placeholder="Mfano: Mavazi na Viatu, Nafaka na vyakula">
+          <button type="button" id="isCatalogueClothingPreset" class="authority-action-button">JAZA KUNDI: MAVAZI NA VIATU</button>
           <label for="isCatalogueCategoryOrder">Mpangilio</label><input id="isCatalogueCategoryOrder" type="number" value="0" step="1">
           <button type="submit" class="authority-action-button">HIFADHI KUNDI</button>
         </form>
@@ -1850,7 +1864,7 @@ if (order.status === "new" || order.status === "accepted") {
           <label for="isCatalogueItemCategory">Kundi</label><select id="isCatalogueItemCategory" required style="min-height:44px;padding:10px;border-radius:9px"></select>
           <label for="isCatalogueItemName">Jina la bidhaa</label><input id="isCatalogueItemName" maxlength="140" required placeholder="Mfano: Mchele wa Mbeya">
           <label for="isCatalogueItemDescription">Maelezo (si lazima)</label><textarea id="isCatalogueItemDescription" maxlength="1200" rows="2" style="padding:10px;border-radius:9px"></textarea>
-          <label for="isCatalogueItemPhoto">Picha rasmi (JPG, PNG au WebP; hadi MB 5)</label><input id="isCatalogueItemPhoto" type="file" accept="image/jpeg,image/png,image/webp">
+          <label for="isCatalogueItemPhoto">Picha rasmi ya bidhaa (chakula, nguo, viatu n.k. • JPG, PNG au WebP, hadi MB 5)</label><input id="isCatalogueItemPhoto" type="file" accept="image/jpeg,image/png,image/webp">
           <label for="isCatalogueItemOrder">Mpangilio</label><input id="isCatalogueItemOrder" type="number" value="0" step="1">
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit" class="authority-action-button" id="isCatalogueItemSave">HIFADHI BIDHAA</button><button type="button" class="authority-action-button" id="isCatalogueItemCancel" style="display:none">GHAIRI</button></div>
         </form>
@@ -1867,6 +1881,11 @@ if (order.status === "new" || order.status === "accepted") {
     $("isAuthorityRefresh").addEventListener("click", loadAuthorityDashboard);
     $("isAuthorityCatalogueRefresh").addEventListener("click", loadAuthorityCatalogue);
     $("isCatalogueCategoryForm").addEventListener("submit", saveAuthorityCatalogueCategory);
+    $("isCatalogueClothingPreset").addEventListener("click", () => {
+      $("isCatalogueCategoryName").value = "Mavazi na Viatu";
+      $("isCatalogueCategoryOrder").value = "30";
+      $("isCatalogueCategoryName").focus();
+    });
     $("isCatalogueItemForm").addEventListener("submit", saveAuthorityCatalogueItem);
     $("isCatalogueItemCancel").addEventListener("click", resetAuthorityCatalogueItemForm);
   }
