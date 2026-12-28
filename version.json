@@ -1,5 +1,5 @@
 {
-  "version": "1.0.489",
-  "message": "Remove the separate Mini Market signup and route physical-goods sellers through the unified Sokoni catalogue.",
+  "version": "1.0.490",
+  "message": "Remove repeated Sokoni intro panels and show all products in one horizontally scrollable storefront box.",
   "force": true
 }
