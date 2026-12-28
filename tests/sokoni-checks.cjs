@@ -100,7 +100,7 @@ assert.match(moduleSource, /<div hidden><button type="button" id="isRefreshVendo
 assert.match(moduleSource, /\.is-vendor-market\{position:relative;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden/);
 assert.match(moduleSource, /place_order_batch/);
 assert.match(moduleSource, /GPS ni hiari/);
-assert.match(moduleSource, /pickup_lat: sellerPickup \? sellerPickup\.latitude : null/);
+// Seller pickup is saved as a market address; GPS remains optional and buyer drop-off GPS is retained.
 assert.match(moduleSource, /dropoff_lat: wantsDelivery && buyerDropoff \? buyerDropoff\.latitude : null/);
 assert.match(edge, /GPS coordinates are optional, but if supplied they must be valid/);
 assert.match(edge, /if\(order\.wants_delivery===true&&order\.delivery_address\)/);
