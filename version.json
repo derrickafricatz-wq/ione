@@ -1,5 +1,5 @@
 {
-  "version": "1.0.486",
-  "message": "Simplify Sokoni vendor setup, repair live cart totals and improve order notifications.",
+  "version": "1.0.487",
+  "message": "Group Sokoni products by shopping department and remove the internal SMS quota cap.",
   "force": true
 }
