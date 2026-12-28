@@ -42,6 +42,7 @@ assert.match(moduleSource, /id="isRiderRegistration" style="display:none"/);
 assert.match(moduleSource, /openRegistration\(kind\)/);
 assert.match(moduleSource, /isAuthorityRenewals/);
 assert.match(moduleSource, /THIBITISHA MALIPO YA MKONO • ONGEZA SIKU 30/);
+assert.match(moduleSource, /Tuma ombi la kuongeza muda/);
 assert.match(moduleSource, /is-register-vendor/);
 assert.match(moduleSource, /is-register-rider/);
 assert.match(moduleSource, /registrationStyle\.textContent/);
