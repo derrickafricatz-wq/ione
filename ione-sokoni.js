@@ -728,7 +728,6 @@
           wrap.append(text, input); fields.appendChild(wrap); return input;
         };
         makeField("Bei (TZS)", "price_tzs", item.price_tzs, "number", "Bei yako");
-        makeField("Kipimo", "unit_name", item.unit_name || "kipimo", "text", "mf. kilo");
         makeField("Stock", "stock_quantity", item.stock_quantity ?? 0, "number", "0");
         const sync = () => { [...fields.querySelectorAll("input")].forEach(input => { input.disabled = !check.checked; input.style.opacity = check.checked ? "1" : ".45"; }); fields.style.opacity = check.checked ? "1" : ".6"; };
         check.addEventListener("change", sync); sync();
