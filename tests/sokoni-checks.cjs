@@ -33,10 +33,12 @@ console.log("PASS: existing inline scripts parse");
 for (const id of ["openAfrilink", "openTranscript", "openHealth", "openAuthority", "openIoneGift", "openIoneSupport", "openSokoni", "openIoneExpert", "openBusBooking"]) {
   assert.ok(html.includes('id="' + id + '"'), "Missing home service tile: " + id);
 }
-assert.match(html, /ione-expert\.js\?v=6/);
-assert.match(html, /ione-register\.js\?v=1/);
+assert.match(html, /ione-expert\.js\?v=10/);
+assert.match(html, /ione-register\.js\?v=6/);
 assert.match(html, /id="ioneRegisterBtn"/);
-for (const key of ["expert","sokoni-vendor","sokoni-rider","mama-food","mini-market","transport"]) assert.match(registerSource, new RegExp('data-register="' + key + '"'));
+for (const key of ["expert","sokoni-vendor","sokoni-rider","mama-food","transport","bookshops","printers"]) assert.match(registerSource, new RegExp('data-register="' + key + '"'));
+assert.doesNotMatch(registerSource, /data-register="mini-market"/);
+assert.match(registerSource, /Sokoni • Bidhaa zote/);
 assert.match(sw, /ione-register\.js/);
 assert.match(moduleSource, /id="isVendorRegistration" style="display:none"/);
 assert.match(moduleSource, /id="isRiderRegistration" style="display:none"/);
