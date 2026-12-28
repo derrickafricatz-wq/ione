@@ -1,5 +1,5 @@
 {
-  "version": "1.0.493",
-  "message": "Remove the Bidhaa zote heading while keeping category labels and product selection.",
+  "version": "1.0.494",
+  "message": "Remove Bidhaa zote filter from customer Sokoni storefront; customers choose individual categories.",
   "force": true
 }
