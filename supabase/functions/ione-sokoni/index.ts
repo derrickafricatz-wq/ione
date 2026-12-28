@@ -711,12 +711,15 @@ Deno.serve(async (req) => {
             const pushResults=await Promise.allSettled(riders.map((r:any)=>sendSokoniPush(admin,r.user_id,{title:"I|ONE Boda Yangu • Safari mpya",body:order.product_name+" • "+order.quantity+" "+order.unit_name+" • "+order.delivery_address+". Fungua Sokoni kuona maelezo na kupiga simu.",url:"./?ionePushDestination=sokoni&ioneDeliveryId="+deliveryId,tag:"ione-sokoni-delivery-"+deliveryId})));
             await Promise.allSettled(riders.map((r:any)=>sendSokoniSms(admin,"delivery:"+deliveryId+":rider:"+r.user_id,"delivery_request_rider",r.phone_number,
               "I|ONE Boda Yangu: Safari mpya ya kuchukua " + String(order.product_name || "bidhaa") + ". Fungua ione Sokoni kuona maelezo.")));
-            await sendSokoniSms(admin,"delivery:"+deliveryId+":buyer:accepted","order_accepted_buyer",order.buyer_phone,
-              "I|ONE Sokoni: Muuzaji amekubali oda yako. Ombi la boda limetumwa kwa madereva walio tayari.");
+
             console.info("Automatic delivery alerts after seller acceptance:",{delivery_id:deliveryId,eligible_riders:riders.length,push_attempts:pushResults.length});
             await sendSokoniPush(admin,order.seller_user_id,{title:"I|ONE Sokoni • Oda imekubaliwa",body:"Ombi la uwasilishaji limetumwa moja kwa moja kwa madereva wanaopatikana.",url:"./?ionePushDestination=sokoni&ioneDeliveryId="+deliveryId,tag:"ione-sokoni-seller-delivery-"+order.id});
           }
         }
+        await sendSokoniSms(admin, "order:" + order.id + ":buyer:accepted", "order_accepted_buyer",
+          order.buyer_phone, deliveryCreated
+            ? "I|ONE Sokoni: Muuzaji amekubali oda yako. Ombi la boda limetumwa kwa madereva walio tayari."
+            : "I|ONE Sokoni: Muuzaji amekubali oda yako. Wasiliana naye kupanga kuchukua bidhaa.");
         const buyerAcceptancePush = await sendSokoniPush(admin,order.buyer_user_id,{
           title:"I|ONE Sokoni • Oda imekubaliwa",
           body:deliveryCreated
@@ -1202,7 +1205,7 @@ Deno.serve(async (req) => {
       const user = await getVerifiedUser(admin, req);
       if (!user) return json({ success: false, error: "Your session is not ready. Reload and try again." }, 401);
       const deliveryId = String(body?.delivery_id || "").trim();
-      const { data: rider, error: riderError } = await admin.from("ione_sokoni_riders").select("id,status,available,vehicle_type,access_payment_confirmed,access_expires_at").eq("user_id", user.id).maybeSingle();
+      const { data: rider, error: riderError } = await admin.from("ione_sokoni_riders").select("id,status,available,vehicle_type,phone_number,access_payment_confirmed,access_expires_at").eq("user_id", user.id).maybeSingle();
       if (riderError || !rider || rider.vehicle_type === "bajaji" || rider.vehicle_type === "boda" && (!rider.available || !rider.access_payment_confirmed || !rider.access_expires_at || Date.parse(rider.access_expires_at) <= Date.now())) return json({ success: false, error: "Huduma ya delivery ya bidhaa inapatikana kwa Boda Boda pekee; hakikisha ruhusa yako iko hai." }, 403);
       const active = await admin.from("ione_sokoni_deliveries").select("id,status").eq("rider_user_id", user.id).in("status", ["accepted", "picked_up", "delivered"]);
       if (active.error) return json({ success: false, error: "Imeshindikana kuthibitisha safari nyingine." }, 500);
