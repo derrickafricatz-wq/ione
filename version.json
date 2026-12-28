@@ -1,5 +1,5 @@
 {
-  "version": "1.0.490",
-  "message": "Remove repeated Sokoni intro panels and show all products in one horizontally scrollable storefront box.",
+  "version": "1.0.491",
+  "message": "Remove duplicate seller product list, make catalogue product cards horizontally scrollable, and label clothing sizes correctly.",
   "force": true
 }

@@ -58,6 +58,8 @@
   .is-vendor-market-head>div{min-width:0;overflow-wrap:anywhere}
   .is-vendor-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#183323;border:1px solid #477d61;flex:0 0 44px}
   .is-vendor-market-head small{display:block;color:#c5ded0;margin-top:4px}
+  .is-vendor-catalogue-track{display:flex;gap:12px;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 2px 12px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scroll-snap-type:x proximity;scrollbar-width:thin}
+  .is-vendor-catalogue-track>[data-catalog-item-id]{flex:0 0 min(270px,82vw);width:min(270px,82vw);min-width:0;scroll-snap-align:start}
   /* Keep horizontal product swipes inside this seller's row on touch screens. */
   .is-product-track{display:flex;gap:10px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;padding:2px 2px 10px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:thin;scroll-snap-type:x proximity}
   .is-product-track>.is-product{flex:0 0 min(245px,78vw);width:min(245px,78vw);max-width:100%;min-width:0;box-sizing:border-box;display:block;overflow:hidden;scroll-snap-align:start}
@@ -219,7 +221,6 @@
           <button class="is-button" type="button" id="isProductCancel" style="display:none">Ghairi uhariri</button>
         </form>
         <div class="is-status" id="isProductStatus" role="status" aria-live="polite"></div>
-        <div class="is-vendors" id="isMyProducts"><p class="is-muted">Bidhaa ulizohifadhi zitaonekana hapa.</p></div>
         <h2 style="margin-top:22px">Maombi ya wanunuzi</h2>
         <p class="is-muted">Kubali ombi tu ikiwa bidhaa ipo. Kiasi cha bidhaa kitapunguzwa baada ya kukubali oda.</p>
         <button class="is-button" type="button" id="isRefreshSellerOrders">Sasisha maombi</button>
@@ -667,7 +668,8 @@
       }
       const detail = document.createElement("div");
       const title = document.createElement("strong"); title.textContent = escText(product.product_name);
-      const price = document.createElement("p"); price.textContent = "TZS " + Number(product.price_tzs || 0).toLocaleString("en-TZ") + " / " + escText(product.unit_name);
+      const clothing = /mavazi|viatu|nguo|clothing|apparel|shoes/i.test(String(product.category_name || ""));
+      const price = document.createElement("p"); price.textContent = "TZS " + Number(product.price_tzs || 0).toLocaleString("en-TZ") + " / " + (clothing ? "Ukubwa: " : "Kipimo: ") + escText(product.unit_name);
       const stock = document.createElement("p"); stock.textContent = "Stock: " + escText(product.stock_quantity);
       detail.append(title, price, stock);
       if (!own) {
@@ -706,10 +708,11 @@
     categories.forEach(category => {
       const group = document.createElement("section"); group.style.cssText = "margin:12px 0;padding:10px;border:1px solid #d4e4ca;border-radius:12px;background:#fff";
       const heading = document.createElement("h4"); heading.textContent = category.name; heading.style.cssText = "margin:0 0 10px;color:#25452a"; group.appendChild(heading);
+      const track = document.createElement("div"); track.className = "is-vendor-catalogue-track"; track.setAttribute("aria-label", "Bidhaa za " + category.name);
       items.filter(item => item.category_id === category.id).forEach(item => {
         const card = document.createElement("article"); card.dataset.catalogItemId = item.id;
-        card.style.cssText = "display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid #e2eadc;color:#1c3520";
-        const image = document.createElement("img"); image.alt = item.product_name; image.loading = "lazy"; image.style.cssText = "width:70px;height:70px;object-fit:cover;border-radius:9px;background:#edf4e9";
+        card.style.cssText = "display:block;padding:10px;border:1px solid #e2eadc;border-radius:11px;color:#1c3520;background:#fff";
+        const image = document.createElement("img"); image.alt = item.product_name; image.loading = "lazy"; image.style.cssText = "display:block;width:100%;height:112px;object-fit:cover;border-radius:9px;background:#edf4e9;margin-bottom:9px";
         if (item.photo_url) image.src = item.photo_url;
         const detail = document.createElement("div");
         const label = document.createElement("label"); label.style.cssText = "display:flex;align-items:center;gap:8px;color:#1c3520;font-size:14px;font-weight:800";
@@ -725,12 +728,14 @@
           wrap.append(text, input); fields.appendChild(wrap); return input;
         };
         makeField("Bei (TZS)", "price_tzs", item.price_tzs, "number", "Bei yako");
-        makeField("Kipimo", "unit_name", item.unit_name || "kipimo", "text", "mf. kilo");
         makeField("Stock", "stock_quantity", item.stock_quantity ?? 0, "number", "0");
         const sync = () => { [...fields.querySelectorAll("input")].forEach(input => { input.disabled = !check.checked; input.style.opacity = check.checked ? "1" : ".45"; }); fields.style.opacity = check.checked ? "1" : ".6"; };
         check.addEventListener("change", sync); sync();
-        detail.appendChild(fields); card.append(image, detail); group.appendChild(card);
+        const clothing = /mavazi|viatu|nguo|clothing|apparel|shoes/i.test(category.name);
+        makeField(clothing ? "Ukubwa / Size" : "Kipimo / Unit", "unit_name", item.unit_name || "", "text", clothing ? "Mfano: S, M, L, 42" : "Mfano: Kg, fungu, dozen");
+        detail.appendChild(fields); card.append(image, detail); track.appendChild(card);
       });
+      if (track.childElementCount) group.appendChild(track);
       box.appendChild(group);
     });
   }
