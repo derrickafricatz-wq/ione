@@ -30,10 +30,9 @@
     <p>Choose the service you want to provide. Customers can continue using each service without registering as a provider.</p>
     <div class="ir-list">
       <button class="ir-item" type="button" data-register="expert"><span class="ir-icon">EX</span><span class="ir-copy"><strong>I|ONE Expert</strong><small>Apply to become a verified expert</small></span></button>
-      <button class="ir-item" type="button" data-register="sokoni-vendor"><span class="ir-icon">🥬</span><span class="ir-copy"><strong>Mama Sokoni</strong><small>Register as a seller</small></span></button>
+      <button class="ir-item" type="button" data-register="sokoni-vendor"><span class="ir-icon">🛍️</span><span class="ir-copy"><strong>Sokoni • Bidhaa zote</strong><small>Register to sell vegetables, fruit, clothes, shoes and other goods</small></span></button>
       <button class="ir-item" type="button" data-register="sokoni-rider"><span class="ir-icon">🏍️</span><span class="ir-copy"><strong>Sokoni Riders</strong><small>Register Boda Boda or Bajaji</small></span></button>
       <button class="ir-item" type="button" data-register="mama-food"><span class="ir-icon">🍲</span><span class="ir-copy"><strong>Mama Chakula</strong><small>Register as a food vendor</small></span></button>
-      <button class="ir-item" type="button" data-register="mini-market"><span class="ir-icon">🛒</span><span class="ir-copy"><strong>Mini Market</strong><small>Register your shop</small></span></button>
       <button class="ir-item" type="button" data-register="transport"><span class="ir-icon">🚕</span><span class="ir-copy"><strong>i1 Transport</strong><small>Apply as a verified driver</small></span></button>
       <button class="ir-item" type="button" data-register="bookshops"><span class="ir-icon">📚</span><span class="ir-copy"><strong>Bookshops</strong><small>Register your physical bookshop</small></span></button>
       <button class="ir-item" type="button" data-register="printers"><span class="ir-icon">🖨️</span><span class="ir-copy"><strong>Printing Companies</strong><small>Register your book printing business</small></span></button>
@@ -49,6 +48,9 @@
   }
   function applyItems(items){
     const selected=new Set(Array.isArray(items)?items:defaultItems);
+    // Legacy Mini Market selections now resolve to the unified Sokoni seller route.
+    if(selected.has("mini-market"))selected.add("sokoni-vendor");
+    selected.delete("mini-market");
     overlay.querySelectorAll("[data-register]").forEach(button=>button.style.display=selected.has(button.dataset.register)?"":"none");
     const list=overlay.querySelector(".ir-list");if(list)list.style.visibility="visible";
   }
@@ -64,12 +66,12 @@
     "sokoni-vendor":()=>window.IoneSokoni?.openRegistration("vendor"),
     "sokoni-rider":()=>window.IoneSokoni?.openRegistration("rider"),
     "mama-food":()=>window.IoneMamaChakula?.openRegistration(),
-    "mini-market":()=>window.IoneMiniMarket?.openRegistration(),
+    "mini-market":()=>window.IoneSokoni?.openRegistration("vendor"),
     transport:()=>window.IoneTransport?.openRegistration(),
     bookshops:()=>window.IoneBookshopRegister?.openRegistration(),
     printers:()=>window.IonePrinterNetwork?.showRegistration()
   };
-  const defaultItems=["expert","sokoni-vendor","sokoni-rider","mama-food","mini-market","transport"];
+  const defaultItems=["expert","sokoni-vendor","sokoni-rider","mama-food","transport"];
   overlay.querySelectorAll("[data-register]").forEach(button=>button.style.display="none");
   let refreshPromise=null;
   async function refresh(){

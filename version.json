@@ -1,5 +1,5 @@
 {
-  "version": "1.0.488",
-  "message": "Unify Sokoni shopping departments in one searchable storefront.",
+  "version": "1.0.489",
+  "message": "Remove the separate Mini Market signup and route physical-goods sellers through the unified Sokoni catalogue.",
   "force": true
 }
