@@ -710,8 +710,7 @@
     const categoryNames = new Map(categories.map(category => [String(category.id), category.name]));
     const group = document.createElement("section");
     group.style.cssText = "margin:12px 0;padding:10px;border:1px solid #d4e4ca;border-radius:12px;background:#fff;max-width:100%;min-width:0;overflow:hidden";
-    const heading = document.createElement("h4"); heading.textContent = "Bidhaa zote • telezesha kushoto au kulia"; heading.style.cssText = "margin:0 0 10px;color:#25452a"; group.appendChild(heading);
-    const track = document.createElement("div"); track.className = "is-vendor-catalogue-track"; track.setAttribute("aria-label", "Bidhaa zote za katalogi, telezesha kushoto au kulia");
+    const track = document.createElement("div"); track.className = "is-vendor-catalogue-track"; track.setAttribute("aria-label", "Bidhaa za katalogi; telezesha kushoto au kulia");
     items.forEach(item => {
       const categoryName = categoryNames.get(String(item.category_id)) || "";
       const card = document.createElement("article"); card.dataset.catalogItemId = item.id;
