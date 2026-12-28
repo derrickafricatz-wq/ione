@@ -739,7 +739,7 @@
         const check = document.createElement("input"); check.type = "checkbox"; check.dataset.catalogSelected = "true"; check.checked = item.selected === true; check.style.cssText = "width:20px;min-height:20px";
         const name = document.createElement("span"); name.textContent = item.product_name; label.append(check, name); detail.appendChild(label);
         if (item.description) { const desc = document.createElement("p"); desc.textContent = item.description; desc.style.cssText = "margin:4px 0 8px;color:#526b55;font-size:12px"; detail.appendChild(desc); }
-        const fields = document.createElement("div"); fields.dataset.catalogFields = "true"; fields.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px";
+        const fields = document.createElement("div"); fields.dataset.catalogFields = "true"; fields.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px";
         const makeField = (caption, key, value, type, placeholder) => {
           const wrap = document.createElement("label"); wrap.style.cssText = "display:grid;gap:3px;color:#45634a;font-size:11px;font-weight:700";
           const text = document.createElement("span"); text.textContent = caption;
