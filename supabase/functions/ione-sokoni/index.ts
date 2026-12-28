@@ -285,7 +285,7 @@ Deno.serve(async (req) => {
           const signed = await admin.storage.from("ione-sokoni-products").createSignedUrl(r.photo_path, 3600);
           if (!signed.error) photoUrl = signed.data.signedUrl;
         }
-        return { id: r.id, product_name: r.product_name, description: r.description, price_tzs: r.price_tzs,
+        return { id: r.id, catalog_item_id: r.catalog_item_id, catalog_selected: r.catalog_selected, product_name: r.product_name, description: r.description, price_tzs: r.price_tzs,
           unit_name: r.unit_name, stock_quantity: r.stock_quantity, photo_url: photoUrl, available: r.available };
       }));
       return json({ success: true, products });
@@ -1554,8 +1554,12 @@ Deno.serve(async (req) => {
           if (newPhotoPath) await admin.storage.from("ione-sokoni-products").remove([newPhotoPath]);
           return json({ success: false, error: saved.error.code === "23505" ? "This product already exists in the selected category." : "Could not save catalogue product." }, 500);
         }
+        if (id) {
+          const linked = await admin.from("ione_sokoni_products").update({ product_name: name, description, photo_path: photoPath, updated_at: new Date().toISOString() }).eq("catalog_item_id", id);
+          if (linked.error) return json({ success: false, error: "Catalogue item saved, but seller listings could not be synchronized. Refresh and contact support if images or names do not update." }, 500);
+        }
         if (newPhotoPath && prior.data?.photo_path) await admin.storage.from("ione-sokoni-products").remove([prior.data.photo_path]);
-        return json({ success: true, message: "Catalogue product saved." });
+        return json({ success: true, message: "Catalogue product saved and linked seller listings synchronized." });
       }
       if (action === "catalogue_admin_toggle_item") {
         const id = String(body?.item_id || "").trim();
