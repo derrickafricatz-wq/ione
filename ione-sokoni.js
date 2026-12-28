@@ -128,7 +128,7 @@
   document.head.appendChild(style);
   const registrationStyle = document.createElement("style");
   registrationStyle.textContent = `
-    #ioneSokoniOverlay.is-register-vendor .is-shell > *:not(.is-top):not(#isVendorRegistration){display:none!important}
+    #ioneSokoniOverlay.is-register-vendor .is-shell > *:not(.is-top):not(#isVendorRegistration):not(#isVendorStatusSection){display:none!important}
     #ioneSokoniOverlay.is-register-rider .is-shell > *:not(.is-top):not(.is-boda-section){display:none!important}
     #ioneSokoniOverlay.is-register-rider .is-boda-section > *:not(#isRiderRegistration){display:none!important}
     #ioneSokoniOverlay.is-register-vendor #isVendorRegistration{display:block!important}
@@ -156,8 +156,8 @@
         <div class="is-category" id="isSmallSupplierCategory" role="button" tabindex="0" aria-label="Fungua Mini Market"><div aria-hidden="true">🛒</div><b>Mini Market</b><span>Nunua bidhaa za maduka yaliyosajiliwa na kuthibitishwa na Authority Press.</span></div>
       </section>
       <section class="is-card" id="isVendorRegistration" style="display:none">
-        <h2>Jiunge kama muuzaji</h2>
-        <p class="is-muted">Jaza jina na namba yako ya simu pekee. Ada ni TZS 1,000 kwa siku 30. Baada ya malipo, Authority Press itathibitisha kabla ya kufungua ruhusa ya kuuza.</p>
+        <h2 id="isVendorRegistrationTitle">Jiunge kama muuzaji</h2>
+        <p class="is-muted" id="isVendorRegistrationIntro">Jaza jina na namba yako ya simu. Ada ni TZS 1,000 kwa siku 30 kwa malipo ya mkono. Authority Press itathibitisha kabla ya kufungua ruhusa ya kuuza.</p>
         <form class="is-form" id="isVendorForm">
           <div><label for="isVendorName">Jina lako</label><input id="isVendorName" name="vendor_name" autocomplete="name" maxlength="120" required placeholder="Andika jina lako"></div>
           <div><label for="isVendorPhone">Namba ya simu</label><input id="isVendorPhone" name="phone_number" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder="Mfano: 07XXXXXXXX"></div>
@@ -170,7 +170,7 @@
           Jina la mfanyabiashara: <strong>DERRICK KIPAJI OF AFRIKA &amp; CO</strong><br>
           Namba ya malipo: <strong>23544652</strong><br>
           Kiasi: <strong>TZS 1,000</strong><br>
-          <span class="is-muted">Baada ya kulipa, subiri uthibitisho wa Authority Press. Usitumie huduma ya kuuza kabla ruhusa haijafunguliwa.</span>
+          <span class="is-muted">Haya ni malipo ya mkono. Authority Press itakagua mwenyewe rekodi za malipo na kuthibitisha kupokea TZS 1,000. Hakuna uthibitisho wa kiotomatiki. Usitumie huduma ya kuuza kabla ruhusa haijafunguliwa.</span>
         </div>
       </section>
       <section class="is-card" id="isVendorStatusSection" style="display:none">
@@ -531,6 +531,17 @@
     try {
       const data = await invoke("my_status");
       if (data.vendor) {
+        if ($("isVendorName") && data.vendor.vendor_name) $("isVendorName").value = data.vendor.vendor_name;
+        if ($("isVendorPhone") && data.vendor.phone_number) $("isVendorPhone").value = data.vendor.phone_number;
+        if ($("isVendorRegistrationTitle")) $("isVendorRegistrationTitle").textContent = "Huisha ruhusa ya Mama Sokoni";
+        if ($("isVendorRegistrationIntro")) $("isVendorRegistrationIntro").textContent = "Duka lako tayari limesajiliwa. Lipa TZS 1,000 kwa siku 30 kwa njia ya mkono, kisha tuma ombi. Authority Press itathibitisha malipo kabla ya kurejesha ruhusa. Bidhaa, bei, stock na historia ya oda vitabaki kama vilivyo.";
+        if ($("isSubmit")) $("isSubmit").textContent = "Tuma ombi la kuongeza muda";
+      } else {
+        if ($("isVendorRegistrationTitle")) $("isVendorRegistrationTitle").textContent = "Jiunge kama muuzaji";
+        if ($("isVendorRegistrationIntro")) $("isVendorRegistrationIntro").textContent = "Jaza jina na namba yako ya simu. Ada ni TZS 1,000 kwa siku 30 kwa malipo ya mkono. Authority Press itathibitisha malipo kabla ya kufungua ruhusa.";
+        if ($("isSubmit")) $("isSubmit").textContent = "Tuma ombi la kujiunga";
+      }
+      if (data.vendor) {
         const preview = $("isVendorProfilePreview");
         if (preview) {
           if (data.vendor.profile_photo_url) { preview.src = data.vendor.profile_photo_url; preview.style.display = "block"; }
@@ -553,13 +564,11 @@
         $("isSellerTools").style.display = "none";
         setStatus("isMyStatus", "Ombi lako linasubiri uthibitisho wa malipo kutoka Authority Press.");
         $("isPaymentInstructions").style.display = "block";
-      } else if (data.requests?.[0]?.status === "rejected") {
-        $("isSellerTools").style.display = "none";
-        setStatus("isMyStatus", "Ombi la mwisho halikuidhinishwa. Tafadhali wasiliana na I|ONE Support kabla ya kutuma ombi jipya.", true);
       } else if (data.vendor && data.vendor.status === "active" && Date.parse(data.vendor.paid_until) <= Date.now()) {
         $("isSellerTools").style.display = "none";
         const expiredDate = new Date(data.vendor.paid_until).toLocaleDateString("sw-TZ", { year: "numeric", month: "long", day: "numeric" });
-        setStatus("isMyStatus", "Ruhusa yako ya Sokoni iliisha tarehe " + expiredDate + ". Bidhaa zako zimehifadhiwa lakini hazionekani kwa wanunuzi hadi ulipie upya TZS 1,000 kwa siku 30 na utume ombi jipya hapo juu. Authority Press itafungua tena duka baada ya kuthibitisha malipo.");
+        const lastRejected = data.requests?.[0]?.status === "rejected" ? " Ombi la mwisho halikuidhinishwa; unaweza kutuma ombi jipya baada ya kulipa tena au kuwasiliana na Support." : "";
+        setStatus("isMyStatus", "Ruhusa yako ya Sokoni iliisha tarehe " + expiredDate + ". Bidhaa, bei, stock na historia ya oda zimehifadhiwa lakini zimefichwa kwa wanunuzi. Lipa TZS 1,000 kwa siku 30 kwa njia ya mkono, kisha tuma ombi la kuongeza muda hapa. Authority Press itathibitisha malipo kabla ya kurejesha duka." + lastRejected);
       } else {
         $("isSellerTools").style.display = "none";
         setStatus("isMyStatus", "Bado huna ruhusa inayotumika ya Sokoni. Tuma ombi la kujiunga hapo juu.");
@@ -1741,8 +1750,11 @@ if (order.status === "new" || order.status === "accepted") {
       <button type="button" id="isAuthorityRefresh" class="authority-action-button">SASISHA SOKONI</button>
       <div id="isAuthorityMetrics" class="is-metrics"><div class="is-metric"><span>Loading dashboard…</span></div></div>
       <div id="isAuthorityStatus" class="is-status" role="status" aria-live="polite"></div>
-      <h3 style="margin-top:22px">THIBITISHA MALIPO YANAYOSUBIRI</h3>
+      <h3 style="margin-top:22px">USAJILI MPYA • THIBITISHA MALIPO YA MKONO</h3>
       <div id="isAuthorityRequests"></div>
+      <h3 style="margin-top:22px">MAMA SOKONI RENEWALS • THIBITISHA MALIPO YA MKONO</h3>
+      <p class="authority-section-note">Hapa utaona wauzaji waliopo wanaoomba kuongeza muda. Kagua rekodi ya malipo ya mkono kwanza; kisha thibitisha ili kuongeza siku 30.</p>
+      <div id="isAuthorityRenewals"></div>
       <h3 style="margin-top:22px">WAFANYABIASHARA WA SOKONI</h3>
       <div id="isAuthorityVendors" class="is-vendors"></div>
       <h3 style="margin-top:22px">BODA YANGU • UTHIBITISHO WA MADEREVA</h3>
@@ -1754,12 +1766,14 @@ if (order.status === "new" || order.status === "accepted") {
   async function loadAuthorityDashboard() {
     const status = $("isAuthorityStatus");
     const requests = $("isAuthorityRequests");
+    const renewals = $("isAuthorityRenewals");
     const metrics = $("isAuthorityMetrics");
     const vendorList = $("isAuthorityVendors");
     const riderList = $("isAuthorityRiders");
-    if (!status || !requests || !metrics || !vendorList || !riderList) return;
+    if (!status || !requests || !renewals || !metrics || !vendorList || !riderList) return;
     status.textContent = "Inapakia taarifa salama za Sokoni…";
     requests.replaceChildren();
+    renewals.replaceChildren();
     try {
       const data = await invoke("authority_dashboard");
       const m = data.metrics || {};
@@ -1784,38 +1798,36 @@ if (order.status === "new" || order.status === "accepted") {
         metrics.appendChild(item);
       });
       const pending = (data.requests || []).filter((r) => r.status === "pending");
-      if (!pending.length) {
-        const empty = document.createElement("p");
-        empty.className = "authority-section-note";
-        empty.textContent = "Hakuna malipo ya wafanyabiashara wa Sokoni yanayosubiri.";
-        requests.appendChild(empty);
-      }
-      pending.forEach((request) => {
-        const card = document.createElement("article");
-        card.className = "is-admin-request";
-        const title = document.createElement("strong");
-        title.textContent = escText(request.vendor_name);
-        const phone = document.createElement("p");
-        phone.textContent = "Simu: " + escText(request.phone_number);
-        const amount = document.createElement("p");
-        amount.textContent = "Malipo ya kuthibitisha: TZS " + Number(request.amount_tzs || 1000).toLocaleString("en-TZ");
-        const created = document.createElement("p");
-        created.textContent = "Tarehe ya ombi: " + new Date(request.created_at).toLocaleString("en-GB");
-        const actions = document.createElement("div");
-        actions.className = "is-admin-actions";
-        const approve = document.createElement("button");
-        approve.type = "button";
-        approve.textContent = "THIBITISHA MALIPO NA RUHUSU";
-        approve.addEventListener("click", () => reviewRequest(request.id, "approve", approve));
-        const reject = document.createElement("button");
-        reject.type = "button";
-        reject.className = "reject";
-        reject.textContent = "KATAA";
-        reject.addEventListener("click", () => reviewRequest(request.id, "reject", reject));
-        actions.append(approve, reject);
-        card.append(title, phone, amount, created, actions);
-        requests.appendChild(card);
-      });
+      const newRegistrations = pending.filter((r) => !r.vendor_id);
+      const renewalRequests = pending.filter((r) => !!r.vendor_id);
+      const renderPaymentRequests = (items, host, isRenewal) => {
+        if (!items.length) {
+          const empty = document.createElement("p"); empty.className = "authority-section-note";
+          empty.textContent = isRenewal ? "Hakuna maombi ya kuongeza muda yanayosubiri." : "Hakuna maombi mapya yanayosubiri uthibitisho wa malipo.";
+          host.appendChild(empty); return;
+        }
+        items.forEach((request) => {
+          const card = document.createElement("article"); card.className = "is-admin-request";
+          const title = document.createElement("strong"); title.textContent = escText(request.vendor_name);
+          const phone = document.createElement("p"); phone.textContent = "Simu: " + escText(request.phone_number);
+          const amount = document.createElement("p"); amount.textContent = "Malipo ya mkono ya kuthibitisha: TZS " + Number(request.amount_tzs || 1000).toLocaleString("en-TZ");
+          const created = document.createElement("p"); created.textContent = "Tarehe ya ombi: " + new Date(request.created_at).toLocaleString("en-GB");
+          card.append(title, phone, amount, created);
+          if (isRenewal && request.previous_paid_until) {
+            const previous = document.createElement("p"); previous.textContent = "Ruhusa ya awali iliisha: " + new Date(request.previous_paid_until).toLocaleString("en-GB"); card.appendChild(previous);
+          }
+          const verify = document.createElement("p"); verify.textContent = "Kabla ya kuidhinisha: hakiki mwenyewe kuwa TZS 1,000 imepokelewa kwenye rekodi za malipo. Kitufe hiki hakikagui malipo kiotomatiki."; card.appendChild(verify);
+          const actions = document.createElement("div"); actions.className = "is-admin-actions";
+          const approve = document.createElement("button"); approve.type = "button";
+          approve.textContent = isRenewal ? "THIBITISHA MALIPO YA MKONO • ONGEZA SIKU 30" : "THIBITISHA MALIPO YA MKONO NA RUHUSU";
+          approve.addEventListener("click", () => reviewRequest(request.id, "approve", approve));
+          const reject = document.createElement("button"); reject.type = "button"; reject.className = "reject"; reject.textContent = "KATAA";
+          reject.addEventListener("click", () => reviewRequest(request.id, "reject", reject));
+          actions.append(approve, reject); card.appendChild(actions); host.appendChild(card);
+        });
+      };
+      renderPaymentRequests(newRegistrations, requests, false);
+      renderPaymentRequests(renewalRequests, renewals, true);
       vendorList.replaceChildren();
       const registered = data.vendors || [];
       if (!registered.length) {
@@ -1981,9 +1993,10 @@ if (order.status === "new" || order.status === "accepted") {
   async function reviewRequest(id, action, button) {
     button.disabled = true;
     const card = button.closest(".is-admin-request");
-    const note = action === "reject" ? (window.prompt("Sababu ya kukataa ombi hili (si lazima):") || "") : "";
+    if (action === "approve" && !window.confirm("Thibitisha kuwa umehakiki rekodi za malipo ya mkono na umepokea TZS 1,000. Ruhusa itafunguliwa kwa siku 30 tu baada ya uthibitisho huu.")) { button.disabled = false; return; }
+    const note = window.prompt(action === "reject" ? "Sababu ya kukataa ombi hili (si lazima):" : "Namba ya muamala au maelezo ya uthibitisho wa malipo (si lazima):") || "";
     try {
-      const data = await invoke(action, { request_id: id, note });
+      const data = await invoke(action, { request_id: id, note, manual_payment_confirmed: action === "approve" });
       if (card) card.remove();
       $("isAuthorityStatus").textContent = data.message || "Imehifadhiwa.";
       $("isAuthorityStatus").classList.remove("error");
@@ -2050,8 +2063,9 @@ if (order.status === "new" || order.status === "accepted") {
     overlay.style.display = "block";
     overlay.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
-    const targets = vendor ? ["isVendorRegistration"] : ["isRiderRegistration"];
+    const targets = vendor ? ["isVendorRegistration", "isVendorStatusSection"] : ["isRiderRegistration"];
     ["isVendorRegistration", "isVendorStatusSection", "isRiderRegistration"].forEach(id => { const section = $(id); if (section) section.style.display = targets.includes(id) ? "block" : "none"; });
+    if (vendor) loadStatus();
     const first = $(targets[0]); if (first) first.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   window.IoneSokoni = Object.freeze({ open, close, openRegistration, refreshStatus: loadStatus, refreshVendors: loadVendors, refreshAuthorityDashboard: loadAuthorityDashboard });
