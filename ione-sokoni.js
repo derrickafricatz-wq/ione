@@ -58,8 +58,8 @@
   .is-vendor-market-head>div{min-width:0;overflow-wrap:anywhere}
   .is-vendor-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#183323;border:1px solid #477d61;flex:0 0 44px}
   .is-vendor-market-head small{display:block;color:#c5ded0;margin-top:4px}
-  .is-vendor-catalogue-track{display:flex;gap:12px;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 2px 12px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scroll-snap-type:x proximity;scrollbar-width:thin}
-  .is-vendor-catalogue-track>[data-catalog-item-id]{flex:0 0 min(270px,82vw);width:min(270px,82vw);min-width:0;scroll-snap-align:start}
+  .is-vendor-catalogue-track{display:flex;flex-flow:row nowrap;gap:12px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;padding:4px 2px 12px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scroll-snap-type:x mandatory;scrollbar-width:thin}
+  .is-vendor-catalogue-track>[data-catalog-item-id]{flex:0 0 min(190px,64vw);width:min(190px,64vw);min-width:0;scroll-snap-align:start}
   /* Keep horizontal product swipes inside this seller's row on touch screens. */
   .is-product-track{display:flex;gap:10px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;padding:2px 2px 10px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:thin;scroll-snap-type:x proximity}
   .is-product-track>.is-product{flex:0 0 min(245px,78vw);width:min(245px,78vw);max-width:100%;min-width:0;box-sizing:border-box;display:block;overflow:hidden;scroll-snap-align:start}
@@ -705,39 +705,43 @@
     box.replaceChildren();
     const categories = data.categories || [], items = data.items || [];
     if (!items.length) { const p = document.createElement("p"); p.className = "is-muted"; p.style.color = "#45634a"; p.textContent = "Authority Press bado haijaweka bidhaa kwenye katalogi. Tafadhali angalia tena baadaye."; box.appendChild(p); return; }
-    categories.forEach(category => {
-      const group = document.createElement("section"); group.style.cssText = "margin:12px 0;padding:10px;border:1px solid #d4e4ca;border-radius:12px;background:#fff";
-      const heading = document.createElement("h4"); heading.textContent = category.name; heading.style.cssText = "margin:0 0 10px;color:#25452a"; group.appendChild(heading);
-      const track = document.createElement("div"); track.className = "is-vendor-catalogue-track"; track.setAttribute("aria-label", "Bidhaa za " + category.name);
-      items.filter(item => item.category_id === category.id).forEach(item => {
-        const card = document.createElement("article"); card.dataset.catalogItemId = item.id;
-        card.style.cssText = "display:block;padding:10px;border:1px solid #e2eadc;border-radius:11px;color:#1c3520;background:#fff";
-        const image = document.createElement("img"); image.alt = item.product_name; image.loading = "lazy"; image.style.cssText = "display:block;width:100%;height:112px;object-fit:cover;border-radius:9px;background:#edf4e9;margin-bottom:9px";
-        if (item.photo_url) image.src = item.photo_url;
-        const detail = document.createElement("div");
-        const label = document.createElement("label"); label.style.cssText = "display:flex;align-items:center;gap:8px;color:#1c3520;font-size:14px;font-weight:800";
-        const check = document.createElement("input"); check.type = "checkbox"; check.dataset.catalogSelected = "true"; check.checked = item.selected === true; check.style.cssText = "width:20px;min-height:20px";
-        const name = document.createElement("span"); name.textContent = item.product_name; label.append(check, name); detail.appendChild(label);
-        if (item.description) { const desc = document.createElement("p"); desc.textContent = item.description; desc.style.cssText = "margin:4px 0 8px;color:#526b55;font-size:12px"; detail.appendChild(desc); }
-        const fields = document.createElement("div"); fields.dataset.catalogFields = "true"; fields.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px";
-        const makeField = (caption, key, value, type, placeholder) => {
-          const wrap = document.createElement("label"); wrap.style.cssText = "display:grid;gap:3px;color:#45634a;font-size:11px;font-weight:700";
-          const text = document.createElement("span"); text.textContent = caption;
-          const input = document.createElement("input"); input.type = type; input.dataset.catalogField = key; input.value = value === "" ? "" : String(value); input.placeholder = placeholder || ""; input.style.cssText = "width:100%;min-width:0;min-height:38px;padding:7px;border:1px solid #c5d6bd;border-radius:8px;background:#fff;color:#18321e;font-size:14px";
-          if (type === "number") { input.min = key === "price_tzs" ? "1" : "0"; input.step = key === "stock_quantity" ? "any" : "1"; }
-          wrap.append(text, input); fields.appendChild(wrap); return input;
-        };
-        makeField("Bei (TZS)", "price_tzs", item.price_tzs, "number", "Bei yako");
-        makeField("Stock", "stock_quantity", item.stock_quantity ?? 0, "number", "0");
-        const sync = () => { [...fields.querySelectorAll("input")].forEach(input => { input.disabled = !check.checked; input.style.opacity = check.checked ? "1" : ".45"; }); fields.style.opacity = check.checked ? "1" : ".6"; };
-        check.addEventListener("change", sync); sync();
-        const clothing = /mavazi|viatu|nguo|clothing|apparel|shoes/i.test(category.name);
-        makeField(clothing ? "Ukubwa / Size" : "Kipimo / Unit", "unit_name", item.unit_name || "", "text", clothing ? "Mfano: S, M, L, 42" : "Mfano: Kg, fungu, dozen");
-        detail.appendChild(fields); card.append(image, detail); track.appendChild(card);
-      });
-      if (track.childElementCount) group.appendChild(track);
-      box.appendChild(group);
+
+    // One shared catalogue box: every category's products live in the same horizontal swipe row.
+    const categoryNames = new Map(categories.map(category => [String(category.id), category.name]));
+    const group = document.createElement("section");
+    group.style.cssText = "margin:12px 0;padding:10px;border:1px solid #d4e4ca;border-radius:12px;background:#fff;max-width:100%;min-width:0;overflow:hidden";
+    const heading = document.createElement("h4"); heading.textContent = "Bidhaa zote • telezesha kushoto au kulia"; heading.style.cssText = "margin:0 0 10px;color:#25452a"; group.appendChild(heading);
+    const track = document.createElement("div"); track.className = "is-vendor-catalogue-track"; track.setAttribute("aria-label", "Bidhaa zote za katalogi, telezesha kushoto au kulia");
+    items.forEach(item => {
+      const categoryName = categoryNames.get(String(item.category_id)) || "";
+      const card = document.createElement("article"); card.dataset.catalogItemId = item.id;
+      card.style.cssText = "display:block;padding:10px;border:1px solid #e2eadc;border-radius:11px;color:#1c3520;background:#fff;min-width:0";
+      const image = document.createElement("img"); image.alt = item.product_name; image.loading = "lazy"; image.style.cssText = "display:block;width:100%;height:112px;object-fit:cover;border-radius:9px;background:#edf4e9;margin-bottom:9px";
+      if (item.photo_url) image.src = item.photo_url;
+      const detail = document.createElement("div");
+      if (categoryName) { const badge = document.createElement("small"); badge.textContent = categoryName; badge.style.cssText = "display:inline-block;margin:0 0 7px;padding:3px 7px;border-radius:999px;background:#eef6e9;color:#45634a;font-size:10px;font-weight:800"; detail.appendChild(badge); }
+      const label = document.createElement("label"); label.style.cssText = "display:flex;align-items:center;gap:8px;color:#1c3520;font-size:14px;font-weight:800";
+      const check = document.createElement("input"); check.type = "checkbox"; check.dataset.catalogSelected = "true"; check.checked = item.selected === true; check.style.cssText = "width:20px;min-height:20px;flex:0 0 20px";
+      const name = document.createElement("span"); name.textContent = item.product_name; label.append(check, name); detail.appendChild(label);
+      if (item.description) { const desc = document.createElement("p"); desc.textContent = item.description; desc.style.cssText = "margin:4px 0 8px;color:#526b55;font-size:12px"; detail.appendChild(desc); }
+      const fields = document.createElement("div"); fields.dataset.catalogFields = "true"; fields.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px";
+      const makeField = (caption, key, value, type, placeholder) => {
+        const wrap = document.createElement("label"); wrap.style.cssText = "display:grid;gap:3px;color:#45634a;font-size:11px;font-weight:700";
+        const text = document.createElement("span"); text.textContent = caption;
+        const input = document.createElement("input"); input.type = type; input.dataset.catalogField = key; input.value = value === "" ? "" : String(value); input.placeholder = placeholder || ""; input.style.cssText = "width:100%;min-width:0;min-height:38px;padding:7px;border:1px solid #c5d6bd;border-radius:8px;background:#fff;color:#18321e;font-size:14px";
+        if (type === "number") { input.min = key === "price_tzs" ? "1" : "0"; input.step = key === "stock_quantity" ? "any" : "1"; }
+        wrap.append(text, input); fields.appendChild(wrap); return input;
+      };
+      makeField("Bei (TZS)", "price_tzs", item.price_tzs, "number", "Bei yako");
+      makeField("Stock", "stock_quantity", item.stock_quantity ?? 0, "number", "0");
+      const clothing = /mavazi|viatu|nguo|clothing|apparel|shoes/i.test(categoryName);
+      makeField(clothing ? "Ukubwa / Size" : "Kipimo / Unit", "unit_name", item.unit_name || "", "text", clothing ? "Mfano: S, M, L, 42" : "Mfano: Kg, fungu, dozen");
+      const sync = () => { [...fields.querySelectorAll("input")].forEach(input => { input.disabled = !check.checked; input.style.opacity = check.checked ? "1" : ".45"; }); fields.style.opacity = check.checked ? "1" : ".6"; };
+      check.addEventListener("change", sync); sync();
+      detail.appendChild(fields); card.append(image, detail); track.appendChild(card);
     });
+    group.appendChild(track);
+    box.appendChild(group);
   }
   async function loadVendorCatalogue() {
     const box = $("isVendorCatalogueList"); if (!box || $("isSellerTools").style.display === "none") return;

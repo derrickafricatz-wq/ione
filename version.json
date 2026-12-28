@@ -1,5 +1,5 @@
 {
-  "version": "1.0.491",
-  "message": "Remove duplicate seller product list, make catalogue product cards horizontally scrollable, and label clothing sizes correctly.",
+  "version": "1.0.492",
+  "message": "Put every seller catalogue product into one horizontal swipe box across all categories.",
   "force": true
 }
