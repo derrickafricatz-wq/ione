@@ -1672,7 +1672,7 @@ if (order.status === "new" || order.status === "accepted") {
       setStatus("isSubmitStatus", e.message || "Ombi halikutumwa. Jaribu tena.", true);
     } finally {
       button.disabled = false;
-      button.textContent = "Tuma ombi la kujiunga";
+      button.textContent = $("isVendorRegistrationTitle")?.textContent === "Huisha ruhusa ya Mama Sokoni" ? "Tuma ombi la kuongeza muda" : "Tuma ombi la kujiunga";
     }
   });
 
