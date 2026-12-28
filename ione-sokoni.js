@@ -161,7 +161,7 @@
       <section class="is-hero">
         <div class="is-kicker">SOKO LA KARIBU • I|ONE</div>
         <h1 id="isTitle">Karibu Sokoni.</h1>
-        <p>Nunua na uza karibu nawe. Pata mboga na matunda, chakula kilichoandaliwa, na huduma ya bodaboda katika sehemu moja.</p>
+        <p>Nunua na uza karibu nawe. Pata mboga, matunda, mavazi, viatu na bidhaa nyingine katika soko moja. Chagua bidhaa, linganisha bei na tuma oda kwa urahisi.</p>
       </section>
       <section class="is-card is-shop-intro" aria-label="Ununuzi wa Sokoni">
         <h2>Nunua sehemu moja</h2>
@@ -244,6 +244,7 @@
         <input id="isProductSearch" type="search" aria-label="Tafuta bidhaa" placeholder="Tafuta mboga, matunda, nguo, viatu..." style="width:100%;min-height:48px;padding:12px 14px;border:1px solid #e5c5a4;border-radius:12px;background:#fff;color:#3d2b20;font-size:16px">
         <div id="isDepartmentFilters" class="is-department-filters" aria-label="Makundi ya bidhaa"></div>
         <div class="is-vendors" id="isProductCatalog"><p class="is-muted">Inapakia bidhaa za Sokoni...</p></div>
+        <div hidden><button type="button" id="isRefreshVendors">Sasisha wauzaji</button><div id="isVendorList"></div></div>
       </section>
       <section class="is-card" id="isOrderPanel" style="display:none">
         <h2>Omba bidhaa</h2>
