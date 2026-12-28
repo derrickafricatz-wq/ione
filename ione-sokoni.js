@@ -556,6 +556,10 @@
       } else if (data.requests?.[0]?.status === "rejected") {
         $("isSellerTools").style.display = "none";
         setStatus("isMyStatus", "Ombi la mwisho halikuidhinishwa. Tafadhali wasiliana na I|ONE Support kabla ya kutuma ombi jipya.", true);
+      } else if (data.vendor && data.vendor.status === "active" && Date.parse(data.vendor.paid_until) <= Date.now()) {
+        $("isSellerTools").style.display = "none";
+        const expiredDate = new Date(data.vendor.paid_until).toLocaleDateString("sw-TZ", { year: "numeric", month: "long", day: "numeric" });
+        setStatus("isMyStatus", "Ruhusa yako ya Sokoni iliisha tarehe " + expiredDate + ". Bidhaa zako zimehifadhiwa lakini hazionekani kwa wanunuzi hadi ulipie upya TZS 1,000 kwa siku 30 na utume ombi jipya hapo juu. Authority Press itafungua tena duka baada ya kuthibitisha malipo.");
       } else {
         $("isSellerTools").style.display = "none";
         setStatus("isMyStatus", "Bado huna ruhusa inayotumika ya Sokoni. Tuma ombi la kujiunga hapo juu.");
