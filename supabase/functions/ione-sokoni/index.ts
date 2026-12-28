@@ -185,12 +185,61 @@ Deno.serve(async (req) => {
       return json({ success: true, active, vendor: vendor ? { ...vendor, profile_photo_url: vendorProfilePhotoUrl } : null, requests: requests || [] });
     }
 
+    if (action === "catalogue_vendor") {
+      const user = await getVerifiedUser(admin, req);
+      if (!user) return json({ success: false, error: "Your session is not ready. Reload and try again." }, 401);
+      const { data: vendor, error: vendorError } = await admin.from("ione_sokoni_vendors").select("id,status,paid_until").eq("user_id", user.id).maybeSingle();
+      if (vendorError) return json({ success: false, error: "Could not verify your seller access." }, 500);
+      if (!vendor || vendor.status !== "active" || Date.parse(vendor.paid_until) <= Date.now()) return json({ success: false, error: "Mama Sokoni access must be active to use the central catalogue." }, 403);
+      const [categoriesResult, itemsResult, productsResult] = await Promise.all([
+        admin.from("ione_sokoni_catalogue_categories").select("id,name,sort_order").eq("is_active", true).order("sort_order").order("name"),
+        admin.from("ione_sokoni_catalogue_items").select("id,category_id,product_name,description,photo_path,sort_order").eq("is_active", true).order("sort_order").order("product_name"),
+        admin.from("ione_sokoni_products").select("id,catalog_item_id,price_tzs,unit_name,stock_quantity,catalog_selected,available").eq("vendor_id", vendor.id).not("catalog_item_id", "is", null)
+      ]);
+      if (categoriesResult.error || itemsResult.error || productsResult.error) return json({ success: false, error: "Could not load the central Sokoni catalogue." }, 500);
+      const saved = new Map((productsResult.data || []).map((p: any) => [p.catalog_item_id, p]));
+      const items = await Promise.all((itemsResult.data || []).map(async (item: any) => {
+        let photoUrl = null;
+        if (item.photo_path) { const signed = await admin.storage.from("ione-sokoni-products").createSignedUrl(item.photo_path, 3600); if (!signed.error) photoUrl = signed.data.signedUrl; }
+        const prior: any = saved.get(item.id);
+        return { id: item.id, category_id: item.category_id, product_name: item.product_name, description: item.description, photo_url: photoUrl,
+          selected: prior?.catalog_selected === true, product_id: prior?.id || null, price_tzs: prior?.price_tzs ?? "",
+          unit_name: prior?.unit_name || "kipimo", stock_quantity: prior?.stock_quantity ?? 0 };
+      }));
+      return json({ success: true, categories: categoriesResult.data || [], items });
+    }
+
+    if (action === "catalogue_apply") {
+      const user = await getVerifiedUser(admin, req);
+      if (!user) return json({ success: false, error: "Your session is not ready. Reload and try again." }, 401);
+      const { data: vendor, error: vendorError } = await admin.from("ione_sokoni_vendors").select("id,status,paid_until").eq("user_id", user.id).maybeSingle();
+      if (vendorError) return json({ success: false, error: "Could not verify your seller access." }, 500);
+      if (!vendor || vendor.status !== "active" || Date.parse(vendor.paid_until) <= Date.now()) return json({ success: false, error: "Mama Sokoni access must be active to apply catalogue products." }, 403);
+      const rawItems = body?.items;
+      if (!Array.isArray(rawItems) || rawItems.length > 200) return json({ success: false, error: "Select valid catalogue products before applying." }, 400);
+      const seen = new Set<string>(), items = [];
+      for (const raw of rawItems) {
+        const id = String(raw?.catalog_item_id || "").trim(), price = Number(raw?.price_tzs), stock = Number(raw?.stock_quantity), unit = String(raw?.unit_name || "").trim();
+        if (!/^[0-9a-f-]{36}$/i.test(id) || seen.has(id) || !Number.isSafeInteger(price) || price < 1 || !Number.isFinite(stock) || stock < 0 || stock > 100000000 || !unit || unit.length > 40) {
+          return json({ success: false, error: "Check each selected product's price, unit and stock. Price must be above zero." }, 400);
+        }
+        seen.add(id); items.push({ catalog_item_id: id, price_tzs: price, unit_name: unit, stock_quantity: stock });
+      }
+      const applied = await admin.rpc("ione_sokoni_apply_catalogue", { p_vendor_id: vendor.id, p_user_id: user.id, p_items: items });
+      if (applied.error) { console.error("Sokoni catalogue apply failed:", applied.error); return json({ success: false, error: "Could not apply the catalogue. Refresh and check the selected products, then try again." }, 500); }
+      return json({ success: true, applied: Number(applied.data || 0), message: "Catalogue selection saved. Your own prices, units and stock are now applied." });
+    }
+
     if (action === "public_products") {
       const { data: rows, error } = await admin.from("ione_sokoni_products")
-        .select("id,vendor_id,user_id,product_name,description,price_tzs,unit_name,stock_quantity,photo_path,available,updated_at")
+        .select("id,vendor_id,user_id,catalog_item_id,catalog_selected,product_name,description,price_tzs,unit_name,stock_quantity,photo_path,available,updated_at")
         .eq("available", true).gt("stock_quantity", 0).order("updated_at", { ascending: false }).limit(300);
       if (error) return json({ success: false, error: "Could not load Sokoni products." }, 500);
-      const vendorIds = [...new Set((rows || []).map((r: any) => r.vendor_id))];
+      const activeCatalogResult = await admin.from("ione_sokoni_catalogue_items").select("id").eq("is_active", true);
+      if (activeCatalogResult.error) return json({ success: false, error: "Could not verify active catalogue items." }, 500);
+      const activeCatalogIds = new Set((activeCatalogResult.data || []).map((item: any) => item.id));
+      const visibleRows = (rows || []).filter((r: any) => !r.catalog_item_id || (r.catalog_selected === true && activeCatalogIds.has(r.catalog_item_id)));
+      const vendorIds = [...new Set(visibleRows.map((r: any) => r.vendor_id))];
       let vendorRows: any[] = [];
       if (vendorIds.length) {
         const result = await admin.from("ione_sokoni_vendors").select("id,vendor_name,status,paid_until,profile_photo_path,is_at_market,presence_updated_at").in("id", vendorIds);
@@ -205,7 +254,7 @@ Deno.serve(async (req) => {
         const signedVendorPhoto = await admin.storage.from("ione-sokoni-vendor-profiles").createSignedUrl(vendor.profile_photo_path, 3600);
         vendorPhotoMap.set(vendor.id, signedVendorPhoto.error ? null : signedVendorPhoto.data.signedUrl);
       }));
-      const products = await Promise.all((rows || []).filter((r: any) => vendorMap.has(r.vendor_id)).map(async (r: any) => {
+      const products = await Promise.all(visibleRows.filter((r: any) => vendorMap.has(r.vendor_id)).map(async (r: any) => {
         let photoUrl = null;
         if (r.photo_path) {
           const signed = await admin.storage.from("ione-sokoni-products").createSignedUrl(r.photo_path, 3600);
@@ -261,12 +310,14 @@ Deno.serve(async (req) => {
         return json({ success: false, error: "Enter a product name, valid price, unit and available quantity." }, 400);
       }
       const productId = String(body?.product_id || "").trim();
+      if (!productId) return json({ success: false, error: "New Sokoni products must be selected from the Authority Press central catalogue." }, 400);
       let prior: any = null;
       if (productId) {
         if (!/^[0-9a-f-]{36}$/i.test(productId)) return json({ success: false, error: "Invalid product." }, 400);
         const result = await admin.from("ione_sokoni_products").select("*").eq("id", productId).eq("user_id", user.id).maybeSingle();
         if (result.error || !result.data) return json({ success: false, error: "Product not found in your own listings." }, 404);
         prior = result.data;
+        if (prior.catalog_item_id) return json({ success: false, error: "Manage this product through the central catalogue selection instead." }, 400);
       }
       let photoPath = prior?.photo_path || null;
       let newPhotoPath: string | null = null;
@@ -308,9 +359,14 @@ Deno.serve(async (req) => {
       const user = await getVerifiedUser(admin, req);
       if (!user) return json({ success: false, error: "Your session is not ready. Reload and try again." }, 401);
       const productId = String(body?.product_id || "").trim();
-      const { data: product, error } = await admin.from("ione_sokoni_products").select("id,photo_path")
+      const { data: product, error } = await admin.from("ione_sokoni_products").select("id,photo_path,catalog_item_id")
         .eq("id", productId).eq("user_id", user.id).maybeSingle();
       if (error || !product) return json({ success: false, error: "Product not found in your own listings." }, 404);
+      if (product.catalog_item_id) {
+        const hidden = await admin.from("ione_sokoni_products").update({ catalog_selected: false, available: false, updated_at: new Date().toISOString() }).eq("id", product.id).eq("user_id", user.id);
+        if (hidden.error) return json({ success: false, error: "Could not remove this catalogue product from your shop." }, 500);
+        return json({ success: true, message: "Product hidden from your shop. Your price, stock and order history are preserved." });
+      }
       const deleted = await admin.from("ione_sokoni_products").delete().eq("id", product.id).eq("user_id", user.id);
       if (deleted.error) return json({ success: false, error: "Could not remove product listing." }, 500);
       if (product.photo_path) await admin.storage.from("ione-sokoni-products").remove([product.photo_path]);
@@ -1446,10 +1502,67 @@ Deno.serve(async (req) => {
       return json({ success: true, vendors });
     }
 
-    if (action === "authority_dashboard" || action === "approve" || action === "reject" || action === "approve_rider" || action === "reject_rider" || action === "set_rider_access") {
+    if (action === "authority_dashboard" || action === "approve" || action === "reject" || action === "approve_rider" || action === "reject_rider" || action === "set_rider_access" || action === "catalogue_admin_list" || action === "catalogue_admin_save_category" || action === "catalogue_admin_save_item" || action === "catalogue_admin_toggle_item") {
       const rawSession = body?.authority_session || req.headers.get("x-ione-authority-session");
       if (!(await validAuthoritySession(admin, rawSession))) {
         return json({ success: false, error: "Authority Press session expired. Unlock Authority Press again." }, 401);
+      }
+      if (action === "catalogue_admin_list") {
+        const [categories, items] = await Promise.all([
+          admin.from("ione_sokoni_catalogue_categories").select("*").order("sort_order").order("name"),
+          admin.from("ione_sokoni_catalogue_items").select("*").order("sort_order").order("product_name")
+        ]);
+        if (categories.error || items.error) return json({ success: false, error: "Could not load the central catalogue." }, 500);
+        const signedItems = await Promise.all((items.data || []).map(async (item: any) => {
+          let photoUrl = null;
+          if (item.photo_path) { const signed = await admin.storage.from("ione-sokoni-products").createSignedUrl(item.photo_path, 3600); if (!signed.error) photoUrl = signed.data.signedUrl; }
+          return { ...item, photo_url: photoUrl };
+        }));
+        return json({ success: true, categories: categories.data || [], items: signedItems });
+      }
+      if (action === "catalogue_admin_save_category") {
+        const id = String(body?.category_id || "").trim(), name = String(body?.name || "").trim().replace(/\\s+/g, " "), sort = Number(body?.sort_order || 0);
+        if (name.length < 2 || name.length > 80 || !Number.isSafeInteger(sort)) return json({ success: false, error: "Enter a valid category name and order." }, 400);
+        const payload = { name, sort_order: sort, updated_at: new Date().toISOString() };
+        const saved = id ? await admin.from("ione_sokoni_catalogue_categories").update(payload).eq("id", id).select("id").single() : await admin.from("ione_sokoni_catalogue_categories").insert(payload).select("id").single();
+        if (saved.error) return json({ success: false, error: saved.error.code === "23505" ? "This category already exists." : "Could not save catalogue category." }, 500);
+        return json({ success: true, message: "Catalogue category saved." });
+      }
+      if (action === "catalogue_admin_save_item") {
+        const id = String(body?.item_id || "").trim(), categoryId = String(body?.category_id || "").trim();
+        const name = String(body?.product_name || "").trim().replace(/\\s+/g, " "), description = String(body?.description || "").trim().slice(0, 1200), sort = Number(body?.sort_order || 0);
+        if (!/^[0-9a-f-]{36}$/i.test(categoryId) || name.length < 2 || name.length > 140 || !Number.isSafeInteger(sort)) return json({ success: false, error: "Choose a category and enter a valid product name." }, 400);
+        const category = await admin.from("ione_sokoni_catalogue_categories").select("id").eq("id", categoryId).eq("is_active", true).maybeSingle();
+        if (category.error || !category.data) return json({ success: false, error: "Choose an active catalogue category." }, 400);
+        const prior = id ? await admin.from("ione_sokoni_catalogue_items").select("id,photo_path").eq("id", id).maybeSingle() : { data: null, error: null };
+        if (prior.error || (id && !prior.data)) return json({ success: false, error: "Catalogue item not found." }, 404);
+        let photoPath = prior.data?.photo_path || null, newPhotoPath: string | null = null;
+        if (body?.image_base64) {
+          const mime = String(body?.image_mime || "").toLowerCase(), ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "";
+          const encoded = String(body.image_base64);
+          if (!ext || encoded.length > 7000000 || !/^[a-z0-9+/]*={0,2}$/i.test(encoded)) return json({ success: false, error: "Choose a JPG, PNG or WebP photo up to 5 MB." }, 400);
+          const binary = atob(encoded); if (binary.length > 5 * 1024 * 1024) return json({ success: false, error: "Catalogue photos must be 5 MB or smaller." }, 400);
+          const bytes = new Uint8Array(binary.length); for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          newPhotoPath = "catalogue/" + crypto.randomUUID() + "." + ext;
+          const upload = await admin.storage.from("ione-sokoni-products").upload(newPhotoPath, bytes, { contentType: mime, upsert: false, cacheControl: "3600" });
+          if (upload.error) return json({ success: false, error: "Could not upload the catalogue photo." }, 500);
+          photoPath = newPhotoPath;
+        }
+        const payload = { category_id: categoryId, product_name: name, description, photo_path: photoPath, sort_order: sort, updated_at: new Date().toISOString() };
+        const saved = id ? await admin.from("ione_sokoni_catalogue_items").update(payload).eq("id", id).select("id").single() : await admin.from("ione_sokoni_catalogue_items").insert(payload).select("id").single();
+        if (saved.error) {
+          if (newPhotoPath) await admin.storage.from("ione-sokoni-products").remove([newPhotoPath]);
+          return json({ success: false, error: saved.error.code === "23505" ? "This product already exists in the selected category." : "Could not save catalogue product." }, 500);
+        }
+        if (newPhotoPath && prior.data?.photo_path) await admin.storage.from("ione-sokoni-products").remove([prior.data.photo_path]);
+        return json({ success: true, message: "Catalogue product saved." });
+      }
+      if (action === "catalogue_admin_toggle_item") {
+        const id = String(body?.item_id || "").trim();
+        if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ success: false, error: "Invalid catalogue item." }, 400);
+        const saved = await admin.from("ione_sokoni_catalogue_items").update({ is_active: body?.is_active === true, updated_at: new Date().toISOString() }).eq("id", id).select("id,is_active").single();
+        if (saved.error) return json({ success: false, error: "Could not update catalogue item status." }, 500);
+        return json({ success: true, item: saved.data, message: saved.data.is_active ? "Catalogue product activated." : "Catalogue product deactivated. Existing seller listings are hidden but preserved." });
       }
       if (action === "set_rider_access") {
         const riderId = String(body?.rider_id || "").trim();
