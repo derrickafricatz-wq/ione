@@ -57,14 +57,7 @@ async function sendSokoniSms(admin: any, idempotencyKey: string, eventType: stri
     return { status: "failed", reason: "log_write_failed" };
   }
   if (!claim.data?.id) return { status: "duplicate" };
-  const quota = await admin.rpc("reserve_ione_sokoni_sms_credit");
-  if (quota.error || quota.data !== true) {
-    await admin.from("ione_sokoni_sms_log").update({
-      status: "skipped", error_message: quota.error ? "SMS trial quota could not be reserved" : "Free trial SMS limit reached",
-      updated_at: new Date().toISOString()
-    }).eq("idempotency_key", idempotencyKey);
-    return { status: "skipped", reason: quota.error ? "quota_unavailable" : "trial_limit_reached" };
-  }
+  // No I|ONE-side SMS cap: DARSMS account balance and provider response govern delivery.
   try {
     const response = await fetch("https://dev.darsms.co.tz/api/v1/integrations/sms/send", {
       method: "POST",
@@ -270,6 +263,22 @@ Deno.serve(async (req) => {
       if (activeCatalogResult.error) return json({ success: false, error: "Could not verify active catalogue items." }, 500);
       const activeCatalogIds = new Set((activeCatalogResult.data || []).map((item: any) => item.id));
       const visibleRows = (rows || []).filter((r: any) => !r.catalog_item_id || (r.catalog_selected === true && activeCatalogIds.has(r.catalog_item_id)));
+      const catalogIds = [...new Set(visibleRows.map((r: any) => r.catalog_item_id).filter(Boolean))];
+      const categoryByItem = new Map<string, string>();
+      if (catalogIds.length) {
+        const { data: catalogRows, error: catalogError } = await admin.from("ione_sokoni_catalogue_items")
+          .select("id,category_id").in("id", catalogIds);
+        if (catalogError) return json({ success: false, error: "Could not load product departments." }, 500);
+        const categoryIds = [...new Set((catalogRows || []).map((r: any) => r.category_id).filter(Boolean))];
+        let categoryNames = new Map<string, string>();
+        if (categoryIds.length) {
+          const { data: categories, error: categoryError } = await admin.from("ione_sokoni_catalogue_categories")
+            .select("id,name").in("id", categoryIds);
+          if (categoryError) return json({ success: false, error: "Could not load product departments." }, 500);
+          categoryNames = new Map((categories || []).map((c: any) => [c.id, c.name]));
+        }
+        (catalogRows || []).forEach((r: any) => categoryByItem.set(r.id, categoryNames.get(r.category_id) || "Bidhaa nyingine"));
+      }
       const vendorIds = [...new Set(visibleRows.map((r: any) => r.vendor_id))];
       let vendorRows: any[] = [];
       if (vendorIds.length) {
@@ -295,6 +304,7 @@ Deno.serve(async (req) => {
         const vendorPhotoUrl = vendorPhotoMap.get(r.vendor_id) || null;
         return {
           id: r.id, vendor_id: r.vendor_id, product_name: r.product_name, description: r.description,
+          category_name: r.catalog_item_id ? (categoryByItem.get(r.catalog_item_id) || "Bidhaa nyingine") : "Bidhaa nyingine",
           price_tzs: r.price_tzs, unit_name: r.unit_name, stock_quantity: r.stock_quantity,
           photo_url: photoUrl, vendor_name: vendor.vendor_name, vendor_profile_photo_url: vendorPhotoUrl,
           vendor_is_at_market: vendor.is_at_market === true, vendor_presence_updated_at: vendor.presence_updated_at || null,
