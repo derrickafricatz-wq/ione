@@ -639,7 +639,6 @@
           button.addEventListener("click", () => { sokoniDepartmentFilter = value; renderProductRows(container, sokoniPublicProducts, false); });
           filterBox.appendChild(button);
         };
-        addFilter("Bidhaa zote", "");
         categories.forEach(category => addFilter(category, category));
       }
     }
