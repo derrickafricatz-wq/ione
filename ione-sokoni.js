@@ -50,9 +50,19 @@
   .is-product img{width:82px;height:82px;object-fit:cover;border-radius:9px;background:#183323}
   .is-product strong{display:block;overflow-wrap:anywhere}
   .is-product p{font-size:12px;color:#b7d1c0;line-height:1.5;margin:5px 0}
-  .is-market-department{margin:16px 0 22px;padding:14px;border:1px solid #e9c69f;border-radius:17px;background:#fff4e5}
-  .is-market-department>h3{margin:0 0 10px;color:#75401f;font-size:20px;font-weight:900}
-  .is-market-department .is-vendor-market{margin:9px 0;background:#fffdfa;border-color:#e8d4bd}
+  .is-market-department{margin:12px 0;padding:0;border:0;background:transparent}
+  .is-market-department>h3{margin:18px 0 9px;padding:0 0 8px;border-bottom:1px solid #ead8c5;color:#75401f;font-size:17px;font-weight:900}
+  .is-market-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+  .is-market-products>.is-product{display:block;min-width:0;background:#fff;border:1px solid #ead8c5;border-radius:13px;padding:10px}
+  .is-market-products>.is-product img{display:block;width:100%;height:120px;object-fit:cover;margin-bottom:8px}
+  .is-department-filters{display:flex;gap:8px;overflow-x:auto;padding:12px 0 6px;margin-bottom:6px;scrollbar-width:thin}
+  .is-department-filters button{flex:0 0 auto;border:1px solid #d9c4ac;border-radius:999px;padding:9px 14px;background:#fff;color:#62442e;font-weight:800}
+  .is-department-filters button[aria-pressed="true"]{background:#31583a;border-color:#31583a;color:#fff}
+  .is-shop-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .is-shop-heading h2{margin:5px 0 8px}
+  .is-unified-shop .is-product-actions button{background:#31583a;color:#fff;border-color:#31583a}
+  .is-unified-shop .is-product p{color:#725b4b}
+  @media(max-width:420px){.is-market-products{grid-template-columns:repeat(2,minmax(0,1fr))}.is-market-products>.is-product img{height:105px}}
   .is-vendor-market{position:relative;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;border:1px solid #315740;border-radius:14px;padding:12px;margin:10px 0;background:#0a1c12}
   .is-vendor-market-head{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;margin-bottom:10px}
   .is-vendor-market-head>div{min-width:0;overflow-wrap:anywhere}
@@ -153,10 +163,9 @@
         <h1 id="isTitle">Karibu Sokoni.</h1>
         <p>Nunua na uza karibu nawe. Pata mboga na matunda, chakula kilichoandaliwa, na huduma ya bodaboda katika sehemu moja.</p>
       </section>
-      <section class="is-sections" aria-label="Huduma za Sokoni">
-        <div class="is-category"><div aria-hidden="true">🥬</div><b>Mama Sokoni</b><span>Mboga, matunda na bidhaa za kila siku kutoka kwa wauzaji waliothibitishwa.</span></div>
-        <div class="is-category"><div aria-hidden="true">🍲</div><b>Mama Chakula</b><span>Oda chapati, wali, nyama, chips, supu na vinywaji kutoka kwa wapishi waliothibitishwa.</span></div>
-        <div class="is-category" id="isSmallSupplierCategory" role="button" tabindex="0" aria-label="Fungua Mini Market"><div aria-hidden="true">🛒</div><b>Mini Market</b><span>Nunua bidhaa za maduka yaliyosajiliwa na kuthibitishwa na Authority Press.</span></div>
+      <section class="is-card is-shop-intro" aria-label="Ununuzi wa Sokoni">
+        <h2>Nunua sehemu moja</h2>
+        <p class="is-muted">Chagua kundi la bidhaa au tafuta unachohitaji. Mboga, matunda, mavazi, viatu na bidhaa nyingine zote zipo ndani ya soko hili hili.</p>
       </section>
       <section class="is-card" id="isVendorRegistration" style="display:none">
         <h2 id="isVendorRegistrationTitle">Jiunge kama muuzaji</h2>
@@ -230,17 +239,11 @@
         <button class="is-button" type="button" id="isRefreshSellerOrders">Sasisha maombi</button>
         <div class="is-vendors" id="isSellerOrders"><p class="is-muted">Maombi ya wanunuzi yataonekana hapa.</p></div>
       </section>
-      <section class="is-card">
-        <h2>Wauzaji waliothibitishwa</h2>
-        <p class="is-muted">Orodha itaonyesha wauzaji ambao ruhusa yao ya Sokoni bado inatumika.</p>
-        <button class="is-button" type="button" id="isRefreshVendors">Sasisha orodha</button>
-        <div class="is-vendors" id="isVendorList"><p class="is-muted">Bonyeza “Sasisha orodha” ili kuona wauzaji waliothibitishwa.</p></div>
-      </section>
-      <section class="is-card">
-        <h2>Bidhaa zinazopatikana Sokoni</h2>
-        <p class="is-muted">Bidhaa kutoka kwa wauzaji wenye ruhusa hai. Bei na kiasi huwekwa na muuzaji.</p>
-        <button class="is-button" type="button" id="isRefreshProducts">Sasisha bidhaa</button>
-        <div class="is-vendors" id="isProductCatalog"><p class="is-muted">Bonyeza “Sasisha bidhaa” ili kuona bidhaa zinazopatikana.</p></div>
+      <section class="is-card is-unified-shop" id="isUnifiedShop">
+        <div class="is-shop-heading"><div><span class="is-kicker">SOKO MOJA • BIDHAA ZOTE</span><h2>Bidhaa zinazopatikana</h2></div><button class="is-button" type="button" id="isRefreshProducts">Sasisha</button></div>
+        <input id="isProductSearch" type="search" aria-label="Tafuta bidhaa" placeholder="Tafuta mboga, matunda, nguo, viatu..." style="width:100%;min-height:48px;padding:12px 14px;border:1px solid #e5c5a4;border-radius:12px;background:#fff;color:#3d2b20;font-size:16px">
+        <div id="isDepartmentFilters" class="is-department-filters" aria-label="Makundi ya bidhaa"></div>
+        <div class="is-vendors" id="isProductCatalog"><p class="is-muted">Inapakia bidhaa za Sokoni...</p></div>
       </section>
       <section class="is-card" id="isOrderPanel" style="display:none">
         <h2>Omba bidhaa</h2>
@@ -616,6 +619,9 @@
       reader.readAsDataURL(file);
     });
   }
+  let sokoniDepartmentFilter = "";
+  let sokoniProductSearch = "";
+  let sokoniPublicProducts = [];
   function renderProductRows(container, products, own) {
     container.replaceChildren();
     if (!products.length) {
@@ -625,116 +631,98 @@
       container.appendChild(empty);
       return;
     }
-    const vendorRows = new Map();
-    const categoryRows = new Map();
-    products.forEach((product) => {
+    const visibleProducts = own ? products : products.filter(product => {
+      const category = product.category_name || "Bidhaa nyingine";
+      const matchesDepartment = !sokoniDepartmentFilter || category === sokoniDepartmentFilter;
+      const query = sokoniProductSearch.trim().toLocaleLowerCase();
+      const matchesSearch = !query || [product.product_name, product.category_name, product.vendor_name, product.description].some(value => String(value || "").toLocaleLowerCase().includes(query));
+      return matchesDepartment && matchesSearch;
+    });
+    if (!own) {
+      const filterBox = $("isDepartmentFilters");
+      if (filterBox) {
+        filterBox.replaceChildren();
+        const categories = [...new Set(products.map(p => p.category_name || "Bidhaa nyingine"))];
+        const addFilter = (label, value) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = label;
+          button.setAttribute("aria-pressed", sokoniDepartmentFilter === value ? "true" : "false");
+          button.addEventListener("click", () => { sokoniDepartmentFilter = value; renderProductRows(container, sokoniPublicProducts, false); });
+          filterBox.appendChild(button);
+        };
+        addFilter("Bidhaa zote", "");
+        categories.forEach(category => addFilter(category, category));
+      }
+    }
+    if (!visibleProducts.length) {
+      const empty = document.createElement("p");
+      empty.className = "is-muted";
+      empty.textContent = "Hakuna bidhaa zinazolingana na utafutaji huu. Badili kundi au neno la kutafuta.";
+      container.appendChild(empty);
+      return;
+    }
+    const departmentRows = new Map();
+    visibleProducts.forEach(product => {
       let target = container;
       if (!own) {
         const categoryName = product.category_name || "Bidhaa nyingine";
-        let category = categoryRows.get(categoryName);
-        if (!category) {
-          category = document.createElement("section");
-          category.className = "is-market-department";
+        let department = departmentRows.get(categoryName);
+        if (!department) {
+          department = document.createElement("section");
+          department.className = "is-market-department";
           const heading = document.createElement("h3");
           heading.textContent = categoryName;
-          category.appendChild(heading);
-          container.appendChild(category);
-          categoryRows.set(categoryName, category);
+          const grid = document.createElement("div");
+          grid.className = "is-market-products";
+          department.append(heading, grid);
+          container.appendChild(department);
+          departmentRows.set(categoryName, grid);
         }
-        const key = categoryName + "::" + (product.vendor_id || product.vendor_name || "seller");
-        let group = vendorRows.get(key);
-        if (!group) {
-          group = document.createElement("section");
-          group.className = "is-vendor-market";
-          const head = document.createElement("div");
-          head.className = "is-vendor-market-head";
-          const avatar = document.createElement("img");
-          avatar.className = "is-vendor-avatar";
-          avatar.alt = "Picha ya Mama Sokoni";
-          avatar.loading = "lazy";
-          if (product.vendor_profile_photo_url) avatar.src = product.vendor_profile_photo_url;
-          else avatar.style.display = "none";
-          const identity = document.createElement("div");
-          const name = document.createElement("strong");
-          name.textContent = product.vendor_name || "Mama Sokoni";
-          const presence = document.createElement("small");
-          presence.textContent = product.vendor_is_at_market ? "🟢 Yupo sokoni" : "⚪ Hayupo sokoni";
-          identity.append(name, presence);
-          head.append(avatar, identity);
-          const track = document.createElement("div");
-          track.className = "is-product-track";
-          group.append(head, track);
-          category.appendChild(group);
-          group = { root: group, track, presence };
-          vendorRows.set(key, group);
-        }
-        target = group.track;
+        target = department;
       }
       const card = document.createElement("div");
       card.className = "is-product";
       if (product.photo_url) {
         const img = document.createElement("img");
-        img.src = product.photo_url;
-        img.alt = escText(product.product_name);
-        img.loading = "lazy";
+        img.src = product.photo_url; img.alt = escText(product.product_name); img.loading = "lazy";
         card.appendChild(img);
       } else {
         const placeholder = document.createElement("div");
-        placeholder.style.cssText = "width:100%;height:82px;border-radius:9px;background:#183323;display:grid;place-items:center;color:#b6e7c3;font-size:22px";
-        placeholder.textContent = "S";
-        card.appendChild(placeholder);
+        placeholder.style.cssText = "width:100%;height:105px;border-radius:9px;background:#f1eadf;display:grid;place-items:center;color:#80684e;font-size:22px";
+        placeholder.textContent = "I|ONE"; card.appendChild(placeholder);
       }
       const detail = document.createElement("div");
-      const title = document.createElement("strong");
-      title.textContent = escText(product.product_name);
-      const price = document.createElement("p");
-      price.textContent = "TZS " + Number(product.price_tzs || 0).toLocaleString("en-TZ") + " / " + escText(product.unit_name);
-      const stock = document.createElement("p");
-      stock.textContent = "Kiasi kilichopo: " + escText(product.stock_quantity);
+      const title = document.createElement("strong"); title.textContent = escText(product.product_name);
+      const price = document.createElement("p"); price.textContent = "TZS " + Number(product.price_tzs || 0).toLocaleString("en-TZ") + " / " + escText(product.unit_name);
+      const stock = document.createElement("p"); stock.textContent = "Stock: " + escText(product.stock_quantity);
       detail.append(title, price, stock);
-      if (own && product.description) {
-        const desc = document.createElement("p");
-        desc.textContent = escText(product.description);
-        detail.appendChild(desc);
+      if (!own) {
+        const seller = document.createElement("p");
+        seller.textContent = (product.vendor_name || "Muuzaji wa Sokoni") + (product.vendor_is_at_market ? " • 🟢 Yupo sokoni" : "");
+        detail.appendChild(seller);
+      } else if (product.description) {
+        const desc = document.createElement("p"); desc.textContent = escText(product.description); detail.appendChild(desc);
       }
       if (own && product.catalog_item_id) {
         const badge = document.createElement("p"); badge.className = "is-muted"; badge.textContent = "Bidhaa hii inasimamiwa kupitia Katalogi Kuu. Badili bei, kipimo au stock kwenye katalogi."; detail.appendChild(badge);
       } else if (own) {
-        const actions = document.createElement("div");
-        actions.className = "is-product-actions";
-        const edit = document.createElement("button");
-        edit.type = "button";
-        edit.textContent = "Hariri";
-        edit.addEventListener("click", () => {
-          fillProductEntry(product);
-          $("isProductForm").scrollIntoView({ behavior: "smooth", block: "start" });
-        });
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.textContent = "Futa";
+        const actions = document.createElement("div"); actions.className = "is-product-actions";
+        const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Hariri";
+        edit.addEventListener("click", () => { fillProductEntry(product); $("isProductForm").scrollIntoView({ behavior: "smooth", block: "start" }); });
+        const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Futa";
         remove.addEventListener("click", async () => {
           if (!window.confirm("Unataka kufuta bidhaa hii?")) return;
-          try {
-            const result = await invoke("delete_product", { product_id: product.id });
-            setStatus("isProductStatus", result.message);
-            await loadMyProducts();
-            await loadProductCatalog();
-          } catch (e) { setStatus("isProductStatus", e.message || "Imeshindikana kufuta bidhaa.", true); }
+          try { const result = await invoke("delete_product", { product_id: product.id }); setStatus("isProductStatus", result.message); await loadMyProducts(); await loadProductCatalog(); }
+          catch (e) { setStatus("isProductStatus", e.message || "Imeshindikana kufuta bidhaa.", true); }
         });
-        actions.append(edit, remove);
-        detail.appendChild(actions);
+        actions.append(edit, remove); detail.appendChild(actions);
       } else {
-        const actions = document.createElement("div");
-        actions.className = "is-product-actions";
-        const add = document.createElement("button");
-        add.type = "button";
-        add.textContent = "Ongeza kwenye kikapu";
-        add.addEventListener("click", () => addProductToCart(product));
-        actions.appendChild(add);
-        detail.appendChild(actions);
+        const actions = document.createElement("div"); actions.className = "is-product-actions";
+        const add = document.createElement("button"); add.type = "button"; add.textContent = "Ongeza kwenye kikapu";
+        add.addEventListener("click", () => addProductToCart(product)); actions.appendChild(add); detail.appendChild(actions);
       }
-      card.appendChild(detail);
-      target.appendChild(card);
+      card.appendChild(detail); target.appendChild(card);
     });
   }
   function renderVendorCatalogue(data) {
@@ -818,6 +806,7 @@
     try {
       const data = await invoke("public_products");
       const products = data.products || [];
+      sokoniPublicProducts = products;
       try { localStorage.setItem("ioneSokoniCachedProductsV1", JSON.stringify({ saved_at: Date.now(), products })); } catch (_) {}
       renderProductRows(box, products, false);
     } catch (e) {
@@ -827,6 +816,7 @@
         if (Array.isArray(saved.products) && Date.now() - Number(saved.saved_at || 0) < 7 * 24 * 60 * 60 * 1000) cached = saved.products;
       } catch (_) {}
       if (cached.length) {
+        sokoniPublicProducts = cached;
         renderProductRows(box, cached, false);
         const note = document.createElement("p");
         note.className = "is-muted";
@@ -1751,6 +1741,7 @@ if (order.status === "new" || order.status === "accepted") {
   $("isApplyVendorCatalogue").addEventListener("click", applyVendorCatalogue);
   $("isRefreshVendors").addEventListener("click", loadVendors);
   $("isRefreshProducts").addEventListener("click", loadProductCatalog);
+  $("isProductSearch").addEventListener("input", () => { sokoniProductSearch = $("isProductSearch").value || ""; renderProductRows($("isProductCatalog"), sokoniPublicProducts, false); });
   addProductEntry();
   $("isAddProductRow").addEventListener("click",()=>addProductEntry());
   $("isProductForm").addEventListener("submit",saveProduct);
