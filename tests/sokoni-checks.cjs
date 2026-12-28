@@ -54,7 +54,7 @@ assert.match(expertSource, /iex-registration-only/);
 assert.match(expertSource, /Ask the community, explore answers and read official advice/);
 assert.match(html, /i1 TRANSPORT/);
 assert.match(html, /TAXI • SPECIAL HIRE • SHUTTLE • BUS • BAJAJI/);
-assert.match(html, /sw\.js\?v=194/);
+assert.match(html, /sw\.js\?v=195/);
 assert.match(html, /"ione-manual-subscriptions", "ione-sokoni", "ione-expert"/);
 console.log("PASS: Sokoni is additive; existing service buttons remain present");
 
@@ -201,7 +201,7 @@ const mamaFoodMigration = fs.readFileSync("supabase/migrations/20261110090000_ma
 const mamaFoodDeliveryMigration = fs.readFileSync("supabase/migrations/20261112120401_ione_mama_chakula_delivery.sql", "utf8");
 new vm.Script(mamaFood, { filename: "ione-mama-chakula.js" });
 assert.match(html, /ione-mama-chakula\.js\?v=5/);
-assert.match(html, /ione-sokoni\.js\?v=29/);
+assert.match(html, /ione-sokoni\.js\?v=30/);
 assert.match(moduleSource, /document\.addEventListener\("click", \(event\) =>/);
 assert.match(moduleSource, /Authority Press is injected only after its unlock flow builds the panel/);
 assert.match(moduleSource, /new MutationObserver\(ensureAuthorityDashboard\)/);
