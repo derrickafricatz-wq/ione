@@ -1522,7 +1522,7 @@ Deno.serve(async (req) => {
       }
       if (action === "catalogue_admin_save_category") {
         const id = String(body?.category_id || "").trim(), name = String(body?.name || "").trim().replace(/\s+/g, " "), sort = Number(body?.sort_order || 0);
-        if (name.length < 2 || name.length > 80 || !Number.isSafeInteger(sort)) return json({ success: false, error: "Enter a valid category name and order." }, 400);
+        if ((id && !/^[0-9a-f-]{36}$/i.test(id)) || name.length < 2 || name.length > 80 || !Number.isSafeInteger(sort)) return json({ success: false, error: "Enter a valid category name and order." }, 400);
         const payload = { name, sort_order: sort, updated_at: new Date().toISOString() };
         const saved = id ? await admin.from("ione_sokoni_catalogue_categories").update(payload).eq("id", id).select("id").single() : await admin.from("ione_sokoni_catalogue_categories").insert(payload).select("id").single();
         if (saved.error) return json({ success: false, error: saved.error.code === "23505" ? "This category already exists." : "Could not save catalogue category." }, 500);
@@ -1531,7 +1531,7 @@ Deno.serve(async (req) => {
       if (action === "catalogue_admin_save_item") {
         const id = String(body?.item_id || "").trim(), categoryId = String(body?.category_id || "").trim();
         const name = String(body?.product_name || "").trim().replace(/\s+/g, " "), description = String(body?.description || "").trim().slice(0, 1200), sort = Number(body?.sort_order || 0);
-        if (!/^[0-9a-f-]{36}$/i.test(categoryId) || name.length < 2 || name.length > 140 || !Number.isSafeInteger(sort)) return json({ success: false, error: "Choose a category and enter a valid product name." }, 400);
+        if ((id && !/^[0-9a-f-]{36}$/i.test(id)) || !/^[0-9a-f-]{36}$/i.test(categoryId) || name.length < 2 || name.length > 140 || !Number.isSafeInteger(sort)) return json({ success: false, error: "Choose a category and enter a valid product name." }, 400);
         const category = await admin.from("ione_sokoni_catalogue_categories").select("id").eq("id", categoryId).eq("is_active", true).maybeSingle();
         if (category.error || !category.data) return json({ success: false, error: "Choose an active catalogue category." }, 400);
         const prior = id ? await admin.from("ione_sokoni_catalogue_items").select("id,photo_path").eq("id", id).maybeSingle() : { data: null, error: null };
