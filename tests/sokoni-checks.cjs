@@ -55,7 +55,8 @@ assert.match(expertSource, /iex-registration-only/);
 assert.match(expertSource, /Ask the community, explore answers and read official advice/);
 assert.match(html, /i1 TRANSPORT/);
 assert.match(html, /TAXI • SPECIAL HIRE • SHUTTLE • BUS • BAJAJI/);
-assert.match(html, /ione-sokoni\.js\?v=33/);\nassert.match(html, /sw\.js\?v=198/);
+assert.match(html, /ione-sokoni\.js\?v=33/);
+assert.match(html, /sw\.js\?v=198/);
 assert.match(html, /"ione-manual-subscriptions", "ione-sokoni", "ione-expert"/);
 console.log("PASS: Sokoni is additive; existing service buttons remain present");
 
