@@ -89,9 +89,12 @@ for (const action of ["submit", "my_status", "public_vendors", "public_products"
 assert.match(profileMigration, /add column if not exists profile_photo_path/);
 assert.match(profileMigration, /add column if not exists is_at_market/);
 assert.match(profileMigration, /create table if not exists public\.ione_sokoni_order_items/);
-assert.match(moduleSource, /is-product-track/);
-assert.match(moduleSource, /overscroll-behavior-x:contain/);
-assert.match(moduleSource, /touch-action:pan-x pan-y/);
+assert.match(moduleSource, /is-market-products/);
+assert.match(moduleSource, /isDepartmentFilters/);
+assert.match(moduleSource, /isProductSearch/);
+assert.match(moduleSource, /Nunua sehemu moja/);
+assert.doesNotMatch(moduleSource, /class="is-sections"/);
+assert.match(moduleSource, /<div hidden><button type="button" id="isRefreshVendors"/);
 assert.match(moduleSource, /\.is-vendor-market\{position:relative;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden/);
 assert.match(moduleSource, /place_order_batch/);
 assert.match(moduleSource, /GPS ni hiari/);
