@@ -1,5 +1,5 @@
 {
-  "version": "1.0.485",
-  "message": "Add Authority Press central Sokoni catalogue and seller product selection.",
+  "version": "1.0.486",
+  "message": "Simplify Sokoni vendor setup, repair live cart totals and improve order notifications.",
   "force": true
 }
