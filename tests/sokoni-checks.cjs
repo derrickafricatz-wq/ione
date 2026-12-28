@@ -228,7 +228,7 @@ assert.match(moduleSource, /document\.addEventListener\("click", \(event\) =>/);
 assert.match(moduleSource, /Authority Press is injected only after its unlock flow builds the panel/);
 assert.match(moduleSource, /new MutationObserver\(ensureAuthorityDashboard\)/);
 assert.match(moduleSource, /window\.__ioneSokoniAuthorityInitialLoad/);
-assert.match(moduleSource, /event\.target\.closest\("#openSokoni"\)/);
+assert.match(moduleSource, /event\.target\.closest\("#openSokoni, #openRideHailing"\)/);
 assert.match(sw, /ione-mama-chakula\.js/);
 assert.match(mamaFood, /Mama Chakula/);
 assert.match(mamaFood, /mfCheckout/);
