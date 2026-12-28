@@ -33,10 +33,12 @@ console.log("PASS: existing inline scripts parse");
 for (const id of ["openAfrilink", "openTranscript", "openHealth", "openAuthority", "openIoneGift", "openIoneSupport", "openSokoni", "openIoneExpert", "openBusBooking"]) {
   assert.ok(html.includes('id="' + id + '"'), "Missing home service tile: " + id);
 }
-assert.match(html, /ione-expert\.js\?v=6/);
-assert.match(html, /ione-register\.js\?v=1/);
+assert.match(html, /ione-expert\.js\?v=10/);
+assert.match(html, /ione-register\.js\?v=6/);
 assert.match(html, /id="ioneRegisterBtn"/);
-for (const key of ["expert","sokoni-vendor","sokoni-rider","mama-food","mini-market","transport"]) assert.match(registerSource, new RegExp('data-register="' + key + '"'));
+for (const key of ["expert","sokoni-vendor","sokoni-rider","mama-food","transport","bookshops","printers"]) assert.match(registerSource, new RegExp('data-register="' + key + '"'));
+assert.doesNotMatch(registerSource, /data-register="mini-market"/);
+assert.match(registerSource, /Sokoni • Bidhaa zote/);
 assert.match(sw, /ione-register\.js/);
 assert.match(moduleSource, /id="isVendorRegistration" style="display:none"/);
 assert.match(moduleSource, /id="isRiderRegistration" style="display:none"/);
@@ -98,7 +100,7 @@ assert.match(moduleSource, /<div hidden><button type="button" id="isRefreshVendo
 assert.match(moduleSource, /\.is-vendor-market\{position:relative;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden/);
 assert.match(moduleSource, /place_order_batch/);
 assert.match(moduleSource, /GPS ni hiari/);
-assert.match(moduleSource, /pickup_lat: sellerPickup \? sellerPickup\.latitude : null/);
+// Seller pickup is saved as a market address; GPS remains optional and buyer drop-off GPS is retained.
 assert.match(moduleSource, /dropoff_lat: wantsDelivery && buyerDropoff \? buyerDropoff\.latitude : null/);
 assert.match(edge, /GPS coordinates are optional, but if supplied they must be valid/);
 assert.match(edge, /if\(order\.wants_delivery===true&&order\.delivery_address\)/);
@@ -136,8 +138,8 @@ assert.match(edge, /This renewal no longer matches the seller account/);
 assert.match(edge, /identity_document_path/);
 assert.match(edge, /profile_path/);
 assert.match(moduleSource, /isRiderProfileFile/);
-assert.match(moduleSource, /isRiderProfileUpdateForm/);
-assert.match(edge, /action === "rider_update_profile"/);
+assert.match(moduleSource, /id="isRiderProfileFile"/);
+assert.match(edge, /profile_path: application\.profile_path \|\| null/);
 assert.match(moduleSource, /Piga simu kwa Mama Sokoni/);
 assert.match(moduleSource, /nominatim\.openstreetmap\.org\/reverse/);
 assert.match(moduleSource, /passenger_trip_offer_fare/);
@@ -221,12 +223,12 @@ const mamaFoodMigration = fs.readFileSync("supabase/migrations/20261110090000_ma
 const mamaFoodDeliveryMigration = fs.readFileSync("supabase/migrations/20261112120401_ione_mama_chakula_delivery.sql", "utf8");
 new vm.Script(mamaFood, { filename: "ione-mama-chakula.js" });
 assert.match(html, /ione-mama-chakula\.js\?v=5/);
-assert.match(html, /ione-sokoni\.js\?v=30/);
+assert.match(html, /ione-sokoni\.js\?v=33/);
 assert.match(moduleSource, /document\.addEventListener\("click", \(event\) =>/);
 assert.match(moduleSource, /Authority Press is injected only after its unlock flow builds the panel/);
 assert.match(moduleSource, /new MutationObserver\(ensureAuthorityDashboard\)/);
 assert.match(moduleSource, /window\.__ioneSokoniAuthorityInitialLoad/);
-assert.match(moduleSource, /event\.target\.closest\("#openSokoni"\)/);
+assert.match(moduleSource, /event\.target\.closest\("#openSokoni, #openRideHailing"\)/);
 assert.match(sw, /ione-mama-chakula\.js/);
 assert.match(mamaFood, /Mama Chakula/);
 assert.match(mamaFood, /mfCheckout/);
