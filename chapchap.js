@@ -1542,6 +1542,8 @@
   }
   async function renderAuthorPayouts(){
     var list=document.getElementById("authorityChapChapOrders");
+    var preservedWindowY=window.scrollY;
+    var preservedListY=list?list.scrollTop:0;
     var password=ccPassword();
     if(!list||!password){ccStatus("Unlock Authority Press first.");return;}
     list.innerHTML='<div class="authority-chapchap-order"><strong>LOADING AUTHOR EARNINGS…</strong></div>';
@@ -1624,6 +1626,10 @@
           try{var result=await authorPayoutCall({action:"reconcile",payout_id:btn.getAttribute("data-payout-id")});ccStatus(result.message||"Payout status checked.");await renderAuthorPayouts();}
           catch(e){btn.disabled=false;btn.textContent="CHECK FASTLIPA STATUS";ccStatus(e.message||"Status check failed.");}
         });
+      });
+      requestAnimationFrame(function(){
+        window.scrollTo({top:preservedWindowY,left:0,behavior:"instant"});
+        if(list) list.scrollTop=preservedListY;
       });
       list.querySelectorAll("[data-author-payout]").forEach(function(card){
         var btn=card.querySelector(".iap-quote");
