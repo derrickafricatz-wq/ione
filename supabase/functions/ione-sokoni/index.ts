@@ -1521,7 +1521,7 @@ Deno.serve(async (req) => {
         }));
         return json({
           success: true,
-          requests: requestsResult.data || [],
+          requests: (requestsResult.data || []).map((request: any) => ({ ...request, previous_paid_until: request.vendor_id ? (vendorListResult.data || []).find((vendor: any) => vendor.id === request.vendor_id)?.paid_until || null : null })),
           vendors: vendorListResult.data || [],
           riderApplications,
           riders: ridersResult.data || [],
@@ -1586,6 +1586,7 @@ Deno.serve(async (req) => {
         .select("*").eq("id", requestId).maybeSingle();
       if (requestError || !request) return json({ success: false, error: "Request not found." }, 404);
       if (request.status !== "pending") return json({ success: false, error: "This request has already been reviewed. Refresh the dashboard." }, 409);
+      if (action === "approve" && body?.manual_payment_confirmed !== true) return json({ success: false, error: "Authority Press must confirm the manual payment before granting access." }, 400);
       const now = new Date();
       const claim = await admin.from("ione_sokoni_payment_requests").update({ status: "processing", updated_at: now.toISOString() })
         .eq("id", request.id).eq("status", "pending").select("id").maybeSingle();
@@ -1607,6 +1608,10 @@ Deno.serve(async (req) => {
       if (current.error) {
         await admin.from("ione_sokoni_payment_requests").update({ status: "pending" }).eq("id", request.id).eq("status", "processing");
         return json({ success: false, error: "Could not verify vendor record." }, 500);
+      }
+      if (request.vendor_id && current.data?.id !== request.vendor_id) {
+        await admin.from("ione_sokoni_payment_requests").update({ status: "pending" }).eq("id", request.id).eq("status", "processing");
+        return json({ success: false, error: "This renewal no longer matches the seller account. Refresh and review it again." }, 409);
       }
       const nowMs = now.getTime();
       const priorEnd = current.data?.paid_until ? Date.parse(current.data.paid_until) : 0;
