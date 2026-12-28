@@ -195,7 +195,15 @@
             <button class="is-button" type="button" id="isVendorPresenceToggle">Weka: Nipo sokoni</button>
           </div>
         </div>
-        <p class="is-muted">Weka picha halisi ya bidhaa, bei, kipimo na kiasi kilichopo. Orodha itaonekana kwa wanunuzi baada ya kuhifadhi.</p>
+        <p class="is-muted">Weka bei, kipimo na kiasi cha bidhaa unazochagua kwenye katalogi kuu ya I|ONE hapa chini. Picha na majina ya bidhaa yanasimamiwa na Authority Press.</p>
+        <section class="is-vendor-market" id="isVendorCentralCatalogue" style="margin:14px 0;padding:14px;border:1px solid #7a9e69;border-radius:14px;background:#f7fff1;color:#17351e">
+          <h3 style="margin:0 0 6px;color:#17351e">KATALOGI KUU YA BIDHAA • I|ONE</h3>
+          <p class="is-muted" style="color:#45634a">Chagua bidhaa unazouza, weka bei yako, kipimo na stock yako, kisha bonyeza APPLY. Picha na majina yanatoka Authority Press.</p>
+          <button class="is-button" type="button" id="isRefreshVendorCatalogue">SASISHA KATALOGI</button>
+          <div id="isVendorCatalogueList" class="is-vendors"><p class="is-muted" style="color:#45634a">Inapakia katalogi…</p></div>
+          <button class="is-button primary" type="button" id="isApplyVendorCatalogue" style="margin-top:12px">APPLY • HIFADHI BIDHAA ZANGU</button>
+          <div class="is-status" id="isVendorCatalogueStatus" role="status" aria-live="polite" style="color:#21462b"></div>
+        </section>
         <h3>Mahali pa kuchukulia bidhaa</h3>
         <p class="is-muted">Anwani na eneo hili litaonekana tu kwenye ombi la Boda Yangu linalohusiana na oda.</p>
         <form class="is-form" id="isPickupForm">
@@ -205,8 +213,8 @@
           <button class="is-button" type="submit">Hifadhi eneo la kuchukulia</button>
         </form>
         <div class="is-status" id="isPickupStatus" role="status" aria-live="polite"></div>
-        <form class="is-form" id="isProductForm">
-          <p class="is-muted">Ongeza bidhaa nyingi na bei zake kwa pamoja. Picha moja itatumika kwenye bidhaa zote unazohifadhi kwenye fomu hii.</p>
+        <form class="is-form" id="isProductForm" style="display:none">
+          <p class="is-muted">Hii ni sehemu ya kuhariri matangazo ya zamani tu. Bidhaa mpya huchaguliwa kutoka Katalogi Kuu ya I|ONE.</p>
           <div id="isProductRows"></div>
           <button class="is-button" type="button" id="isAddProductRow">+ Ongeza bidhaa nyingine</button>
           <div><label for="isProductPhoto">Picha ya pamoja ya bidhaa (JPG, PNG au WebP; hadi MB 5)</label><input id="isProductPhoto" type="file" accept="image/jpeg,image/png,image/webp"></div>
@@ -560,6 +568,7 @@
         setStatus("isMyStatus", "Ruhusa yako inatumika. Inaisha tarehe " + date + ". Unaweza kuendelea kwenye Sokoni.");
         $("isSellerTools").style.display = "block";
         loadMyProducts();
+        loadVendorCatalogue();
       } else if (data.requests?.[0]?.status === "pending") {
         $("isSellerTools").style.display = "none";
         setStatus("isMyStatus", "Ombi lako linasubiri uthibitisho wa malipo kutoka Authority Press.");
@@ -590,8 +599,8 @@
   }
   function renumberProductEntries(){[...$("isProductRows").children].forEach((row,i)=>{const legend=row.querySelector("legend");if(legend)legend.textContent="Bidhaa "+(i+1);});}
   function addProductEntry(product){const row=makeProductEntry(product);$("isProductRows").appendChild(row);renumberProductEntries();return row;}
-  function resetProductForm(){editingProductId=null;$("isProductForm").reset();$("isProductRows").replaceChildren();addProductEntry();$("isProductSave").textContent="Hifadhi bidhaa zote";$("isProductCancel").style.display="none";$("isAddProductRow").style.display="";setStatus("isProductStatus","");}
-  function fillProductEntry(product){$("isProductRows").replaceChildren();const row=addProductEntry(product);row.dataset.productId=product.id;editingProductId=product.id;$("isProductPhoto").value="";$("isProductSave").textContent="Hifadhi mabadiliko";$("isProductCancel").style.display="inline-block";$("isAddProductRow").style.display="none";}
+  function resetProductForm(){editingProductId=null;$("isProductForm").reset();$("isProductRows").replaceChildren();addProductEntry();$("isProductSave").textContent="Hifadhi mabadiliko";$("isProductCancel").style.display="none";$("isAddProductRow").style.display="none";$("isProductForm").style.display="none";setStatus("isProductStatus","");}
+  function fillProductEntry(product){$("isProductRows").replaceChildren();const row=addProductEntry(product);row.dataset.productId=product.id;editingProductId=product.id;$("isProductPhoto").value="";$("isProductSave").textContent="Hifadhi mabadiliko";$("isProductCancel").style.display="inline-block";$("isAddProductRow").style.display="none";$("isProductForm").style.display="grid";}
   function fileToBase64(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -672,7 +681,9 @@
         desc.textContent = escText(product.description);
         detail.appendChild(desc);
       }
-      if (own) {
+      if (own && product.catalog_item_id) {
+        const badge = document.createElement("p"); badge.className = "is-muted"; badge.textContent = "Bidhaa hii inasimamiwa kupitia Katalogi Kuu. Badili bei, kipimo au stock kwenye katalogi."; detail.appendChild(badge);
+      } else if (own) {
         const actions = document.createElement("div");
         actions.className = "is-product-actions";
         const edit = document.createElement("button");
@@ -710,6 +721,71 @@
       target.appendChild(card);
     });
   }
+  function renderVendorCatalogue(data) {
+    const box = $("isVendorCatalogueList"); if (!box) return;
+    box.replaceChildren();
+    const categories = data.categories || [], items = data.items || [];
+    if (!items.length) { const p = document.createElement("p"); p.className = "is-muted"; p.style.color = "#45634a"; p.textContent = "Authority Press bado haijaweka bidhaa kwenye katalogi. Tafadhali angalia tena baadaye."; box.appendChild(p); return; }
+    categories.forEach(category => {
+      const group = document.createElement("section"); group.style.cssText = "margin:12px 0;padding:10px;border:1px solid #d4e4ca;border-radius:12px;background:#fff";
+      const heading = document.createElement("h4"); heading.textContent = category.name; heading.style.cssText = "margin:0 0 10px;color:#25452a"; group.appendChild(heading);
+      items.filter(item => item.category_id === category.id).forEach(item => {
+        const card = document.createElement("article"); card.dataset.catalogItemId = item.id;
+        card.style.cssText = "display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid #e2eadc;color:#1c3520";
+        const image = document.createElement("img"); image.alt = item.product_name; image.loading = "lazy"; image.style.cssText = "width:70px;height:70px;object-fit:cover;border-radius:9px;background:#edf4e9";
+        if (item.photo_url) image.src = item.photo_url;
+        const detail = document.createElement("div");
+        const label = document.createElement("label"); label.style.cssText = "display:flex;align-items:center;gap:8px;color:#1c3520;font-size:14px;font-weight:800";
+        const check = document.createElement("input"); check.type = "checkbox"; check.dataset.catalogSelected = "true"; check.checked = item.selected === true; check.style.cssText = "width:20px;min-height:20px";
+        const name = document.createElement("span"); name.textContent = item.product_name; label.append(check, name); detail.appendChild(label);
+        if (item.description) { const desc = document.createElement("p"); desc.textContent = item.description; desc.style.cssText = "margin:4px 0 8px;color:#526b55;font-size:12px"; detail.appendChild(desc); }
+        const fields = document.createElement("div"); fields.dataset.catalogFields = "true"; fields.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px";
+        const makeField = (caption, key, value, type, placeholder) => {
+          const wrap = document.createElement("label"); wrap.style.cssText = "display:grid;gap:3px;color:#45634a;font-size:11px;font-weight:700";
+          const text = document.createElement("span"); text.textContent = caption;
+          const input = document.createElement("input"); input.type = type; input.dataset.catalogField = key; input.value = value === "" ? "" : String(value); input.placeholder = placeholder || ""; input.style.cssText = "width:100%;min-width:0;min-height:38px;padding:7px;border:1px solid #c5d6bd;border-radius:8px;background:#fff;color:#18321e;font-size:14px";
+          if (type === "number") { input.min = key === "price_tzs" ? "1" : "0"; input.step = key === "stock_quantity" ? "any" : "1"; }
+          wrap.append(text, input); fields.appendChild(wrap); return input;
+        };
+        makeField("Bei (TZS)", "price_tzs", item.price_tzs, "number", "Bei yako");
+        makeField("Kipimo", "unit_name", item.unit_name || "kipimo", "text", "mf. kilo");
+        makeField("Stock", "stock_quantity", item.stock_quantity ?? 0, "number", "0");
+        const sync = () => { [...fields.querySelectorAll("input")].forEach(input => { input.disabled = !check.checked; input.style.opacity = check.checked ? "1" : ".45"; }); fields.style.opacity = check.checked ? "1" : ".6"; };
+        check.addEventListener("change", sync); sync();
+        detail.appendChild(fields); card.append(image, detail); group.appendChild(card);
+      });
+      box.appendChild(group);
+    });
+  }
+  async function loadVendorCatalogue() {
+    const box = $("isVendorCatalogueList"); if (!box || $("isSellerTools").style.display === "none") return;
+    box.textContent = "Inapakia katalogi kuu…";
+    try { const data = await invoke("catalogue_vendor"); renderVendorCatalogue(data); }
+    catch (e) { box.textContent = e.message || "Katalogi haipatikani kwa sasa."; }
+  }
+  async function applyVendorCatalogue() {
+    const button = $("isApplyVendorCatalogue"); if (!button) return;
+    const box = $("isVendorCatalogueList");
+    const selected = [...box.querySelectorAll("[data-catalog-item-id]")].filter(card => card.querySelector('[data-catalog-selected="true"]')?.checked);
+    const items = selected.map(card => ({
+      catalog_item_id: card.dataset.catalogItemId,
+      price_tzs: Number(card.querySelector('[data-catalog-field="price_tzs"]').value),
+      unit_name: card.querySelector('[data-catalog-field="unit_name"]').value.trim(),
+      stock_quantity: Number(card.querySelector('[data-catalog-field="stock_quantity"]').value)
+    }));
+    if (items.some(item => !Number.isSafeInteger(item.price_tzs) || item.price_tzs < 1 || !item.unit_name || !Number.isFinite(item.stock_quantity) || item.stock_quantity < 0)) {
+      setStatus("isVendorCatalogueStatus", "Kila bidhaa uliyochagua inahitaji bei zaidi ya sifuri, kipimo na stock sahihi.", true); return;
+    }
+    if (!items.length && !window.confirm("Hujachagua bidhaa yoyote. APPLY itaficha bidhaa zote za katalogi kwenye duka lako bila kufuta bei, stock au historia. Unaendelea?")) return;
+    button.disabled = true; setStatus("isVendorCatalogueStatus", "Inahifadhi bidhaa ulizochagua…");
+    try {
+      const result = await invoke("catalogue_apply", { items });
+      setStatus("isVendorCatalogueStatus", result.message || "Bidhaa zimehifadhiwa.");
+      await Promise.all([loadVendorCatalogue(), loadMyProducts(), loadProductCatalog()]);
+    } catch (e) { setStatus("isVendorCatalogueStatus", e.message || "Imeshindikana kuhifadhi katalogi.", true); }
+    finally { button.disabled = false; }
+  }
+
   async function loadMyProducts() {
     const box = $("isMyProducts");
     if (!box || $("isSellerTools").style.display === "none") return;
@@ -1643,6 +1719,8 @@ if (order.status === "new" || order.status === "accepted") {
     finally { button.disabled = false; }
   });
   $("isCheckStatus").addEventListener("click", loadStatus);
+  $("isRefreshVendorCatalogue").addEventListener("click", loadVendorCatalogue);
+  $("isApplyVendorCatalogue").addEventListener("click", applyVendorCatalogue);
   $("isRefreshVendors").addEventListener("click", loadVendors);
   $("isRefreshProducts").addEventListener("click", loadProductCatalog);
   addProductEntry();
