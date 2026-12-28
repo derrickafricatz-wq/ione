@@ -249,6 +249,7 @@ assert.match(mamaFoodEdge, /reserve_ione_sokoni_sms_credit/);
 assert.match(moduleSource, /id="isDepartmentFilters"/);
 assert.match(moduleSource, /id="isProductCatalog"/);
 assert.match(moduleSource, /is-vendor-catalogue-track/);
+assert.doesNotMatch(moduleSource, /addFilter\("Bidhaa zote", ""\)/);
 assert.doesNotMatch(moduleSource, /Bidhaa zote • telezesha kushoto au kulia/);
 assert.match(moduleSource, /flex-flow:row nowrap/);
 assert.match(moduleSource, /Ukubwa \/ Size/);
