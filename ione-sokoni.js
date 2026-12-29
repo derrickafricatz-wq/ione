@@ -62,6 +62,7 @@
   .is-vendor-catalogue-track>[data-catalog-item-id]{flex:0 0 min(190px,64vw);width:min(190px,64vw);min-width:0;scroll-snap-align:start}
   /* Keep horizontal product swipes inside this seller's row on touch screens. */
   .is-product-track{direction:rtl;display:flex;gap:10px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;padding:2px 2px 10px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:thin;scroll-snap-type:x proximity}
+  .is-product-track.is-single-product{direction:ltr;justify-content:flex-start}
   .is-product-track>.is-product{direction:ltr;flex:0 0 min(245px,78vw);width:min(245px,78vw);max-width:100%;min-width:0;box-sizing:border-box;display:block;overflow:hidden;scroll-snap-align:start}
   .is-product-track>.is-product img{display:block;width:100%;max-width:100%;height:125px;object-fit:cover;margin-bottom:8px}
   .is-cart-line{display:grid;grid-template-columns:minmax(0,1fr) 86px 80px;gap:8px;align-items:center;border-bottom:1px solid #274d36;padding:10px 0}
@@ -655,6 +656,7 @@
     // Customer storefront: ONE shared product box. Category buttons filter this
     // same track; never create per-category sections or mix categories together.
     container.classList.add("is-product-track");
+    container.classList.toggle("is-single-product", visibleProducts.length === 1);
     visibleProducts.forEach(product => {
       const card = document.createElement("div");
       card.className = "is-product";
