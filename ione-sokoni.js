@@ -1066,7 +1066,7 @@ buyerBox.appendChild(row);
             itemList.textContent = orderItems.map((item) => {
               const unit = String(item.unit_name || "").trim();
               const unitDetail = unit
-                ? (/^\d+(?:[.,]\d+)?$/.test(unit) || /mavazi|viatu|nguo|clothing|apparel|shoes/i.test(String(item.category_name || "")) ? " • Ukubwa: " : " • Kipimo: ") + unit
+                ? (/mavazi|viatu|nguo|clothing|apparel|shoes/i.test(String(item.category_name || item.department_name || item.category || "")) ? " • Ukubwa: " : " • Kipimo: ") + unit
                 : "";
               return escText(item.product_name || "Bidhaa") + " • Idadi: " + Number(item.quantity || 0).toLocaleString("en-TZ") + unitDetail + " — TZS " + Number(item.total_tzs || 0).toLocaleString("en-TZ");
             }).join("  |  ");
