@@ -29,6 +29,7 @@
     <header class="ir-head"><div><div class="ir-kicker">I|ONE • SERVICE PROVIDERS</div><h2 id="ioneRegisterTitle">Registration centre</h2></div><button class="ir-close" type="button" id="ioneRegisterClose">CLOSE</button></header>
     <p>Choose the service you want to provide. Customers can continue using each service without registering as a provider.</p>
     <div class="ir-list">
+      <button class="ir-item" type="button" data-register="author-registration"><span class="ir-icon">✍️</span><span class="ir-copy"><strong>Author Registration</strong><small>Register to publish books through I|ONE Author Studio</small></span></button>
       <button class="ir-item" type="button" data-register="expert"><span class="ir-icon">EX</span><span class="ir-copy"><strong>I|ONE Expert</strong><small>Apply to become a verified expert</small></span></button>
       <button class="ir-item" type="button" data-register="sokoni-vendor"><span class="ir-icon">🛍️</span><span class="ir-copy"><strong>Sokoni • Bidhaa zote</strong><small>Register to sell vegetables, fruit, clothes, shoes and other goods</small></span></button>
       <button class="ir-item" type="button" data-register="sokoni-rider"><span class="ir-icon">🏍️</span><span class="ir-copy"><strong>Sokoni Riders</strong><small>Register Boda Boda or Bajaji</small></span></button>
@@ -62,6 +63,7 @@
     refresh();
   };
   const actions={
+    "author-registration":()=>window.ioneOpenAuthorRegistration?.(),
     expert:()=>window.IoneExpert?.openRegistration(),
     "sokoni-vendor":()=>window.IoneSokoni?.openRegistration("vendor"),
     "sokoni-rider":()=>window.IoneSokoni?.openRegistration("rider"),

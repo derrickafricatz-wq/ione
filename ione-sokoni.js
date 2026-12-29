@@ -619,13 +619,11 @@
       container.appendChild(empty);
       return;
     }
-    const visibleProducts = own ? products : products.filter(product => {
-      const category = product.category_name || "Bidhaa nyingine";
-      const matchesDepartment = !sokoniDepartmentFilter || category === sokoniDepartmentFilter;
+    const matchesSearch = product => {
       const query = sokoniProductSearch.trim().toLocaleLowerCase();
-      const matchesSearch = !query || [product.product_name, product.category_name, product.vendor_name, product.description].some(value => String(value || "").toLocaleLowerCase().includes(query));
-      return matchesDepartment && matchesSearch;
-    });
+      return !query || [product.product_name, product.category_name, product.vendor_name, product.description].some(value => String(value || "").toLocaleLowerCase().includes(query));
+    };
+    const visibleProducts = own ? products : products.filter(matchesSearch);
     if (!own) {
       const filterBox = $("isDepartmentFilters");
       if (filterBox) {
@@ -649,11 +647,22 @@
       container.appendChild(empty);
       return;
     }
-    // All departments share one storefront box and one horizontal product strip.
-    // Category chips above filter this same strip; they never create duplicate product sections.
-    if (!own) container.classList.add("is-product-track");
+    // Customer storefront: each category has its own section and horizontal product row.
+    const targets = new Map();
+    if (!own) {
+      container.classList.remove("is-product-track");
+      const categoryNames = [...new Set(visibleProducts.map(p => p.category_name || "Bidhaa nyingine"))];
+      categoryNames.forEach(category => {
+        const section = document.createElement("section");
+        section.dataset.sokoniCategory = category;
+        section.style.cssText = "margin:14px 0;padding:12px;border:1px solid #e1e8dc;border-radius:14px;background:#fff;min-width:0;max-width:100%;overflow:hidden";
+        const heading = document.createElement("h3"); heading.textContent = category; heading.style.cssText = "margin:0 0 10px;color:#23442b;font-size:16px";
+        const track = document.createElement("div"); track.className = "is-product-track"; track.setAttribute("aria-label", category);
+        section.append(heading, track); container.appendChild(section); targets.set(category, track);
+      });
+    } else { container.classList.add("is-product-track"); }
     visibleProducts.forEach(product => {
-      const target = container;
+      const target = own ? container : targets.get(product.category_name || "Bidhaa nyingine");
       const card = document.createElement("div");
       card.className = "is-product";
       if (product.photo_url) {

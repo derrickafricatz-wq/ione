@@ -4,7 +4,7 @@
   if(window.__ioneBookshopAuthorityBooted)return;
   window.__ioneBookshopAuthorityBooted=true;
   const categories=[
-    ["expert","I|ONE Expert"],["sokoni-vendor","Mama Sokoni"],["sokoni-rider","Sokoni Riders"],
+    ["author-registration","Author Registration"],["expert","I|ONE Expert"],["sokoni-vendor","Mama Sokoni"],["sokoni-rider","Sokoni Riders"],
     ["mama-food","Mama Chakula"],["transport","i1 Transport"],["bookshops","Bookshops"],["printers","Printing Companies"]
   ];
   const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
