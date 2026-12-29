@@ -1,5 +1,5 @@
 {
-  "version": "1.0.494",
-  "message": "Remove Bidhaa zote filter from customer Sokoni storefront; customers choose individual categories.",
+  "version": "1.0.495",
+  "message": "Show Sokoni products by their own categories and add Authority-controlled Author Registration.",
   "force": true
 }
