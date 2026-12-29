@@ -623,46 +623,39 @@
       const query = sokoniProductSearch.trim().toLocaleLowerCase();
       return !query || [product.product_name, product.category_name, product.vendor_name, product.description].some(value => String(value || "").toLocaleLowerCase().includes(query));
     };
-    const visibleProducts = own ? products : products.filter(matchesSearch);
     if (!own) {
       const filterBox = $("isDepartmentFilters");
+      const categories = [...new Set(products.map(p => String(p.category_name || "Bidhaa nyingine")))];
+      if (!categories.includes(sokoniDepartmentFilter)) sokoniDepartmentFilter = categories[0] || "";
       if (filterBox) {
         filterBox.replaceChildren();
-        const categories = [...new Set(products.map(p => p.category_name || "Bidhaa nyingine"))];
-        const addFilter = (label, value) => {
+        categories.forEach(category => {
           const button = document.createElement("button");
           button.type = "button";
-          button.textContent = label;
-          button.setAttribute("aria-pressed", sokoniDepartmentFilter === value ? "true" : "false");
-          button.addEventListener("click", () => { sokoniDepartmentFilter = value; renderProductRows(container, sokoniPublicProducts, false); });
+          button.textContent = category;
+          button.setAttribute("aria-pressed", sokoniDepartmentFilter === category ? "true" : "false");
+          button.addEventListener("click", () => {
+            sokoniDepartmentFilter = category;
+            renderProductRows(container, sokoniPublicProducts, false);
+          });
           filterBox.appendChild(button);
-        };
-        categories.forEach(category => addFilter(category, category));
+        });
       }
     }
+    const visibleProducts = own ? products : products.filter(product =>
+      String(product.category_name || "Bidhaa nyingine") === sokoniDepartmentFilter && matchesSearch(product)
+    );
     if (!visibleProducts.length) {
       const empty = document.createElement("p");
       empty.className = "is-muted";
-      empty.textContent = "Hakuna bidhaa zinazolingana na utafutaji huu. Badili kundi au neno la kutafuta.";
+      empty.textContent = "Hakuna bidhaa katika kundi hili zinazolingana na utafutaji. Chagua kundi jingine au badili neno la kutafuta.";
       container.appendChild(empty);
       return;
     }
-    // Customer storefront: each category has its own section and horizontal product row.
-    const targets = new Map();
-    if (!own) {
-      container.classList.remove("is-product-track");
-      const categoryNames = [...new Set(visibleProducts.map(p => p.category_name || "Bidhaa nyingine"))];
-      categoryNames.forEach(category => {
-        const section = document.createElement("section");
-        section.dataset.sokoniCategory = category;
-        section.style.cssText = "margin:14px 0;padding:12px;border:1px solid #e1e8dc;border-radius:14px;background:#fff;min-width:0;max-width:100%;overflow:hidden";
-        const heading = document.createElement("h3"); heading.textContent = category; heading.style.cssText = "margin:0 0 10px;color:#23442b;font-size:16px";
-        const track = document.createElement("div"); track.className = "is-product-track"; track.setAttribute("aria-label", category);
-        section.append(heading, track); container.appendChild(section); targets.set(category, track);
-      });
-    } else { container.classList.add("is-product-track"); }
+    // Customer storefront: ONE shared product box. Category buttons filter this
+    // same track; never create per-category sections or mix categories together.
+    container.classList.add("is-product-track");
     visibleProducts.forEach(product => {
-      const target = own ? container : targets.get(product.category_name || "Bidhaa nyingine");
       const card = document.createElement("div");
       card.className = "is-product";
       if (product.photo_url) {
@@ -705,7 +698,7 @@
         const add = document.createElement("button"); add.type = "button"; add.textContent = "Ongeza kwenye kikapu";
         add.addEventListener("click", () => addProductToCart(product)); actions.appendChild(add); detail.appendChild(actions);
       }
-      card.appendChild(detail); target.appendChild(card);
+      card.appendChild(detail); container.appendChild(card);
     });
   }
   function renderVendorCatalogue(data) {
