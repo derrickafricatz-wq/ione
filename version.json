@@ -1,5 +1,5 @@
 {
-  "version": "1.0.497",
-  "message": "Align a single filtered Sokoni product to the left edge.",
+  "version": "1.0.498",
+  "message": "Arrange Sokoni incoming orders in one horizontal box and clarify quantity and size.",
   "force": true
 }
