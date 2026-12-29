@@ -1,5 +1,5 @@
 {
-  "version": "1.0.496",
-  "message": "Restore one Sokoni customer product box with working category filters and right-to-left horizontal browsing.",
+  "version": "1.0.497",
+  "message": "Align a single filtered Sokoni product to the left edge.",
   "force": true
 }
