@@ -41,6 +41,11 @@
   .is-payment{display:none;padding:15px;margin-top:13px;border:1px solid #507a58;border-radius:12px;background:#142b1b;line-height:1.7;font-size:14px}
   .is-payment strong{color:#d7f8df}
   .is-vendors{display:grid;gap:8px;margin-top:12px}
+  /* Incoming customer requests stay in one horizontal, right-to-left rail. */
+  .is-vendors.is-order-track{display:flex;flex-flow:row nowrap;direction:rtl;gap:12px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding:4px 2px 12px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scroll-snap-type:x proximity;scrollbar-width:thin}
+  .is-vendors.is-order-track>.is-vendor{direction:ltr;flex:0 0 min(320px,84vw);width:min(320px,84vw);min-width:0;box-sizing:border-box;scroll-snap-align:start;white-space:normal;overflow-wrap:anywhere}
+  .is-vendors.is-order-track>.is-vendor .is-product-actions{display:flex;gap:7px;flex-wrap:wrap}
+  .is-vendors.is-order-track>.is-vendor .is-product-actions button{flex:1 1 110px;min-width:0}
   .is-vendor{padding:12px;border:1px solid #274d36;border-radius:11px;background:#091a11}
   .is-product{display:grid;grid-template-columns:82px minmax(0,1fr);gap:12px;align-items:start;padding:12px;border:1px solid #274d36;border-radius:12px;background:#091a11}
   .is-product img{width:82px;height:82px;object-fit:cover;border-radius:9px;background:#183323}
@@ -225,7 +230,7 @@
         <h2 style="margin-top:22px">Maombi ya wanunuzi</h2>
         <p class="is-muted">Kubali ombi tu ikiwa bidhaa ipo. Kiasi cha bidhaa kitapunguzwa baada ya kukubali oda.</p>
         <button class="is-button" type="button" id="isRefreshSellerOrders">Sasisha maombi</button>
-        <div class="is-vendors" id="isSellerOrders"><p class="is-muted">Maombi ya wanunuzi yataonekana hapa.</p></div>
+        <div class="is-vendors is-order-track" id="isSellerOrders"><p class="is-muted">Maombi ya wanunuzi yataonekana hapa.</p></div>
       </section>
       <section class="is-card is-unified-shop" id="isUnifiedShop">
         <div class="is-shop-heading"><div><span class="is-kicker">SOKO MOJA • BIDHAA ZOTE</span><h2>Bidhaa zinazopatikana</h2></div><button class="is-button" type="button" id="isRefreshProducts">Sasisha</button></div>
@@ -259,7 +264,7 @@
         <h2>Maombi yangu ya bidhaa</h2>
         <p class="is-muted">Oda ulizotuma na hali yake zitaonekana hapa.</p>
         <button class="is-button" type="button" id="isRefreshBuyerOrders">Sasisha oda zangu</button>
-        <div class="is-vendors" id="isBuyerOrders"><p class="is-muted">Oda zako zitaonekana hapa.</p></div>
+        <div class="is-vendors is-order-track" id="isBuyerOrders"><p class="is-muted">Oda zako zitaonekana hapa.</p></div>
       </section>
       <div class="is-boda-section">
         <div class="is-boda-panel is-boda-board">
@@ -1034,7 +1039,7 @@ buyerBox.appendChild(row);
           const row = document.createElement("div");
           row.className = "is-vendor";
           const title = document.createElement("strong");
-          title.textContent = order.items?.length > 1 ? "Oda ya bidhaa " + order.items.length : escText(order.product_name) + " • " + order.quantity + " " + order.unit_name;
+          title.textContent = order.items?.length > 1 ? "Oda ya bidhaa " + order.items.length : escText(order.product_name || "Oda ya Sokoni");
           const details = document.createElement("small");
           details.textContent = "Mnunuzi: " + escText(order.buyer_name) + " • " + escText(order.buyer_phone) + " • Jumla: TZS " + Number(order.total_tzs || 0).toLocaleString("en-TZ") + " • Hali: " + orderStatusSw(order.status);
           const note = document.createElement("p");
@@ -1052,9 +1057,19 @@ buyerBox.appendChild(row);
             callBuyer.style.marginTop = "8px";
             row.appendChild(callBuyer);
           }
-          if (order.items?.length) {
+          const orderItems = order.items?.length ? order.items : [{
+            product_name: order.product_name, quantity: order.quantity, unit_name: order.unit_name,
+            total_tzs: order.total_tzs
+          }];
+          if (orderItems.length) {
             const itemList = document.createElement("p");
-            itemList.textContent = order.items.map((item) => item.product_name + " × " + item.quantity + " " + item.unit_name + " — TZS " + Number(item.total_tzs || 0).toLocaleString("en-TZ")).join(" • ");
+            itemList.textContent = orderItems.map((item) => {
+              const unit = String(item.unit_name || "").trim();
+              const unitDetail = unit
+                ? (/^\d+(?:[.,]\d+)?$/.test(unit) || /mavazi|viatu|nguo|clothing|apparel|shoes/i.test(String(item.category_name || "")) ? " • Ukubwa: " : " • Kipimo: ") + unit
+                : "";
+              return escText(item.product_name || "Bidhaa") + " • Idadi: " + Number(item.quantity || 0).toLocaleString("en-TZ") + unitDetail + " — TZS " + Number(item.total_tzs || 0).toLocaleString("en-TZ");
+            }).join("  |  ");
             row.appendChild(itemList);
           }
 if (order.status === "new" || order.status === "accepted") {
