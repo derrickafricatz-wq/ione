@@ -61,8 +61,8 @@
   .is-vendor-catalogue-track{display:flex;flex-flow:row nowrap;gap:12px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;padding:4px 2px 12px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scroll-snap-type:x mandatory;scrollbar-width:thin}
   .is-vendor-catalogue-track>[data-catalog-item-id]{flex:0 0 min(190px,64vw);width:min(190px,64vw);min-width:0;scroll-snap-align:start}
   /* Keep horizontal product swipes inside this seller's row on touch screens. */
-  .is-product-track{display:flex;gap:10px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;padding:2px 2px 10px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:thin;scroll-snap-type:x proximity}
-  .is-product-track>.is-product{flex:0 0 min(245px,78vw);width:min(245px,78vw);max-width:100%;min-width:0;box-sizing:border-box;display:block;overflow:hidden;scroll-snap-align:start}
+  .is-product-track{direction:rtl;display:flex;gap:10px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;padding:2px 2px 10px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:thin;scroll-snap-type:x proximity}
+  .is-product-track>.is-product{direction:ltr;flex:0 0 min(245px,78vw);width:min(245px,78vw);max-width:100%;min-width:0;box-sizing:border-box;display:block;overflow:hidden;scroll-snap-align:start}
   .is-product-track>.is-product img{display:block;width:100%;max-width:100%;height:125px;object-fit:cover;margin-bottom:8px}
   .is-cart-line{display:grid;grid-template-columns:minmax(0,1fr) 86px 80px;gap:8px;align-items:center;border-bottom:1px solid #274d36;padding:10px 0}
   .is-cart-line input{min-height:40px;min-width:0;width:100%}
@@ -623,46 +623,39 @@
       const query = sokoniProductSearch.trim().toLocaleLowerCase();
       return !query || [product.product_name, product.category_name, product.vendor_name, product.description].some(value => String(value || "").toLocaleLowerCase().includes(query));
     };
-    const visibleProducts = own ? products : products.filter(matchesSearch);
     if (!own) {
       const filterBox = $("isDepartmentFilters");
+      const categories = [...new Set(products.map(p => String(p.category_name || "Bidhaa nyingine")))];
+      if (!categories.includes(sokoniDepartmentFilter)) sokoniDepartmentFilter = categories[0] || "";
       if (filterBox) {
         filterBox.replaceChildren();
-        const categories = [...new Set(products.map(p => p.category_name || "Bidhaa nyingine"))];
-        const addFilter = (label, value) => {
+        categories.forEach(category => {
           const button = document.createElement("button");
           button.type = "button";
-          button.textContent = label;
-          button.setAttribute("aria-pressed", sokoniDepartmentFilter === value ? "true" : "false");
-          button.addEventListener("click", () => { sokoniDepartmentFilter = value; renderProductRows(container, sokoniPublicProducts, false); });
+          button.textContent = category;
+          button.setAttribute("aria-pressed", sokoniDepartmentFilter === category ? "true" : "false");
+          button.addEventListener("click", () => {
+            sokoniDepartmentFilter = category;
+            renderProductRows(container, sokoniPublicProducts, false);
+          });
           filterBox.appendChild(button);
-        };
-        categories.forEach(category => addFilter(category, category));
+        });
       }
     }
+    const visibleProducts = own ? products : products.filter(product =>
+      String(product.category_name || "Bidhaa nyingine") === sokoniDepartmentFilter && matchesSearch(product)
+    );
     if (!visibleProducts.length) {
       const empty = document.createElement("p");
       empty.className = "is-muted";
-      empty.textContent = "Hakuna bidhaa zinazolingana na utafutaji huu. Badili kundi au neno la kutafuta.";
+      empty.textContent = "Hakuna bidhaa katika kundi hili zinazolingana na utafutaji. Chagua kundi jingine au badili neno la kutafuta.";
       container.appendChild(empty);
       return;
     }
-    // Customer storefront: each category has its own section and horizontal product row.
-    const targets = new Map();
-    if (!own) {
-      container.classList.remove("is-product-track");
-      const categoryNames = [...new Set(visibleProducts.map(p => p.category_name || "Bidhaa nyingine"))];
-      categoryNames.forEach(category => {
-        const section = document.createElement("section");
-        section.dataset.sokoniCategory = category;
-        section.style.cssText = "margin:14px 0;padding:12px;border:1px solid #e1e8dc;border-radius:14px;background:#fff;min-width:0;max-width:100%;overflow:hidden";
-        const heading = document.createElement("h3"); heading.textContent = category; heading.style.cssText = "margin:0 0 10px;color:#23442b;font-size:16px";
-        const track = document.createElement("div"); track.className = "is-product-track"; track.setAttribute("aria-label", category);
-        section.append(heading, track); container.appendChild(section); targets.set(category, track);
-      });
-    } else { container.classList.add("is-product-track"); }
+    // Customer storefront: ONE shared product box. Category buttons filter this
+    // same track; never create per-category sections or mix categories together.
+    container.classList.add("is-product-track");
     visibleProducts.forEach(product => {
-      const target = own ? container : targets.get(product.category_name || "Bidhaa nyingine");
       const card = document.createElement("div");
       card.className = "is-product";
       if (product.photo_url) {
@@ -705,7 +698,7 @@
         const add = document.createElement("button"); add.type = "button"; add.textContent = "Ongeza kwenye kikapu";
         add.addEventListener("click", () => addProductToCart(product)); actions.appendChild(add); detail.appendChild(actions);
       }
-      card.appendChild(detail); target.appendChild(card);
+      card.appendChild(detail); container.appendChild(card);
     });
   }
   function renderVendorCatalogue(data) {

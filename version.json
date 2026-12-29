@@ -1,5 +1,5 @@
 {
-  "version": "1.0.495",
-  "message": "Show Sokoni products by their own categories and add Authority-controlled Author Registration.",
+  "version": "1.0.496",
+  "message": "Restore one Sokoni customer product box with working category filters and right-to-left horizontal browsing.",
   "force": true
 }
