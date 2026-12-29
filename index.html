@@ -3445,7 +3445,8 @@ Install App
 <div id="ministryAccessOverlay" class="ministry-access-overlay" aria-hidden="true">
  <div class="ministry-access-card" role="dialog" aria-modal="true" aria-labelledby="ministryAccessTitle" style="max-height:92dvh;overflow:auto">
   <div class="ministry-kicker">I|ONE • AUTHOR STUDIO</div><h2 id="ministryAccessTitle">AUTHOR REGISTRATION</h2>
-  <p>Register once. Authority Press verifies your details. Your saved registration remains linked to your I|ONE account.</p>
+  <p id="ioneAuthorAccessIntro">Register once. Authority Press verifies your details. Your saved registration remains linked to your I|ONE account.</p>
+  <div id="ioneAuthorRegistrationGuide" style="display:none;padding:14px;border:1px solid #3d7563;border-radius:13px;background:#0b2820;color:#eafff4;line-height:1.6;text-align:left"><strong>WELCOME TO I|ONE AUTHOR STUDIO</strong><p style="margin:8px 0">To publish your books, share your knowledge and earn from your work, first register as an I|ONE author. Open the homepage REGISTER button and choose Author Registration. Authority Press will verify your details.</p><button id="ioneAuthorGuideRegister" type="button" class="ministry-unlock">GO TO REGISTER</button></div>
   <div id="ioneAuthorAccessSaved" style="display:none;margin:10px 0;padding:12px;border:1px solid #32766d;border-radius:12px;background:#0a2826;color:#dffff7;line-height:1.5"></div>
   <form id="ioneAuthorAccessForm" style="display:grid;gap:10px;text-align:left">
    <label class="ministry-access-label" for="ioneAuthorRealName">FULL NAME</label><input id="ioneAuthorRealName" class="ministry-access-input" maxlength="120" autocomplete="name" required placeholder="Your official full name">
@@ -4897,11 +4898,13 @@ async function openAuthorAccessForm(){
    ministryAccessOverlay.style.display="none";ministryAccessOverlay.setAttribute("aria-hidden","true");
    openTranscriptAfterAuthorization();return;
   }
+  document.getElementById("ioneAuthorRegistrationGuide").style.display="none";
   title.textContent="AUTHOR REGISTRATION";
   authorForm.style.display="grid";
   authorSubmitButton.disabled=false;authorSubmitButton.textContent="SUBMIT REGISTRATION";
   authorRecoverButton.style.display="";
   if(authorAccessRequest){
+   document.getElementById("ioneAuthorRegistrationGuide").style.display="none";
    authorNameInput.value=authorAccessRequest.real_name||"";authorKnownNameInput.value=authorAccessRequest.known_author_name||"";authorPhoneInput.value=authorAccessRequest.phone||"";authorEmailInput.value=authorAccessRequest.email||"";renderAuthorSavedProfile();
    if(authorAccessRequest.status==="pending_verification"){
     setAuthorRegistrationFieldsVisible(false);authorSubmitButton.style.display="none";
@@ -4917,8 +4920,10 @@ async function openAuthorAccessForm(){
     showAuthorAccessStatus("Your author profile is saved. Status: "+String(authorAccessRequest.status||"pending").toUpperCase());
    }
   }else{
-   setAuthorRegistrationFieldsVisible(true);authorSubmitButton.style.display="";
-   showAuthorAccessStatus("Enter your four details once to register as an I|ONE author.");
+   authorForm.style.display="none";authorSaved.style.display="none";
+   document.getElementById("ioneAuthorRegistrationGuide").style.display="block";
+   authorRecoverButton.style.display="";authorSubmitButton.style.display="none";
+   showAuthorAccessStatus("Author registration is available from the homepage REGISTER menu.");
   }
  }catch(err){
   title.textContent="AUTHOR STUDIO";
@@ -4956,6 +4961,8 @@ async function ioneLaunchAuthorStudio(){
  catch(error){console.error("I|ONE Author Studio launch failed:",error);showAuthorAccessStatus("Author Studio access check failed: "+String(error?.message||"Please retry."),true);}
  finally{authorStudioLaunchPending=false;}
 }
+window.ioneOpenAuthorRegistration=async()=>{await openAuthorAccessForm();if(!authorAccessRequest){document.getElementById("ioneAuthorRegistrationGuide").style.display="none";authorForm.style.display="grid";setAuthorRegistrationFieldsVisible(true);authorSubmitButton.style.display="";showAuthorAccessStatus("Enter your details to register as an I|ONE author.");}};
+document.getElementById("ioneAuthorGuideRegister")?.addEventListener("click",()=>{ministryAccessClose(false);window.IoneRegister?.open();});
 window.ioneLaunchAuthorStudio=ioneLaunchAuthorStudio;openTranscript.onclick=ioneLaunchAuthorStudio;
 document.getElementById("ministryAccessCancel").onclick=ministryAccessClose;
 authorSaved.addEventListener("click",event=>{const trigger=event.target?.closest?.("[data-ione-author-books]");if(!trigger)return;event.preventDefault();ministryAccessClose(false);if(typeof window.openMyPublishedBooksPanel==="function")window.openMyPublishedBooksPanel();else showAuthorAccessStatus("My Books is not ready yet. Close and reopen Author Studio, then try again.",true);});
@@ -14362,7 +14369,7 @@ body.ione-non-home #ionePushEnableButton{
 <script src="./chapchap.js?v=29"></script>
 <script src="./ione-find-it-for-me.js?v=1" defer></script>
 <script src="./ione-launch-observatory.js?v=4" defer></script>
-<script src="./ione-sokoni.js?v=38" defer></script>
+<script src="./ione-sokoni.js?v=39" defer></script>
 <script src="./ione-mama-chakula.js?v=5" defer></script>
 <script src="./ione-mini-market.js?v=4" defer></script>
 <script src="./ione-transport.js?v=10" defer></script>
