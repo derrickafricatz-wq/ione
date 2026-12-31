@@ -1,5 +1,5 @@
 {
-  "version": "1.0.498",
-  "message": "Arrange Sokoni incoming orders in one horizontal box and clarify quantity and size.",
+  "version": "1.0.499",
+  "message": "Prevent Author Studio from hanging on its access-check overlay.",
   "force": true
 }
