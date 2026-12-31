@@ -4884,14 +4884,17 @@ function setAuthorRegistrationFieldsVisible(visible){
   if(label)label.style.display=visible?"":"none";
  });
 }
-async function openAuthorAccessForm(){
+async function openAuthorAccessForm(showRegistrationFormImmediately=false){
  const title=document.getElementById("ministryAccessTitle");
  ministryAccessOverlay.hidden=false;
  ministryAccessOverlay.style.display="flex";ministryAccessOverlay.setAttribute("aria-hidden","false");
- title.textContent="CHECKING AUTHOR ACCESS";
- authorForm.style.display="none";authorSaved.style.display="none";
- authorSubmitButton.style.display="none";authorRecoverButton.style.display="none";
- showAuthorAccessStatus("Checking your saved author profile…");
+ title.textContent=showRegistrationFormImmediately?"AUTHOR REGISTRATION":"CHECKING AUTHOR ACCESS";
+ authorSaved.style.display="none";
+ authorForm.style.display=showRegistrationFormImmediately?"grid":"none";
+ authorSubmitButton.style.display=showRegistrationFormImmediately?"":"none";
+ authorRecoverButton.style.display=showRegistrationFormImmediately?"":"none";
+ if(showRegistrationFormImmediately){authorSubmitButton.disabled=false;authorSubmitButton.textContent="SUBMIT REGISTRATION";setAuthorRegistrationFieldsVisible(true);document.getElementById("ioneAuthorRegistrationGuide").style.display="none";}
+ showAuthorAccessStatus(showRegistrationFormImmediately?"Enter your details. We are checking whether you already have a saved author registration…":"Checking your saved author profile…");
  try{
   const data=await Promise.race([loadAuthorStatus(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Author access check timed out. Check your connection and tap Author Studio again.")),12000))]);authorAccessRequest=data.request||null;
   if(authorAccessRequest?.status==="active"){
@@ -4961,7 +4964,7 @@ async function ioneLaunchAuthorStudio(){
  catch(error){console.error("I|ONE Author Studio launch failed:",error);showAuthorAccessStatus("Author Studio access check failed: "+String(error?.message||"Please retry."),true);}
  finally{authorStudioLaunchPending=false;}
 }
-window.ioneOpenAuthorRegistration=async()=>{await openAuthorAccessForm();if(!authorAccessRequest){document.getElementById("ioneAuthorRegistrationGuide").style.display="none";authorForm.style.display="grid";setAuthorRegistrationFieldsVisible(true);authorSubmitButton.style.display="";showAuthorAccessStatus("Enter your details to register as an I|ONE author.");}};
+window.ioneOpenAuthorRegistration=async()=>{await openAuthorAccessForm(true);if(!authorAccessRequest){document.getElementById("ioneAuthorRegistrationGuide").style.display="none";authorForm.style.display="grid";setAuthorRegistrationFieldsVisible(true);authorSubmitButton.style.display="";showAuthorAccessStatus("Enter your details to register as an I|ONE author.");}};
 document.getElementById("ioneAuthorGuideRegister")?.addEventListener("click",()=>{ministryAccessClose(false);window.IoneRegister?.open();});
 window.ioneLaunchAuthorStudio=ioneLaunchAuthorStudio;openTranscript.onclick=ioneLaunchAuthorStudio;
 document.getElementById("ministryAccessCancel").onclick=ministryAccessClose;
