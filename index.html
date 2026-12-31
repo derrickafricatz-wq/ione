@@ -4888,12 +4888,12 @@ async function openAuthorAccessForm(){
  const title=document.getElementById("ministryAccessTitle");
  ministryAccessOverlay.hidden=false;
  ministryAccessOverlay.style.display="flex";ministryAccessOverlay.setAttribute("aria-hidden","false");
- title.textContent="OPENING AUTHOR STUDIO";
+ title.textContent="CHECKING AUTHOR ACCESS";
  authorForm.style.display="none";authorSaved.style.display="none";
  authorSubmitButton.style.display="none";authorRecoverButton.style.display="none";
  showAuthorAccessStatus("Checking your saved author profile…");
  try{
-  const data=await loadAuthorStatus();authorAccessRequest=data.request||null;
+  const data=await Promise.race([loadAuthorStatus(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Author access check timed out. Check your connection and tap Author Studio again.")),12000))]);authorAccessRequest=data.request||null;
   if(authorAccessRequest?.status==="active"){
    ministryAccessOverlay.style.display="none";ministryAccessOverlay.setAttribute("aria-hidden","true");
    openTranscriptAfterAuthorization();return;
@@ -4926,10 +4926,10 @@ async function openAuthorAccessForm(){
    showAuthorAccessStatus("Author registration is available from the homepage REGISTER menu.");
   }
  }catch(err){
-  title.textContent="AUTHOR STUDIO";
-  authorForm.style.display="grid";setAuthorRegistrationFieldsVisible(false);
+  title.textContent="AUTHOR ACCESS CHECK";
+  authorForm.style.display="none";document.getElementById("ioneAuthorRegistrationGuide").style.display="block";setAuthorRegistrationFieldsVisible(false);
   authorSubmitButton.style.display="none";authorRecoverButton.style.display="";
-  showAuthorAccessStatus(err.message||"Could not load your saved registration. Please retry.",true);
+  showAuthorAccessStatus((err.message||"Could not load your saved registration. Please retry.")+" Close this panel and try again. Your registration details have not been changed.",true);
  }
 }
 // Warm the account's author status in the background so an approved author can
