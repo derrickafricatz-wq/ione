@@ -1,5 +1,5 @@
 {
-  "version": "1.0.499",
-  "message": "Prevent Author Studio from hanging on its access-check overlay.",
+  "version": "1.0.500",
+  "message": "Open the author registration form immediately while checking saved status.",
   "force": true
 }
