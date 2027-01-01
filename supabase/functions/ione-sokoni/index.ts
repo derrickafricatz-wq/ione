@@ -1042,7 +1042,7 @@ Deno.serve(async (req) => {
       ));
       await Promise.allSettled(availableRiders.map((rider: any) =>
         sendSokoniSms(admin, "passenger-trip:" + saved.data.id + ":rider:" + rider.user_id, "passenger_trip_request_rider",
-          rider.phone_number, "I|ONE Boda Yangu: Ombi jipya la safari " + pickupArea + " kwenda " + destinationArea + ". Fungua ione Sokoni.")));
+          rider.phone_number, "I|ONE Boda Yangu: Ombi jipya la safari " + pickupArea + " kwenda " + destinationArea + ". Fungua https://intoione.space/?ionePushDestination=ride")));
       await sendSokoniSms(admin, "passenger-trip:" + saved.data.id + ":passenger:received", "passenger_trip_received",
         passengerPhone, "I|ONE Boda Yangu: Ombi lako la safari limepokelewa. Madereva walio tayari wamejulishwa.");
       const notifiedRiders = pushResults.reduce((sum: number, count: number) => sum + Number(count || 0), 0);
