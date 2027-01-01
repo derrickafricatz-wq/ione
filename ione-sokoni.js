@@ -2266,12 +2266,14 @@ if (order.status === "new" || order.status === "accepted") {
     }
     try {
       const pushParams=new URLSearchParams(window.location.search);
-      if (pushParams.get("ionePushDestination") === "sokoni") {
+      const pushDestination=pushParams.get("ionePushDestination");
+      if (pushDestination === "sokoni" || pushDestination === "ride") {
         window.__ioneSokoniTargetDeliveryId=pushParams.get("ioneDeliveryId")||null;
         const currentUrl = new URL(window.location.href);
         currentUrl.searchParams.delete("ionePushDestination"); currentUrl.searchParams.delete("ioneDeliveryId");
         window.history.replaceState({}, "", currentUrl.pathname + currentUrl.search + currentUrl.hash);
-        window.setTimeout(open, 350);
+        // Passenger-trip alerts must open the Ride Hailing view, not the Sokoni storefront.
+        window.setTimeout(() => open(pushDestination === "ride"), 350);
       }
     } catch (_) {}
   }

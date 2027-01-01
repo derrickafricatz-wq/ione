@@ -1,5 +1,5 @@
 {
-  "version": "1.0.500",
-  "message": "Open the author registration form immediately while checking saved status.",
+  "version": "1.0.501",
+  "message": "Route passenger trip notifications directly to Ride Hailing.",
   "force": true
 }
