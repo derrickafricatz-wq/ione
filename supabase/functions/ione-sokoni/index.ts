@@ -1007,15 +1007,13 @@ Deno.serve(async (req) => {
       const passengerPhone = normalizeTanzaniaPhone(body?.passenger_phone);
       const pickupArea = String(body?.pickup_area || "").trim().slice(0, 180);
       const destinationArea = String(body?.destination_area || "").trim().slice(0, 180);
-      const pickupLat = Number(body?.pickup_lat), pickupLng = Number(body?.pickup_lng);
       const note = String(body?.passenger_note || "").trim().slice(0, 500);
-      if (passengerName.length < 2 || !validPhone(passengerPhone) || pickupArea.length < 2 || destinationArea.length < 2 ||
-          !Number.isFinite(pickupLat) || !Number.isFinite(pickupLng) || pickupLat < -90 || pickupLat > 90 || pickupLng < -180 || pickupLng > 180) {
-        return json({ success: false, error: "Enter your name, valid phone, pickup area, destination and share GPS for pickup." }, 400);
+      if (passengerName.length < 2 || !validPhone(passengerPhone) || pickupArea.length < 2 || destinationArea.length < 2) {
+        return json({ success: false, error: "Enter your name, valid phone, pickup area and destination." }, 400);
       }
       const saved = await admin.from("ione_sokoni_passenger_trips").insert({
         passenger_user_id: user.id, passenger_name: passengerName, passenger_phone: passengerPhone,
-        pickup_area: pickupArea, pickup_lat: pickupLat, pickup_lng: pickupLng,
+        pickup_area: pickupArea, pickup_lat: null, pickup_lng: null,
         destination_area: destinationArea, passenger_note: note, status: "requested"
       }).select("id,status,created_at").single();
       if (saved.error) return json({ success: false, error: "Could not send the passenger trip request. Please retry." }, 500);
