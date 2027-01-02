@@ -108,7 +108,10 @@ assert.match(moduleSource, /dropoff_lat: wantsDelivery && buyerDropoff \? buyerD
 assert.match(edge, /GPS coordinates are optional, but if supplied they must be valid/);
 assert.match(edge, /if\(order\.wants_delivery===true&&order\.delivery_address\)/);
 assert.match(edge, /!vendor\.pickup_location/);
-assert.match(moduleSource, /GPS haikutumika kwa safari hii/);
+assert.doesNotMatch(moduleSource, /isPassengerPickupGps|Tumia GPS ya eneo la kuchukuliwa/);
+assert.match(moduleSource, /pickup_area: \\$\("isPassengerPickupArea"\)\.value\.trim\(\)/);
+assert.doesNotMatch(moduleSource, /passengerPickup|pickup_lat: passengerPickup/);
+assert.match(edge, /pickup_lat: null, pickup_lng: null/);
 assert.match(edge, /save_vendor_profile/);
 assert.match(edge, /save_vendor_presence/);
 assert.match(edge, /validAuthoritySession\(admin, rawSession\)/);
