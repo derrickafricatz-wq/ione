@@ -109,7 +109,7 @@ assert.match(edge, /GPS coordinates are optional, but if supplied they must be v
 assert.match(edge, /if\(order\.wants_delivery===true&&order\.delivery_address\)/);
 assert.match(edge, /!vendor\.pickup_location/);
 assert.doesNotMatch(moduleSource, /isPassengerPickupGps|Tumia GPS ya eneo la kuchukuliwa/);
-assert.match(moduleSource, /pickup_area: \\$\("isPassengerPickupArea"\)\.value\.trim\(\)/);
+assert.ok(moduleSource.includes('pickup_area: $("isPassengerPickupArea").value.trim()'));
 assert.doesNotMatch(moduleSource, /passengerPickup|pickup_lat: passengerPickup/);
 assert.match(edge, /pickup_lat: null, pickup_lng: null/);
 assert.match(edge, /save_vendor_profile/);
