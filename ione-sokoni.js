@@ -280,8 +280,6 @@
           <div><label for="isPassengerName">Jina lako</label><input id="isPassengerName" maxlength="120" required placeholder="Jina kamili"></div>
           <div><label for="isPassengerPhone">Namba ya simu</label><input id="isPassengerPhone" type="tel" inputmode="tel" maxlength="20" required placeholder="07XXXXXXXX"></div>
           <div><label for="isPassengerPickupArea">Eneo la kuchukuliwa</label><input id="isPassengerPickupArea" maxlength="180" required placeholder="Mfano: Mlimani City, Dar es Salaam"></div>
-          <button class="is-button" id="isPassengerPickupGps" type="button">Tumia GPS ya eneo la kuchukuliwa</button>
-          <div class="is-status" id="isPassengerPickupStatus" role="status" aria-live="polite"></div>
           <div><label for="isPassengerDestination">Unakoenda</label><input id="isPassengerDestination" maxlength="180" required placeholder="Jina la eneo unakoenda"></div>
           <div><label for="isPassengerNote">Maelezo ya ziada (si lazima)</label><input id="isPassengerNote" maxlength="500" placeholder="Alama ya eneo au maelekezo"></div>
           <button class="is-button primary" type="submit" id="isPassengerTripSubmit">Tuma ombi la safari</button>
@@ -844,7 +842,6 @@
   } catch (_) { sokoniCart = []; }
   let buyerDropoff = null;
   let sellerPickup = null;
-  let passengerPickup = null;
   let riderWatchId = null;
   let sokoniRefreshHandle = null;
   let currentRiderId = null;
@@ -1662,20 +1659,18 @@ if (order.status === "new" || order.status === "accepted") {
   });
   window.addEventListener("focus", refreshPassengerTripsOnReturn);
   window.addEventListener("pageshow", refreshPassengerTripsOnReturn);
-  $("isPassengerPickupGps").addEventListener("click", () => captureGps("isPassengerPickupStatus", (pos) => { passengerPickup = pos; }));
   $("isPassengerTripForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = $("isPassengerTripSubmit");
-    if (!passengerPickup) { setStatus("isPassengerTripStatus", "Tumia GPS kuchagua eneo la kuchukuliwa kwanza.", true); return; }
     button.disabled = true;
     try {
       const result = await invoke("passenger_trip_request", {
         passenger_name: $("isPassengerName").value.trim(), passenger_phone: $("isPassengerPhone").value.trim(),
-        pickup_area: $("isPassengerPickupArea").value.trim(), pickup_lat: passengerPickup.latitude, pickup_lng: passengerPickup.longitude,
+        pickup_area: $("isPassengerPickupArea").value.trim(),
         destination_area: $("isPassengerDestination").value.trim(), passenger_note: $("isPassengerNote").value.trim()
       });
       setStatus("isPassengerTripStatus", result.message || "Ombi la safari limetumwa.");
-      $("isPassengerTripForm").reset(); passengerPickup = null;
+      $("isPassengerTripForm").reset();
       await loadPassengerTrips();
     } catch (e) { setStatus("isPassengerTripStatus", e.message || "Ombi la safari halikutumwa.", true); }
     finally { button.disabled = false; }
