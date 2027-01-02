@@ -31,6 +31,21 @@ Deno.serve(async(req:Request)=>{
     const patch={status:next,verification_status:verified?"verified":next==="rejected"?"rejected":"locked",verified_at:verified?new Date().toISOString():current.verified_at,verified_by:verified?"Authority Press":current.verified_by,authority_notes:String(body?.authority_notes||"").trim().slice(0,1000)||null,updated_at:new Date().toISOString()};
     const {data,error}=await admin.from("ione_author_access").update(patch).eq("user_id",userId).select(AUTHOR_FIELDS).single();
     if(error)return json({success:false,error:"Could not save Authority Press verification."},500);
+    // Keep the legacy authors directory in sync with the authoritative access record.
+    // Author access remains governed by ione_author_access; preserve all book and earnings history.
+    if(verified){
+     const {data:existingAuthor,error:authorFindError}=await admin.from("authors")
+      .select("id").eq("user_id",userId).limit(1).maybeSingle();
+     if(authorFindError)return json({success:false,error:"Verification saved, but the author directory needs a retry."},500);
+     const authorRow={full_name:String(current.real_name||""),email:current.email||null,phone:current.phone||null};
+     if(existingAuthor?.id){
+      const {error:authorUpdateError}=await admin.from("authors").update(authorRow).eq("id",existingAuthor.id);
+      if(authorUpdateError)return json({success:false,error:"Verification saved, but the author directory needs a retry."},500);
+     }else{
+      const {error:authorInsertError}=await admin.from("authors").insert({id:crypto.randomUUID(),user_id:userId,...authorRow,total_sales:0,total_earnings:0});
+      if(authorInsertError)return json({success:false,error:"Verification saved, but the author directory needs a retry."},500);
+     }
+    }
     return json({success:true,request:data});
    }
    return json({success:false,error:"Unknown Authority Press action."},400);
