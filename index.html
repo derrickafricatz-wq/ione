@@ -4823,8 +4823,15 @@ const playPause = document.getElementById("playPause");
 async function authorAccessCall(payload){
   await ensureHeavensAnonymousSession();
   const result=await heavensSupabase.functions.invoke("ione-author-access",{body:payload});
-  if(result.error||!result.data?.success) throw new Error(result.data?.error||result.error?.message||"Author Studio request failed.");
-  return result.data;
+  let responseData=result.data||{};
+  // Supabase FunctionsHttpError can leave data null even when the Edge Function
+  // returned a useful JSON validation/conflict message. Read that body so users
+  // see the real reason instead of the generic "non-2xx" wrapper.
+  if(result.error&&result.error.context&&typeof result.error.context.clone==="function"){
+    try{const body=await result.error.context.clone().json();if(body&&typeof body==="object")responseData=body;}catch(_){}
+  }
+  if(result.error||!responseData.success) throw new Error(responseData.error||result.error?.message||"Author Studio request failed.");
+  return responseData;
 }
 async function openTranscriptAfterAuthorization(){
   // Author Studio always opens for an approved author. MY SERMONS has its own
