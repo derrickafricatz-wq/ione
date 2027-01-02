@@ -1,5 +1,5 @@
 {
-  "version": "1.0.502",
-  "message": "Ride Hailing pickup locations are now entered manually by passengers.",
+  "version": "1.0.503",
+  "message": "Author registration now explains existing-account conflicts; refresh book and author access fixes.",
   "force": true
 }
